@@ -10,7 +10,7 @@
          DEPLOYMENT NOTE FOR GITHUB & SERVER (cp-runners.com):
          Place this `index.html` in your root folder next to the 4 clean image files:
          1. logo.jpeg  (Club Logo - fallback to WhatsApp Image 2026-12-11 at 10.04.03.jpeg)
-         2. hero.jpg   (Main Hero Group Cover Photo - fallback to WhatsApp Image 2026-12-11 at 10.12.09_2.jpg)
+         2. hero.jpeg   (Main Hero Group Cover Photo - fallback to WhatsApp Image 2026-12-11 at 10.12.09_2.jpg)
          3. team1.jpeg (Purple/Magenta Hoodies Team Photo - fallback to WhatsApp Image 2026-12-11 at 10.15.35.jpeg)
          4. race.jpg   (Amsterdam Marathon Action Photo - fallback to WhatsApp Image 2026-12-11 at 10.19.49.jpg)
     ========================================================== -->
@@ -368,9 +368,9 @@
 
                 <!-- Real HTML <img> Tag displaying ALL club members brightly & clearly -->
                 <div class="relative w-full bg-plum-900 cursor-pointer"
-                     onclick="openLightbox(document.getElementById('hero-main-group-img').currentSrc || 'hero.jpg', 'נבחרת מועדון רצי הבירה - Capital Runners ירושלים')">
+                     onclick="openLightbox(document.getElementById('hero-main-group-img').currentSrc || 'hero.jpeg', 'נבחרת מועדון רצי הבירה - Capital Runners ירושלים')">
                     <img id="hero-main-group-img"
-                         src="hero.jpg"
+                         src="hero.jpeg"
                          onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09_2.jpg';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}else{this.onerror=null;this.src='https://placehold.co/1280x720/261044/F3E8FF?text=Capital+Runners+Jerusalem';}"
                          alt="כל חברי מועדון רצי הבירה (Capital Runners) בתמונה קבוצתית בגופיות המועדון הסגולות"
                          class="w-full h-auto max-h-[76vh] object-contain sm:object-cover object-center block mx-auto brightness-[1.03] contrast-[1.02]">
@@ -919,11 +919,11 @@
                 </div>
 
                 <div class="grid md:grid-cols-3 gap-6">
-                    <!-- Gallery Item 1: Main Full Group Cover Photo (`hero.jpg`) -->
+                    <!-- Gallery Item 1: Main Full Group Cover Photo (`hero.jpeg`) -->
                     <button type="button"
-                            onclick="openLightbox(this.querySelector('img').currentSrc || 'hero.jpg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')"
+                            onclick="openLightbox(this.querySelector('img').currentSrc || 'hero.jpeg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')"
                             class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="hero.jpg"
+                        <img src="hero.jpeg"
                              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09_2.jpg';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}else{this.onerror=null;this.src='https://placehold.co/800x600/261044/ffffff?text=Capital+Runners';}"
                              alt="נבחרת מועדון רצי הבירה"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
