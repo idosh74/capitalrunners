@@ -7,12 +7,12 @@
     <meta name="description" content="מועדון רצי הבירה (Capital Runners) ירושלים - אימוני אצטדיון, ריצות נפח בהרי ירושלים, משלחות מרתון בארץ ובעולם ויומן ריצות קבוצתי חי (RunLog).">
 
     <!-- =========================================================
-         DEPLOYMENT NOTE FOR GITHUB (eyalor/cp-runners-test):
-         Place this `index.html` in your root folder next to the uploaded image files:
-         1. WhatsApp Image 2026-12-11 at 10.04.03.jpeg  (Club Logo)
-         2. WhatsApp Image 2026-12-11 at 10.12.09_2.jpg (Main Hero Group Cover Photo - with fallback to 10.12.09.jpg)
-         3. WhatsApp Image 2026-12-11 at 10.15.35.jpeg  (Purple/Magenta Hoodies Team Photo)
-         4. WhatsApp Image 2026-12-11 at 10.19.49.jpg   (Amsterdam Marathon Action Photo)
+         DEPLOYMENT NOTE FOR GITHUB & SERVER (cp-runners.com):
+         Place this `index.html` in your root folder next to the 4 clean image files:
+         1. logo.jpeg  (Club Logo - fallback to WhatsApp Image 2026-12-11 at 10.04.03.jpeg)
+         2. hero.jpg   (Main Hero Group Cover Photo - fallback to WhatsApp Image 2026-12-11 at 10.12.09_2.jpg)
+         3. team1.jpeg (Purple/Magenta Hoodies Team Photo - fallback to WhatsApp Image 2026-12-11 at 10.15.35.jpeg)
+         4. race.jpg   (Amsterdam Marathon Action Photo - fallback to WhatsApp Image 2026-12-11 at 10.19.49.jpg)
     ========================================================== -->
 
     <!-- Custom Club Favicon: Capital Runners Leaping Runner in Purple & Magenta -->
@@ -177,11 +177,11 @@
                 <a href="#hero" class="flex items-center gap-3.5 group focus:outline-none">
                     <!-- Official Uploaded Club Logo inside a crisp athletic badge -->
                     <div class="bg-white rounded-2xl px-2.5 py-1.5 logo-pill-shadow group-hover:scale-105 transition-transform duration-300 flex items-center justify-center shrink-0">
-                        <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg"
+                        <img src="logo.jpeg"
                              alt="לוגו מועדון רצי הבירה - Capital Runners"
                              class="h-10 sm:h-11 w-auto object-contain"
-                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                        <!-- Vector Fallback if image path changes -->
+                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.04.03.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                        <!-- Vector Fallback if image is missing in preview -->
                         <svg class="w-12 h-8 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
                     </div>
                     <div class="hidden sm:flex flex-col">
@@ -368,18 +368,20 @@
 
                 <!-- Real HTML <img> Tag displaying ALL club members brightly & clearly -->
                 <div class="relative w-full bg-plum-900 cursor-pointer"
-                     onclick="openLightbox(document.getElementById('hero-main-group-img').currentSrc || 'WhatsApp Image 2026-12-11 at 10.12.09_2.jpg', 'נבחרת מועדון רצי הבירה - Capital Runners ירושלים')">
+                     onclick="openLightbox(document.getElementById('hero-main-group-img').currentSrc || 'hero.jpg', 'נבחרת מועדון רצי הבירה - Capital Runners ירושלים')">
                     <img id="hero-main-group-img"
-                         src="WhatsApp Image 2026-12-11 at 10.12.09_2.jpg"
-                         onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}"
+                         src="hero.jpg"
+                         onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09_2.jpg';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}else{this.onerror=null;this.src='https://placehold.co/1280x720/261044/F3E8FF?text=Capital+Runners+Jerusalem';}"
                          alt="כל חברי מועדון רצי הבירה (Capital Runners) בתמונה קבוצתית בגופיות המועדון הסגולות"
                          class="w-full h-auto max-h-[76vh] object-contain sm:object-cover object-center block mx-auto brightness-[1.03] contrast-[1.02]">
 
                     <!-- Floating Top-Right Official Logo Badge (Positioned over the sky, away from runners) -->
                     <div class="hidden sm:flex items-center gap-2.5 absolute top-4 right-4 bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 shadow-xl border border-purple-100">
-                        <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg"
+                        <img src="logo.jpeg"
                              alt="לוגו מועדון רצי הבירה"
-                             class="h-9 w-auto object-contain">
+                             class="h-9 w-auto object-contain"
+                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.04.03.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                        <svg class="w-11 h-7 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
                     </div>
 
                     <!-- Floating Top-Left Expand Photo Hint (Positioned over the trees/sky, never covering runners) -->
@@ -564,14 +566,14 @@
                 <div class="lg:col-span-6">
                     <div class="grid grid-cols-12 gap-4 sm:gap-5 items-stretch">
 
-                        <!-- Top/Right Wide Photo: Club Hoodies Group (`WhatsApp Image 2026-12-11 at 10.15.35.jpeg`) -->
+                        <!-- Top/Right Wide Photo: Club Hoodies Group (`team1.jpeg`) -->
                         <div class="col-span-12 sm:col-span-7 flex flex-col gap-4 sm:gap-5">
                             <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-64 sm:h-72 cursor-pointer"
-                                 onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.15.35.jpeg', 'הווי הקבוצה אחרי אימון בחולצות המועדון הסגולות')">
-                                <img src="WhatsApp Image 2026-12-11 at 10.15.35.jpeg"
+                                 onclick="openLightbox(this.querySelector('img').currentSrc || 'team1.jpeg', 'הווי הקבוצה אחרי אימון בחולצות המועדון הסגולות')">
+                                <img src="team1.jpeg"
                                      alt="חברי מועדון רצי הבירה בקפוצ׳ונים הסגולים-ורודים של הקבוצה"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/700x500/4C1D95/ffffff?text=Capital+Runners+Team';">
+                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.15.35.jpeg';}else{this.onerror=null;this.src='https://placehold.co/700x500/4C1D95/ffffff?text=Capital+Runners+Team';}">
                                 <div class="absolute inset-0 bg-gradient-to-t from-plum-950/75 via-transparent to-transparent"></div>
                                 <div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between text-white">
                                     <span class="text-xs sm:text-sm font-bold">הווי קבוצתי אחרי אימון</span>
@@ -581,9 +583,11 @@
 
                             <!-- Official Logo Showcase Card -->
                             <div class="rounded-3xl bg-white p-5 shadow-lg border border-purple-100 flex items-center justify-between gap-4">
-                                <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg"
+                                <img src="logo.jpeg"
                                      alt="לוגו מועדון רצי הבירה"
-                                     class="h-16 sm:h-20 w-auto object-contain">
+                                     class="h-16 sm:h-20 w-auto object-contain"
+                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.04.03.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                                <svg class="w-20 h-12 text-club-purple hidden shrink-0"><use href="#cr-skyline-runner"></use></svg>
                                 <div class="text-right">
                                     <p class="font-display font-extrabold text-club-ink text-base">גאוות יחידה ירושלמית</p>
                                     <p class="text-xs text-slate-500 mt-0.5">ירושלים בלב, הרגליים על המסלול</p>
@@ -591,14 +595,14 @@
                             </div>
                         </div>
 
-                        <!-- Tall Action Photo: TCS Amsterdam Marathon (`WhatsApp Image 2026-12-11 at 10.19.49.jpg`) -->
+                        <!-- Tall Action Photo: TCS Amsterdam Marathon (`race.jpg`) -->
                         <div class="col-span-12 sm:col-span-5">
                             <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-80 sm:h-full min-h-[340px] cursor-pointer"
-                                 onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.19.49.jpg', 'נציגי רצי הבירה בגופיות המועדון במרתון אמסטרדם')">
-                                <img src="WhatsApp Image 2026-12-11 at 10.19.49.jpg"
+                                 onclick="openLightbox(this.querySelector('img').currentSrc || 'race.jpg', 'נציגי רצי הבירה בגופיות המועדון במרתון אמסטרדם')">
+                                <img src="race.jpg"
                                      alt="רצי הבירה במרתון אמסטרדם בגופיות הסגולות של המועדון"
                                      class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                                     onerror="this.onerror=null;this.src='https://placehold.co/500x750/6D28D9/ffffff?text=Amsterdam+Marathon';">
+                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.19.49.jpg';}else{this.onerror=null;this.src='https://placehold.co/500x750/6D28D9/ffffff?text=Amsterdam+Marathon';}">
                                 <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-transparent to-transparent"></div>
                                 <div class="absolute bottom-4 right-4 left-4 text-white">
                                     <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-club-gradient px-2.5 py-0.5 rounded-full mb-1.5">
@@ -677,7 +681,17 @@
                         <h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
                             ריצות נפח ושטח בהרי ירושלים
                         </h3>
-                    <!-- Card 3: Marathon & Half-Marathon Prep (With Amsterdam Marathon Club Photo Preview) -->
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            ריצות סוף שבוע ארוכות במסלולים עוצרי הנשימה של ירושלים והרי יהודה — בניית סיבולת לב-ריאה, כוח בעליות וחוסן מנטלי בדבוקה תומכת.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-club-magenta">
+                        <span>ארוכות שישי/שבת</span>
+                        <span>עליות ונוף</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Marathon & Half-Marathon Prep (With Amsterdam Marathon Club Photo Preview) -->
                 <div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden">
                     <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
                     <div>
@@ -695,10 +709,11 @@
                         </p>
                         <!-- Thumbnail preview of Amsterdam Marathon runners -->
                         <div class="rounded-2xl overflow-hidden h-28 border border-purple-100 relative cursor-pointer"
-                             onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.19.49.jpg', 'רצי הבירה במרתון אמסטרדם בגופיות הסגולות של המועדון')">
-                            <img src="WhatsApp Image 2026-12-11 at 10.19.49.jpg"
+                             onclick="openLightbox(this.querySelector('img').currentSrc || 'race.jpg', 'רצי הבירה במרתון אמסטרדם בגופיות הסגולות של המועדון')">
+                            <img src="race.jpg"
                                  alt="רצי הבירה במרתון אמסטרדם"
-                                 class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                                 class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.19.49.jpg';}else{this.onerror=null;this.src='https://placehold.co/400x200/5B21B6/ffffff?text=Marathon+Team';}">
                             <div class="absolute inset-0 bg-gradient-to-t from-plum-950/70 via-transparent to-transparent flex items-end p-2.5">
                                 <span class="text-[11px] font-bold text-white">משלחת מרתון אמסטרדם &larr;</span>
                             </div>
@@ -801,8 +816,12 @@
                         <!-- Browser / App Header with Club Logo -->
                         <div class="px-5 sm:px-6 py-4 bg-plum-950/80 border-b border-purple-300/15 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-3">
-                                <div class="bg-white rounded-lg px-2 py-0.5 shrink-0">
-                                    <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg" alt="Capital Runners" class="h-6 w-auto object-contain">
+                                <div class="bg-white rounded-lg px-2 py-0.5 shrink-0 flex items-center">
+                                    <img src="logo.jpeg"
+                                         alt="Capital Runners"
+                                         class="h-6 w-auto object-contain"
+                                         onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.04.03.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                                    <svg class="w-8 h-5 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
                                 </div>
                                 <span class="text-xs font-mono text-purple-200/80 truncate" dir="ltr">cp-runners.com/runlog/feed.php</span>
                             </div>
@@ -900,12 +919,12 @@
                 </div>
 
                 <div class="grid md:grid-cols-3 gap-6">
-                    <!-- Gallery Item 1: Main Full Group Cover Photo (`10.12.09_2.jpg` with fallback to `10.12.09.jpg`) -->
+                    <!-- Gallery Item 1: Main Full Group Cover Photo (`hero.jpg`) -->
                     <button type="button"
-                            onclick="openLightbox(this.querySelector('img').currentSrc || 'WhatsApp Image 2026-12-11 at 10.12.09_2.jpg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')"
+                            onclick="openLightbox(this.querySelector('img').currentSrc || 'hero.jpg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')"
                             class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="WhatsApp Image 2026-12-11 at 10.12.09_2.jpg"
-                             onerror="this.onerror=null; this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';"
+                        <img src="hero.jpg"
+                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09_2.jpg';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}else{this.onerror=null;this.src='https://placehold.co/800x600/261044/ffffff?text=Capital+Runners';}"
                              alt="נבחרת מועדון רצי הבירה"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
@@ -922,11 +941,12 @@
                         </div>
                     </button>
 
-                    <!-- Gallery Item 2: Purple-Magenta Club Hoodies -->
+                    <!-- Gallery Item 2: Purple-Magenta Club Hoodies (`team1.jpeg`) -->
                     <button type="button"
-                            onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.15.35.jpeg', 'חברי המועדון במדי החורף הסגולים-ורודים לאחר אימון קבוצתי')"
+                            onclick="openLightbox(this.querySelector('img').currentSrc || 'team1.jpeg', 'חברי המועדון במדי החורף הסגולים-ורודים לאחר אימון קבוצתי')"
                             class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="WhatsApp Image 2026-12-11 at 10.15.35.jpeg"
+                        <img src="team1.jpeg"
+                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.15.35.jpeg';}else{this.onerror=null;this.src='https://placehold.co/800x600/4C1D95/ffffff?text=Team+Hoodies';}"
                              alt="חברי המועדון בחולצות החורף הסגולות"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
@@ -943,11 +963,12 @@
                         </div>
                     </button>
 
-                    <!-- Gallery Item 3: TCS Amsterdam Marathon -->
+                    <!-- Gallery Item 3: TCS Amsterdam Marathon (`race.jpg`) -->
                     <button type="button"
-                            onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.19.49.jpg', 'רצי הבירה שועטים קדימה במרתון אמסטרדם בגופיות המועדון')"
+                            onclick="openLightbox(this.querySelector('img').currentSrc || 'race.jpg', 'רצי הבירה שועטים קדימה במרתון אמסטרדם בגופיות המועדון')"
                             class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="WhatsApp Image 2026-12-11 at 10.19.49.jpg"
+                        <img src="race.jpg"
+                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.19.49.jpg';}else{this.onerror=null;this.src='https://placehold.co/800x600/6D28D9/ffffff?text=Amsterdam+Marathon';}"
                              alt="מרתון אמסטרדם - רצי הבירה"
                              class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
@@ -1145,8 +1166,12 @@
 
                     <div class="space-y-5 relative z-10">
                         <!-- Crisp Club Logo Pill -->
-                        <div class="inline-flex bg-white rounded-2xl px-3.5 py-2 logo-pill-shadow">
-                            <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg" alt="לוגו מועדון רצי הבירה" class="h-11 w-auto object-contain">
+                        <div class="inline-flex bg-white rounded-2xl px-3.5 py-2 logo-pill-shadow items-center">
+                            <img src="logo.jpeg"
+                                 alt="לוגו מועדון רצי הבירה"
+                                 class="h-11 w-auto object-contain"
+                                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.04.03.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                            <svg class="w-14 h-9 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
                         </div>
 
                         <h2 class="font-display font-extrabold text-3xl sm:text-4xl leading-tight">
@@ -1268,8 +1293,12 @@
                 <!-- Column 1: Official Club Logo & Jerusalem Vector Skyline -->
                 <div class="md:col-span-5 space-y-4">
                     <div class="flex items-center gap-3.5">
-                        <div class="bg-white rounded-2xl px-3 py-1.5 logo-pill-shadow shrink-0">
-                            <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg" alt="מועדון רצי הבירה" class="h-10 w-auto object-contain">
+                        <div class="bg-white rounded-2xl px-3 py-1.5 logo-pill-shadow shrink-0 flex items-center">
+                            <img src="logo.jpeg"
+                                 alt="מועדון רצי הבירה"
+                                 class="h-10 w-auto object-contain"
+                                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.04.03.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                            <svg class="w-12 h-8 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
                         </div>
                         <div>
                             <span class="font-display font-extrabold text-xl text-white block leading-none">מועדון רצי הבירה</span>
@@ -1454,16 +1483,16 @@
                     const goal = document.getElementById('goal').value;
                     const message = document.getElementById('message').value.trim();
 
-                    feedbackSummary.textContent = `היי fullName,קיבלנואתהפנייהשלך({goal}) ונחזור אליך בהקדם למספר ${phone}.`;
+                    feedbackSummary.textContent = `היי ${fullName}, קיבלנו את הפנייה שלך (${goal}) ונחזור אליך בהקדם למספר ${phone}.`;
                     feedbackBox.classList.remove('hidden');
 
                     if (OPTIONAL_WHATSAPP_NUMBER) {
-                        const waMsg = encodeURIComponent(`שלום מועדון רצי הבירה! שמי fullName({phone}). אשמח להגיע לאימון ניסיון. יעד: ${goal}. ${message}`);
-                        window.open(`https://wa.me/OPTIONALWHATSAPPNUMBER?text={waMsg}`, '_blank');
+                        const waMsg = encodeURIComponent(`שלום מועדון רצי הבירה! שמי ${fullName} (${phone}). אשמח להגיע לאימון ניסיון. יעד: ${goal}. ${message}`);
+                        window.open(`https://wa.me/${OPTIONAL_WHATSAPP_NUMBER}?text=${waMsg}`, '_blank');
                     } else if (OPTIONAL_CONTACT_EMAIL) {
                         const subj = encodeURIComponent(`פנייה לאימון ניסיון ברצי הבירה - ${fullName}`);
                         const body = encodeURIComponent(`שם: ${fullName}\nטלפון: ${phone}\nיעד: ${goal}\nהודעה: ${message}`);
-                        window.location.href = `mailto:OPTIONALCONTACTEMAIL?subject={subj}&body=${body}`;
+                        window.location.href = `mailto:${OPTIONAL_CONTACT_EMAIL}?subject=${subj}&body=${body}`;
                     }
 
                     joinForm.reset();
@@ -1473,4 +1502,3 @@
     </script>
 </body>
 </html>
-
