@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מועדון רצי הבירה | Capital Runners - מועדון הריצה של ירושלים</title>
+    <meta name="description" content="מועדון רצי הבירה (Capital Runners) ירושלים - אימוני אצטדיון, ריצות נפח בהרי ירושלים, משלחות מרתון בארץ ובעולם ויומן ריצות קבוצתי חי (RunLog).">
+
+    <!-- =========================================================
+         DEPLOYMENT NOTE FOR GITHUB (eyalor/cp-runners-test):
+         Place this `index.html` in your root folder next to the uploaded image files:
+         1. WhatsApp Image 2026-12-11 at 10.04.03.jpeg  (Club Logo)
+         2. WhatsApp Image 2026-12-11 at 10.12.09_2.jpg (Main Hero Group Cover Photo - with fallback to 10.12.09.jpg)
+         3. WhatsApp Image 2026-12-11 at 10.15.35.jpeg  (Purple/Magenta Hoodies Team Photo)
+         4. WhatsApp Image 2026-12-11 at 10.19.49.jpg   (Amsterdam Marathon Action Photo)
+    ========================================================== -->
+
+    <!-- Custom Club Favicon: Capital Runners Leaping Runner in Purple & Magenta -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='50%25' stop-color='%236D28D9'/%3E%3Cstop offset='100%25' stop-color='%23D91B82'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231A0B2E'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23EC4899'/%3E%3Cpath d='M22 22 C30 16, 39 18, 44 26 L53 29 C55 30, 54 34, 51 33 L40 30 L34 39 L43 46 C45 48, 43 52, 40 50 L28 41 C26 39, 26 36, 28 33 L33 25 L23 26 C20 26, 19 23, 22 22 Z' fill='url(%23g)'/%3E%3Cpath d='M25 39 L14 52 C12 54, 9 51, 11 48 L22 35 Z' fill='%23C084FC'/%3E%3Cpath d='M8 56 Q32 49 56 56' stroke='%23EC4899' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+
+    <!-- Google Fonts: Heebo & Rubik for sharp Hebrew athletic typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,700;1,800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Custom Configuration: Sampled Purple & Magenta Club Apparel Palette -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                        display: ['Rubik', 'Heebo', 'sans-serif'],
+                    },
+                    colors: {
+                        plum: {
+                            950: '#120721',
+                            900: '#1A0B2E',
+                            800: '#261044',
+                            700: '#3B1968',
+                        },
+                        club: {
+                            purpleDark: '#4C1D95',
+                            purple: '#5B21B6',
+                            violet: '#6D28D9',
+                            magenta: '#D91B82',
+                            pink: '#EC4899',
+                            lilac: '#C084FC',
+                            lavender: '#F3E8FF',
+                            surface: '#FAF8FF',
+                            ink: '#1E1035'
+                        }
+                    },
+                    boxShadow: {
+                        'glow-club': '0 12px 32px -6px rgba(217, 27, 130, 0.45)',
+                        'glow-purple': '0 14px 36px -8px rgba(109, 40, 217, 0.45)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Signature Club Kit Gradient (sampled from hoodies & Amsterdam singlets) */
+        .bg-club-gradient {
+            background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 48%, #D91B82 100%);
+        }
+        .bg-club-gradient-hover:hover {
+            background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 45%, #EC4899 100%);
+        }
+        .text-club-gradient {
+            background: linear-gradient(135deg, #C084FC 0%, #F472B6 55%, #EC4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .text-club-gradient-dark {
+            background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 45%, #D91B82 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Geometric singlet facet pattern overlay */
+        .singlet-facets {
+            background-image:
+                radial-gradient(at 15% 15%, rgba(217, 27, 130, 0.22) 0px, transparent 50%),
+                radial-gradient(at 85% 80%, rgba(109, 40, 217, 0.28) 0px, transparent 55%);
+        }
+
+        /* Crisp logo badge styling so white-background JPEG looks clean everywhere */
+        .logo-pill-shadow {
+            box-shadow: 0 6px 22px -4px rgba(26, 11, 46, 0.35), 0 0 0 1px rgba(192, 132, 252, 0.3);
+        }
+
+        /* Smooth FAQ accordion transitions */
+        .faq-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .faq-item.active .faq-content {
+            max-height: 360px;
+        }
+        .faq-item.active .faq-chevron {
+            transform: rotate(180deg);
+        }
+
+        /* Lightbox fade animation */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-lightbox {
+            animation: fadeInScale 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-club-surface text-club-ink font-sans antialiased selection:bg-club-magenta selection:text-white overflow-x-hidden">
+
+    <!-- =========================================================
+         REUSABLE SVG DEFINITIONS: CAPITAL RUNNERS LOGO MOTIFS
+         (#cr-runner-icon, #cr-emblem-full, #cr-skyline-icon)
+         Modeled after the club's leaping runner & Jerusalem skyline!
+    ========================================================== -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+        <defs>
+            <!-- Club Purple-to-Magenta Gradient for SVG Icons -->
+            <linearGradient id="crGradPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#5B21B6" />
+                <stop offset="50%" stop-color="#7C3AED" />
+                <stop offset="100%" stop-color="#D91B82" />
+            </linearGradient>
+            <linearGradient id="crGradLight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#E9D5FF" />
+                <stop offset="50%" stop-color="#F472B6" />
+                <stop offset="100%" stop-color="#EC4899" />
+            </linearGradient>
+
+            <!-- 1. Dynamic Leaping Runner Icon (From Capital Runners Logo) -->
+            <symbol id="cr-runner-icon" viewBox="0 0 64 64">
+                <!-- Runner Head -->
+                <circle cx="48" cy="14" r="6.2" fill="currentColor" />
+                <!-- Upper Torso & Sweeping Arms -->
+                <path d="M18 21 C27 13, 38 15, 44 24 L55 28 C57.5 29, 56.5 33, 53.5 32.2 L41 28.5 L34 38 L44 46.5 C46.5 48.5, 44 52.5, 41 50.5 L27.5 40 C25 38, 25 34.5, 27.5 31.5 L33 23.5 L20 25.5 C16.8 26, 15.8 22.5, 18 21 Z" fill="currentColor" />
+                <!-- Trailing Extended Back Leg -->
+                <path d="M24.5 39 L11.5 53.5 C9.5 55.5, 6.5 52.5, 8.5 50 L21 34.5 Z" fill="currentColor" opacity="0.82" />
+                <!-- Curved Horizon Arc underneath runner -->
+                <path d="M6 57 Q32 49 58 57" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.65" />
+            </symbol>
+
+            <!-- 2. Full Jerusalem Skyline + Leaping Runner Vector Emblem (Sharp on dark/purple backgrounds) -->
+            <symbol id="cr-skyline-runner" viewBox="0 0 240 110">
+                <!-- Jerusalem Skyline Silhouette (Walls, Tower of David, Dome, Montefiore Windmill) -->
+                <path d="M22 82 L32 76 L35 56 L42 56 L42 59 L45 59 L45 48 L56 48 L56 60 L64 60 L68 53 L73 60 L77 60 L79 44 L82 40 L85 44 L86 62 L94 62 L99 58 L105 62 L122 62 L122 66 L128 66 L130 55 L133 55 L135 66 L142 60 L147 60 L147 72 L32 77 Z" fill="currentColor" opacity="0.9" />
+                <!-- Montefiore Windmill Sails -->
+                <path d="M131.5 56 L126 50 M131.5 56 L137 50 M131.5 56 L126 62 M131.5 56 L137 62" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <!-- Curved Jerusalem Horizon Line -->
+                <path d="M14 85 Q115 62 222 86" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" />
+                <!-- Leaping Capital Runner -->
+                <circle cx="195" cy="24" r="9.5" fill="#EC4899" />
+                <path d="M142 33 C158 18, 176 21, 187 37 L205 43 C209 44.5, 207.5 51, 202.5 49.5 L182 43.5 L170 59 L186 72 C190 75, 186 81, 181 78 L159 61 C155 58, 155 52, 159 47 L168 35 L146 39 C141 39.5, 139 35, 142 33 Z" fill="url(#crGradLight)" />
+                <path d="M154 60 L132 85 C129 88, 124 83, 127 79 L148 53 Z" fill="#C084FC" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- =========================================================
+         1. STICKY TOP NAVBAR (RTL)
+    ========================================================== -->
+    <header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-plum-900/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+
+                <!-- Right: Official Club Logo + Club Title -->
+                <a href="#hero" class="flex items-center gap-3.5 group focus:outline-none">
+                    <!-- Official Uploaded Club Logo inside a crisp athletic badge -->
+                    <div class="bg-white rounded-2xl px-2.5 py-1.5 logo-pill-shadow group-hover:scale-105 transition-transform duration-300 flex items-center justify-center shrink-0">
+                        <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg"
+                             alt="לוגו מועדון רצי הבירה - Capital Runners"
+                             class="h-10 sm:h-11 w-auto object-contain"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                        <!-- Vector Fallback if image path changes -->
+                        <svg class="w-12 h-8 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
+                    </div>
+                    <div class="hidden sm:flex flex-col">
+                        <span class="font-display font-extrabold text-lg lg:text-xl tracking-tight text-white leading-none">
+                            מועדון רצי הבירה
+                        </span>
+                        <span class="text-[11px] font-bold tracking-widest text-club-lilac uppercase mt-1">
+                            CAPITAL RUNNERS • JERUSALEM
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Center: Smooth-Scroll Navigation Links -->
+                <nav class="hidden xl:flex items-center gap-6 text-sm font-semibold text-purple-100">
+                    <a href="#hero" class="hover:text-club-pink transition-colors">ראשי</a>
+                    <a href="#about" class="hover:text-club-pink transition-colors">מי אנחנו</a>
+                    <a href="#training" class="hover:text-club-pink transition-colors">תוכניות אימון</a>
+                    <a href="#runlog" class="hover:text-club-pink transition-colors flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-club-pink"></span>
+                        <span>יומן הריצות</span>
+                    </a>
+                    <a href="#gallery" class="hover:text-club-pink transition-colors">גלריה</a>
+                    <a href="#contact" class="hover:text-club-pink transition-colors">הצטרפות</a>
+                </nav>
+
+                <!-- Left: Quick Social Icons + Prominent RunLog CTA -->
+                <div class="hidden md:flex items-center gap-3">
+                    <!-- Quick Social Icons -->
+                    <div class="flex items-center gap-1.5 pl-2.5 border-l border-purple-300/20">
+                        <!-- Official Facebook Page -->
+                        <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
+                           title="דף הפייסבוק הרשמי - רצי הבירה" aria-label="דף הפייסבוק הרשמי"
+                           class="w-9 h-9 rounded-xl bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition-all">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                            </svg>
+                        </a>
+                        <!-- Facebook Community Group -->
+                        <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
+                           title="קבוצת הפייסבוק של מועדון רצי הבירה" aria-label="קבוצת הפייסבוק"
+                           class="w-9 h-9 rounded-xl bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition-all">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        </a>
+                        <!-- Instagram @capitalrunners8 -->
+                        <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
+                           title="אינסטגרם @capitalrunners8" aria-label="אינסטגרם"
+                           class="w-9 h-9 rounded-xl bg-white/5 hover:bg-club-magenta text-purple-200 hover:text-white flex items-center justify-center transition-all">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Signature Purple-Magenta Gradient RunLog CTA Button -->
+                    <!-- Note: Also compatible with relative path `./runlog/feed.php` when hosted on cp-runners.com -->
+                    <a href="https://cp-runners.com/runlog/feed.php"
+                       class="inline-flex items-center gap-2 bg-club-gradient bg-club-gradient-hover text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
+                        <svg class="w-4 h-4 text-white shrink-0"><use href="#cr-runner-icon"></use></svg>
+                        <span>יומן הריצות • RunLog</span>
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span>
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Mobile Controls: Quick RunLog + Hamburger Button -->
+                <div class="flex items-center gap-2 md:hidden">
+                    <a href="https://cp-runners.com/runlog/feed.php"
+                       class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md">
+                        <svg class="w-3.5 h-3.5"><use href="#cr-runner-icon"></use></svg>
+                        <span>RunLog</span>
+                    </a>
+                    <button id="mobile-menu-btn" type="button" aria-label="פתח תפריט ניווט"
+                            class="p-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 focus:outline-none transition">
+                        <svg id="menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                        <svg id="menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Mobile Slide-Down Navigation Drawer -->
+        <div id="mobile-menu" class="hidden md:hidden bg-plum-900 border-t border-purple-400/20 px-4 pt-4 pb-6 space-y-3 shadow-2xl">
+            <nav class="flex flex-col space-y-1.5 text-base font-semibold text-purple-100">
+                <a href="#hero" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">ראשי</a>
+                <a href="#about" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">מי אנחנו</a>
+                <a href="#training" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">תוכניות אימון</a>
+                <a href="#runlog" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-club-pink font-bold">יומן הריצות (RunLog)</a>
+                <a href="#gallery" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">גלריה וקהילה</a>
+                <a href="#contact" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">הצטרפות לאימון ניסיון</a>
+            </nav>
+
+            <div class="pt-3 border-t border-purple-400/20 flex flex-col gap-3">
+                <a href="https://cp-runners.com/runlog/feed.php"
+                   class="w-full flex items-center justify-center gap-2 bg-club-gradient text-white font-extrabold py-3.5 rounded-xl shadow-glow-club">
+                    <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                    <span>כניסה ליומן הריצות • RunLog</span>
+                </a>
+                <div class="grid grid-cols-3 gap-2">
+                    <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
+                       class="flex items-center justify-center py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 text-xs font-bold">
+                        דף פייסבוק
+                    </a>
+                    <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
+                       class="flex items-center justify-center py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 text-xs font-bold">
+                        קבוצת פייסבוק
+                    </a>
+                    <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
+                       class="flex items-center justify-center py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 text-xs font-bold">
+                        אינסטגרם
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         2. HERO SECTION (Full-Clarity Prominent Group Cover Showcase)
+         Modeled after BC Running: Bright, unobstructed view of ALL club
+         members standing & kneeling in purple singlets + sharp headline & CTAs!
+    ========================================================== -->
+    <section id="hero" class="relative pt-24 sm:pt-28 pb-16 lg:pb-20 overflow-hidden bg-plum-950 singlet-facets text-white">
+        <!-- Ambient Purple & Magenta Athletic Glows -->
+        <div class="absolute -top-24 right-10 w-96 h-96 bg-club-magenta/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute top-1/3 -left-24 w-96 h-96 bg-club-violet/25 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10">
+
+            <!-- Top Hero Header Row: Club Identity, Headline & Primary CTAs (Above the photo so ZERO faces are covered) -->
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 lg:gap-10 text-right">
+                <div class="max-w-3xl space-y-4">
+                    <!-- Eyebrow Badge with Official Logo + Vector Runner -->
+                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-club-lilac/35 backdrop-blur-md shadow-md">
+                        <svg class="w-5 h-5 text-club-pink shrink-0"><use href="#cr-runner-icon"></use></svg>
+                        <span class="text-xs sm:text-sm font-bold tracking-wider text-purple-100">
+                            מועדון רצי הבירה • CAPITAL RUNNERS JERUSALEM
+                        </span>
+                    </div>
+
+                    <!-- Main Athletic Hebrew Headline -->
+                    <h1 class="font-display font-black text-3xl sm:text-5xl lg:text-[3.4rem] leading-[1.12] tracking-tight">
+                        מועדון רצי הבירה —
+                        <span class="text-club-gradient">רצים יחד, כובשים כל יעד.</span>
+                    </h1>
+
+                    <!-- Subtitle -->
+                    <p class="text-purple-100/90 text-base sm:text-lg lg:text-xl leading-relaxed max-w-2xl">
+                        הבית של הרצים והרצות בירושלים: אימוני איכות באצטדיון גבעת רם, ריצות נפח בהרי ירושלים, הכנה מקצועית מ-10 ק״מ ועד מרתון בארץ ובחו״ל ויומן ריצות קבוצתי חי שמחבר את כולנו.
+                    </p>
+                </div>
+
+                <!-- Action CTAs + Social Strip -->
+                <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3.5 shrink-0">
+                    <!-- Primary CTA: Direct to RunLog -->
+                    <a href="https://cp-runners.com/runlog/feed.php"
+                       class="inline-flex items-center justify-center gap-2.5 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base px-7 py-4 rounded-2xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
+                        <svg class="w-5 h-5 text-white shrink-0"><use href="#cr-runner-icon"></use></svg>
+                        <span>יומן הריצות (RunLog)</span>
+                    </a>
+
+                    <!-- Secondary CTA: Join Trial Workout -->
+                    <a href="#contact"
+                       class="inline-flex items-center justify-center gap-2 bg-white text-plum-950 hover:bg-purple-50 font-extrabold text-base px-6 py-4 rounded-2xl shadow-lg transition-all transform hover:-translate-y-0.5">
+                        <span>הצטרפו לאימון ניסיון</span>
+                        <svg class="w-5 h-5 rotate-180 text-club-magenta" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <!-- MAIN FULL-WIDTH GROUP COVER PHOTO SHOWCASE (100% Bright, Uncropped Sides, Zero Dark Face Overlay!) -->
+            <div class="relative rounded-3xl overflow-hidden border-2 border-purple-300/35 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.75)] bg-plum-900 group">
+                <!-- Top Decorative Purple-Magenta Accent Ribbon -->
+                <div class="h-1.5 w-full bg-club-gradient"></div>
+
+                <!-- Real HTML <img> Tag displaying ALL club members brightly & clearly -->
+                <div class="relative w-full bg-plum-900 cursor-pointer"
+                     onclick="openLightbox(document.getElementById('hero-main-group-img').currentSrc || 'WhatsApp Image 2026-12-11 at 10.12.09_2.jpg', 'נבחרת מועדון רצי הבירה - Capital Runners ירושלים')">
+                    <img id="hero-main-group-img"
+                         src="WhatsApp Image 2026-12-11 at 10.12.09_2.jpg"
+                         onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}"
+                         alt="כל חברי מועדון רצי הבירה (Capital Runners) בתמונה קבוצתית בגופיות המועדון הסגולות"
+                         class="w-full h-auto max-h-[76vh] object-contain sm:object-cover object-center block mx-auto brightness-[1.03] contrast-[1.02]">
+
+                    <!-- Floating Top-Right Official Logo Badge (Positioned over the sky, away from runners) -->
+                    <div class="hidden sm:flex items-center gap-2.5 absolute top-4 right-4 bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 shadow-xl border border-purple-100">
+                        <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg"
+                             alt="לוגו מועדון רצי הבירה"
+                             class="h-9 w-auto object-contain">
+                    </div>
+
+                    <!-- Floating Top-Left Expand Photo Hint (Positioned over the trees/sky, never covering runners) -->
+                    <span class="hidden sm:inline-flex items-center gap-1.5 absolute top-4 left-4 bg-plum-950/75 hover:bg-club-magenta text-white text-xs font-bold px-3.5 py-2 rounded-xl backdrop-blur-md border border-white/20 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
+                        </svg>
+                        <span>הגדלת תמונת הקבוצה</span>
+                    </span>
+                </div>
+
+                <!-- Clean Caption & Social Bar BELOW the Image (So every kneeling & standing runner is 100% visible) -->
+                <div class="px-5 sm:px-7 py-4 bg-plum-900/95 border-t border-purple-300/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                        </span>
+                        <div>
+                            <p class="font-display font-bold text-white text-sm sm:text-base">
+                                נבחרת מועדון רצי הבירה • Capital Runners Jerusalem
+                            </p>
+                            <p class="text-xs text-purple-200/80">
+                                משפחה ספורטיבית אחת גדולה בגופיות הסגולות שלנו — מאימוני הבוקר בבירה ועד קווי הסיום בארץ ובעולם
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Social Links Strip -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-bold text-club-lilac shrink-0">
+                        <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
+                           class="hover:text-white underline decoration-club-pink/60 underline-offset-4 transition">
+                            דף הפייסבוק
+                        </a>
+                        <span class="text-purple-400/40">•</span>
+                        <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
+                           class="hover:text-white underline decoration-club-pink/60 underline-offset-4 transition">
+                            קבוצת הפייסבוק
+                        </a>
+                        <span class="text-purple-400/40">•</span>
+                        <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
+                           class="hover:text-white underline decoration-club-pink/60 underline-offset-4 transition" dir="ltr">
+                            @capitalrunners8
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- =========================================================
+         3. STATS / CLUB HIGHLIGHTS STRIP (With Custom Logo Icons)
+    ========================================================== -->
+    <section class="relative z-20 -mt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+
+            <!-- Highlight 1 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform">
+                <div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0">
+                    <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                </div>
+                <div>
+                    <p class="font-display font-extrabold text-club-ink text-base sm:text-lg">מסורת ריצה ירושלמית</p>
+                    <p class="text-xs sm:text-sm text-slate-600">קהילה מגובשת שרצה יחד כל השנה</p>
+                </div>
+            </div>
+
+            <!-- Highlight 2 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform">
+                <div class="w-12 h-12 rounded-2xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0">
+                    <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                </div>
+                <div>
+                    <p class="font-display font-extrabold text-club-ink text-base sm:text-lg">אימונים שבועיים מגוונים</p>
+                    <p class="text-xs sm:text-sm text-slate-600">אצטדיון, טמפו, עליות וריצות נפח</p>
+                </div>
+            </div>
+
+            <!-- Highlight 3 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform">
+                <div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center shrink-0">
+                    <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                </div>
+                <div>
+                    <p class="font-display font-extrabold text-club-ink text-base sm:text-lg">מרתונים בארץ ובעולם</p>
+                    <p class="text-xs sm:text-sm text-slate-600">ירושלים, טבריה, אמסטרדם ואירופה</p>
+                </div>
+            </div>
+
+            <!-- Highlight 4: Direct RunLog Link -->
+            <a href="https://cp-runners.com/runlog/feed.php"
+               class="bg-club-gradient text-white rounded-2xl p-5 shadow-glow-purple flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-transform group">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm text-white flex items-center justify-center shrink-0">
+                        <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                    </div>
+                    <div>
+                        <p class="font-display font-extrabold text-base sm:text-lg">יומן ריצות חי • RunLog</p>
+                        <p class="text-xs text-purple-100">צפייה בפיד הריצות של הקבוצה &larr;</p>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- =========================================================
+         4. ABOUT & CLUB SPIRIT ("הבית של הרצים בירושלים" - BC Running Style)
+    ========================================================== -->
+    <section id="about" class="py-20 lg:py-28 bg-club-surface relative overflow-hidden">
+        <!-- Subtle Background Club Runner Watermark -->
+        <svg class="absolute -left-20 top-16 w-96 h-96 text-club-purple/[0.03] pointer-events-none"><use href="#cr-runner-icon"></use></svg>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div class="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+
+                <!-- Right Column: Club Story & Logo-Icon Bullet Points -->
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider border border-purple-200">
+                        <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
+                        <span>מי אנחנו • מועדון רצי הבירה</span>
+                    </div>
+
+                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.6rem] text-club-ink leading-tight">
+                        הבית של הרצים בירושלים —
+                        <span class="text-club-gradient-dark">בצבע הסגול שלנו</span>
+                    </h2>
+
+                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
+                        <strong class="text-club-ink font-bold">מועדון רצי הבירה (Capital Runners)</strong> הוא הרבה מעבר לקבוצת אימון. אנחנו קהילה ירושלמית חמה, הישגית ומחבקת של רצים ורצות שחולקים תשוקה משותפת לריצה למרחקים ארוכים, לאוויר הפסגות של הבירה ולחוויה הקבוצתית.
+                    </p>
+
+                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
+                        מהבקרים באצטדיון ובפארק המסילה, דרך העליות של הרי ירושלים ועד קווי הזינוק של המרתונים הגדולים בישראל ובאירופה — הצבע הסגול-ורוד של המועדון בולט בכל מסלול, וכל אימון מתועד ומשותף ב<a href="https://cp-runners.com/runlog/feed.php" class="text-club-purple font-extrabold underline decoration-club-magenta hover:text-club-magenta transition">יומן הריצות הקבוצתי (RunLog)</a> שלנו.
+                    </p>
+
+                    <!-- Feature Bullets using the Club Logo Runner Icon -->
+                    <div class="grid sm:grid-cols-2 gap-4 pt-2">
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">מקצועיות והתמדה</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">תוכנית אימונים מסודרת, בניית סרגל מאמצים חכם ושיפור מתמיד.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">רוח צוות וחברות</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">דבוקה תומכת שמוציאה אותך מהמיטה בחיוך גם בחורף הירושלמי.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">משלחות ומרוצי מטרה</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">הכנה משותפת ונסיעות קבוצתיות למרתונים מובילים בארץ ובחו״ל.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">יומן ריצות משותף</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">פיד קבוצתי שבו כולנו מתעדים ריצות, מפרגנים ושואבים השראה.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Left Column: Authentic Club Photos Collage (Hoodies Team + Amsterdam Marathon) -->
+                <div class="lg:col-span-6">
+                    <div class="grid grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+                        <!-- Top/Right Wide Photo: Club Hoodies Group (`WhatsApp Image 2026-12-11 at 10.15.35.jpeg`) -->
+                        <div class="col-span-12 sm:col-span-7 flex flex-col gap-4 sm:gap-5">
+                            <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-64 sm:h-72 cursor-pointer"
+                                 onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.15.35.jpeg', 'הווי הקבוצה אחרי אימון בחולצות המועדון הסגולות')">
+                                <img src="WhatsApp Image 2026-12-11 at 10.15.35.jpeg"
+                                     alt="חברי מועדון רצי הבירה בקפוצ׳ונים הסגולים-ורודים של הקבוצה"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                     onerror="this.onerror=null;this.src='https://placehold.co/700x500/4C1D95/ffffff?text=Capital+Runners+Team';">
+                                <div class="absolute inset-0 bg-gradient-to-t from-plum-950/75 via-transparent to-transparent"></div>
+                                <div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between text-white">
+                                    <span class="text-xs sm:text-sm font-bold">הווי קבוצתי אחרי אימון</span>
+                                    <span class="text-[11px] bg-club-magenta/90 px-2.5 py-0.5 rounded-full font-bold">הגדלה</span>
+                                </div>
+                            </div>
+
+                            <!-- Official Logo Showcase Card -->
+                            <div class="rounded-3xl bg-white p-5 shadow-lg border border-purple-100 flex items-center justify-between gap-4">
+                                <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg"
+                                     alt="לוגו מועדון רצי הבירה"
+                                     class="h-16 sm:h-20 w-auto object-contain">
+                                <div class="text-right">
+                                    <p class="font-display font-extrabold text-club-ink text-base">גאוות יחידה ירושלמית</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">ירושלים בלב, הרגליים על המסלול</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tall Action Photo: TCS Amsterdam Marathon (`WhatsApp Image 2026-12-11 at 10.19.49.jpg`) -->
+                        <div class="col-span-12 sm:col-span-5">
+                            <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-80 sm:h-full min-h-[340px] cursor-pointer"
+                                 onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.19.49.jpg', 'נציגי רצי הבירה בגופיות המועדון במרתון אמסטרדם')">
+                                <img src="WhatsApp Image 2026-12-11 at 10.19.49.jpg"
+                                     alt="רצי הבירה במרתון אמסטרדם בגופיות הסגולות של המועדון"
+                                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                                     onerror="this.onerror=null;this.src='https://placehold.co/500x750/6D28D9/ffffff?text=Amsterdam+Marathon';">
+                                <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-transparent to-transparent"></div>
+                                <div class="absolute bottom-4 right-4 left-4 text-white">
+                                    <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-club-gradient px-2.5 py-0.5 rounded-full mb-1.5">
+                                        משלחות לחו״ל
+                                    </span>
+                                    <p class="font-display font-bold text-sm sm:text-base leading-snug">
+                                        מייצגים את הבירה במרתון אמסטרדם
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         5. TRAINING PROGRAMS & TRACKS ("מסגרת האימונים שלנו")
+    ========================================================== -->
+    <section id="training" class="py-20 lg:py-28 bg-white border-y border-purple-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <!-- Section Header -->
+            <div class="text-center max-w-3xl mx-auto mb-14 space-y-3">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider">
+                    <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
+                    <span>מסגרת האימונים שלנו</span>
+                </div>
+                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
+                    מעטפת מקצועית שבונה רצים חזקים ובריאים
+                </h2>
+                <p class="text-slate-600 text-base sm:text-lg">
+                    שילוב מדויק בין אימוני מהירות ואיכות באצטדיון לבין עוצמת העליות והנופים של ירושלים.
+                </p>
+            </div>
+
+            <!-- 4 Sleek Athletic Cards -->
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                <!-- Card 1: Quality & Stadium -->
+                <div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
+                    <div>
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-club-lavender text-club-purple group-hover:bg-club-purple group-hover:text-white transition-colors">
+                                <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100/80 text-club-purple">מהירות ודיוק</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
+                            אימוני איכות ואצטדיון
+                        </h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            אימוני אינטרוולים, פארטלק וטמפו מבוקרים לשיפור צריכת החמצן, מהירות הריצה, סגנון התנועה וחלוקת קצב נכונה.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-club-purple">
+                        <span>אינטרוולים • טמפו</span>
+                        <span>קבוצות קצב</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Jerusalem Hills & Volume -->
+                <div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
+                    <div>
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-pink-50 text-club-magenta group-hover:bg-club-magenta group-hover:text-white transition-colors">
+                                <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-pink-100/80 text-club-magenta">נופי הבירה</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
+                            ריצות נפח ושטח בהרי ירושלים
+                        </h3>
+                    <!-- Card 3: Marathon & Half-Marathon Prep (With Amsterdam Marathon Club Photo Preview) -->
+                <div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-club-lavender text-club-violet group-hover:bg-club-violet group-hover:text-white transition-colors">
+                                <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100/80 text-club-violet">מרוצי יעד</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
+                            הכנה למרתון וחצי מרתון
+                        </h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            ליווי מובנה ומחזורי אימון ייעודיים למרוצי המטרה בישראל (ירושלים, טבריה, ת״א) ומשלחות מועדון למרתונים הגדולים באירופה.
+                        </p>
+                        <!-- Thumbnail preview of Amsterdam Marathon runners -->
+                        <div class="rounded-2xl overflow-hidden h-28 border border-purple-100 relative cursor-pointer"
+                             onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.19.49.jpg', 'רצי הבירה במרתון אמסטרדם בגופיות הסגולות של המועדון')">
+                            <img src="WhatsApp Image 2026-12-11 at 10.19.49.jpg"
+                                 alt="רצי הבירה במרתון אמסטרדם"
+                                 class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-plum-950/70 via-transparent to-transparent flex items-end p-2.5">
+                                <span class="text-[11px] font-bold text-white">משלחת מרתון אמסטרדם &larr;</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-club-violet">
+                        <span>10K • 21.1K • 42.2K</span>
+                        <span>שיאים אישיים</span>
+                    </div>
+                </div>
+
+                <!-- Card 4: Community & All Levels -->
+                <div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden">
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
+                    <div>
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-13 h-13 p-3 rounded-2xl bg-pink-50 text-club-magenta group-hover:bg-club-magenta group-hover:text-white transition-colors">
+                                <svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-pink-100/80 text-club-magenta">קהילה חיה</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
+                            מעטפת קהילתית וכל הרמות
+                        </h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            חלוקה לדבוקות קצב מותאמות, מפגשים חברתיים, גאוות יחידה בביגוד המועדון ותיעוד משותף של כל קילומטר ב-RunLog שלנו.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-club-magenta">
+                        <span>דבוקות קצב</span>
+                        <span>RunLog קבוצתי</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         6. DEDICATED RUNLOG SHOWCASE ("יומן הריצות של רצי הבירה — RunLog")
+    ========================================================== -->
+    <section id="runlog" class="py-20 lg:py-28 bg-plum-900 singlet-facets text-white relative overflow-hidden">
+        <!-- Decorative Skyline + Runner Watermark -->
+        <svg class="absolute bottom-0 left-10 w-[420px] h-[200px] text-white/[0.04] pointer-events-none"><use href="#cr-skyline-runner"></use></svg>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+
+                <!-- Right Column: RunLog Explanation & Direct CTA -->
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-club-lilac/30 text-club-lilac text-xs font-bold uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>הלב הדיגיטלי של הקבוצה • CP-RUNNERS RUNLOG</span>
+                    </div>
+
+                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight">
+                        יומן הריצות של רצי הבירה —
+                        <span class="text-club-gradient">כל הקילומטרים במקום אחד</span>
+                    </h2>
+
+                    <p class="text-purple-100/90 text-base sm:text-lg leading-relaxed">
+                        באתר <strong class="text-white">cp-runners.com</strong> פועלת מערכת יומן הריצות הקבוצתית שלנו (<code class="text-club-lilac bg-white/10 px-2 py-0.5 rounded text-sm" dir="ltr">runlog/feed.php</code>). כל רץ ורצה בקבוצה מתעדים את האימונים היומיים, הקצבים, המסלולים והתחושות — וזוכים לרוח גבית מכל החברים.
+                    </p>
+
+                    <ul class="space-y-3.5 text-purple-100 text-sm sm:text-base">
+                        <li class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <span>פיד קבוצתי חי ומתעדכן של כל הריצות והאימונים של חברי המועדון</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <span>מעקב אחרי קילומטראז׳ שבועי, הכנה למרתונים ושיאים אישיים</span>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <span>מוטיבציה הדדית ומחויבות קבוצתית ששומרת את כולם בעניינים</span>
+                        </li>
+                    </ul>
+
+                    <div class="pt-3 flex flex-wrap items-center gap-4">
+                        <!-- Primary Link to Absolute Feed URL (works seamlessly from anywhere; can also be switched to ./runlog/feed.php) -->
+                        <a href="https://cp-runners.com/runlog/feed.php"
+                           class="inline-flex items-center gap-3 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base sm:text-lg px-8 py-4 rounded-2xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
+                            <svg class="w-6 h-6"><use href="#cr-runner-icon"></use></svg>
+                            <span>פתיחת יומן הריצות הקבוצתי (RunLog)</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Left Column: Visual RunLog Feed UI Preview Card with Club Logo Header -->
+                <div class="lg:col-span-6">
+                    <div class="rounded-3xl bg-plum-800/90 border border-purple-300/20 shadow-2xl overflow-hidden backdrop-blur-md">
+
+                        <!-- Browser / App Header with Club Logo -->
+                        <div class="px-5 sm:px-6 py-4 bg-plum-950/80 border-b border-purple-300/15 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-white rounded-lg px-2 py-0.5 shrink-0">
+                                    <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg" alt="Capital Runners" class="h-6 w-auto object-contain">
+                                </div>
+                                <span class="text-xs font-mono text-purple-200/80 truncate" dir="ltr">cp-runners.com/runlog/feed.php</span>
+                            </div>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
+                                ● LIVE FEED
+                            </span>
+                        </div>
+
+                        <!-- Sample RunLog Feed Entries using Club Runner Avatar Badges -->
+                        <div class="p-5 sm:p-6 space-y-4">
+
+                            <!-- Entry 1 -->
+                            <div class="p-4 rounded-2xl bg-plum-900/90 border border-purple-300/15 hover:border-club-pink/50 transition flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-12 h-12 rounded-2xl bg-club-gradient text-white flex flex-col items-center justify-center shrink-0 shadow-md">
+                                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                                        <span class="text-[10px] font-black leading-none mt-0.5" dir="ltr">34 KM</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-white text-sm sm:text-base">ארוכת שישי בהרי ירושלים — מסכמת מרתון</p>
+                                        <p class="text-xs text-purple-200/75 mt-0.5">קצב ממוצע 4:48 דק׳/ק״מ • דבוקת מרתון רצי הבירה</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-pink-300 bg-club-magenta/20 border border-club-magenta/30 px-2.5 py-1 rounded-xl shrink-0">
+                                    ארוכת סופ״ש
+                                </span>
+                            </div>
+
+                            <!-- Entry 2 -->
+                            <div class="p-4 rounded-2xl bg-plum-900/90 border border-purple-300/15 hover:border-club-lilac/50 transition flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-12 h-12 rounded-2xl bg-club-violet text-white flex flex-col items-center justify-center shrink-0 shadow-md">
+                                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                                        <span class="text-[10px] font-black leading-none mt-0.5" dir="ltr">14 KM</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-white text-sm sm:text-base">אימון איכות באצטדיון — גבעת רם</p>
+                                        <p class="text-xs text-purple-200/75 mt-0.5">חימום קבוצתי + סדרת אינטרוולים בקצב מטרה + שחרור</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-purple-200 bg-club-violet/30 border border-purple-400/30 px-2.5 py-1 rounded-xl shrink-0">
+                                    אימון אצטדיון
+                                </span>
+                            </div>
+
+                            <!-- Entry 3 -->
+                            <div class="p-4 rounded-2xl bg-plum-900/90 border border-purple-300/15 hover:border-club-pink/50 transition flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-12 h-12 rounded-2xl bg-plum-700 text-club-lilac flex flex-col items-center justify-center shrink-0 border border-purple-400/25">
+                                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                                        <span class="text-[10px] font-black leading-none mt-0.5" dir="ltr">11 KM</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-white text-sm sm:text-base">בוקר ירושלמי קריר על פארק המסילה</p>
+                                        <p class="text-xs text-purple-200/75 mt-0.5">ריצת טמפו מתגברת עם החבר׳ה וקפה בסיום</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-purple-200 bg-white/10 px-2.5 py-1 rounded-xl shrink-0">
+                                    אמצע שבוע
+                                </span>
+                            </div>
+
+                            <!-- Card Bottom Action Bar -->
+                            <a href="https://cp-runners.com/runlog/feed.php"
+                               class="block text-center py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-extrabold text-white transition">
+                                למעבר לפיד הריצות המלא של כל חברי המועדון &larr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         7. GALLERY & SOCIAL HUB ("הצבע הסגול שלנו בארץ ובעולם")
+    ========================================================== -->
+    <section id="gallery" class="py-20 lg:py-28 bg-club-surface">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+
+            <!-- Part A: Interactive Club Photo Gallery (Click to Zoom Lightbox) -->
+            <div>
+                <div class="text-center max-w-3xl mx-auto mb-12 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider">
+                        <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
+                        <span>גלריית המועדון</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
+                        הצבע הסגול שלנו בירושלים ובעולם
+                    </h2>
+                    <p class="text-slate-600 text-base sm:text-lg">
+                        לחצו על כל תמונה להגדלה — רגעים מהאימונים, מהמרוצים בארץ וממשלחות המרתון שלנו בעולם.
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-6">
+                    <!-- Gallery Item 1: Main Full Group Cover Photo (`10.12.09_2.jpg` with fallback to `10.12.09.jpg`) -->
+                    <button type="button"
+                            onclick="openLightbox(this.querySelector('img').currentSrc || 'WhatsApp Image 2026-12-11 at 10.12.09_2.jpg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')"
+                            class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
+                        <img src="WhatsApp Image 2026-12-11 at 10.12.09_2.jpg"
+                             onerror="this.onerror=null; this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';"
+                             alt="נבחרת מועדון רצי הבירה"
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
+                        <div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white">
+                            <div>
+                                <span class="text-[11px] font-bold text-club-lilac">CAPITAL RUNNERS</span>
+                                <p class="font-display font-bold text-base">נבחרת רצי הבירה על קו הזינוק</p>
+                            </div>
+                            <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </button>
+
+                    <!-- Gallery Item 2: Purple-Magenta Club Hoodies -->
+                    <button type="button"
+                            onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.15.35.jpeg', 'חברי המועדון במדי החורף הסגולים-ורודים לאחר אימון קבוצתי')"
+                            class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
+                        <img src="WhatsApp Image 2026-12-11 at 10.15.35.jpeg"
+                             alt="חברי המועדון בחולצות החורף הסגולות"
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
+                        <div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white">
+                            <div>
+                                <span class="text-[11px] font-bold text-club-lilac">הווי וחברות</span>
+                                <p class="font-display font-bold text-base">ביחד אחרי עוד אימון מוצלח</p>
+                            </div>
+                            <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </button>
+
+                    <!-- Gallery Item 3: TCS Amsterdam Marathon -->
+                    <button type="button"
+                            onclick="openLightbox('WhatsApp Image 2026-12-11 at 10.19.49.jpg', 'רצי הבירה שועטים קדימה במרתון אמסטרדם בגופיות המועדון')"
+                            class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
+                        <img src="WhatsApp Image 2026-12-11 at 10.19.49.jpg"
+                             alt="מרתון אמסטרדם - רצי הבירה"
+                             class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
+                        <div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white">
+                            <div>
+                                <span class="text-[11px] font-bold text-club-lilac">מרתונים בעולם</span>
+                                <p class="font-display font-bold text-base">רצי הבירה במרתון אמסטרדם</p>
+                            </div>
+                            <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part B: 3 Official Social Media Connection Cards -->
+            <div>
+                <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
+                    <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-club-ink">
+                        עקבו אחרינו והצטרפו לשיח הקבוצתי
+                    </h3>
+                    <p class="text-slate-600 text-sm sm:text-base">
+                        כל התמונות, סיכומי המרוצים, העדכונים והקבוצה החברתית של מועדון רצי הבירה ברשתות:
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-6">
+
+                    <!-- 1. Official Facebook Page -->
+                    <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
+                       class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-violet shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
+                        <div class="absolute top-0 inset-x-0 h-1.5 bg-club-violet"></div>
+                        <div>
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="w-14 h-14 rounded-2xl bg-club-violet text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                                    </svg>
+                                </div>
+                                <svg class="w-7 h-7 text-purple-200 group-hover:text-club-violet transition-colors"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-club-violet">OFFICIAL FACEBOOK PAGE</span>
+                            <h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
+                                דף הפייסבוק הרשמי
+                            </h4>
+                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                                עדכונים רשמיים של מועדון רצי הבירה, סיכומי מרוצים, פודיומים, אלבומי תמונות וחדשות המועדון.
+                            </p>
+                        </div>
+                        <div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-violet">
+                            <span>למעבר לדף הפייסבוק</span>
+                            <span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 2. Facebook Community Group -->
+                    <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
+                       class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-purple shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
+                        <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
+                        <div>
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="w-14 h-14 rounded-2xl bg-club-purple text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                    </svg>
+                                </div>
+                                <svg class="w-7 h-7 text-purple-200 group-hover:text-club-purple transition-colors"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-club-purple">RUNNERS FACEBOOK GROUP</span>
+                            <h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
+                                קבוצת הפייסבוק של המועדון
+                            </h4>
+                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                                הבית החברתי של הרצים שלנו: תיאומי ריצות, שיתוף חוויות, טיפים מקצועיים ופרגון יומיומי בין חברי הקבוצה.
+                            </p>
+                        </div>
+                        <div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-purple">
+                            <span>להצטרפות לקבוצת הפייסבוק</span>
+                            <span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 3. Instagram @capitalrunners8 -->
+                    <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
+                       class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-magenta shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
+                        <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-l from-amber-500 via-club-magenta to-club-purple"></div>
+                        <div>
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-club-magenta to-club-purple text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+                                    </svg>
+                                </div>
+                                <svg class="w-7 h-7 text-pink-200 group-hover:text-club-magenta transition-colors"><use href="#cr-runner-icon"></use></svg>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-club-magenta" dir="ltr">@capitalrunners8</span>
+                            <h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
+                                אינסטגרם רצי הבירה
+                            </h4>
+                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                                סטוריז חיים מאימוני הבוקר, רילס מקווי הסיום במרתונים בארץ ובאירופה וכל הצבע הסגול שלנו בתנועה.
+                            </p>
+                        </div>
+                        <div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-magenta">
+                            <span>למעקב באינסטגרם</span>
+                            <span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- =========================================================
+         8. FAQ ACCORDION ("שאלות נפוצות")
+    ========================================================== -->
+    <section id="faq" class="py-20 bg-white border-t border-purple-100">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="text-center mb-12 space-y-3">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider">
+                    <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
+                    <span>שאלות נפוצות</span>
+                </div>
+                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
+                    כל מה שכדאי לדעת לפני שמצטרפים
+                </h2>
+            </div>
+
+            <div class="space-y-4">
+                <!-- FAQ 1 -->
+                <div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
+                    <button type="button" class="faq-trigger w-full px-6 py-5 text-right flex items-center justify-between gap-4 focus:outline-none">
+                        <span class="font-display font-bold text-lg text-club-ink">לאילו רמות ריצה מתאים מועדון רצי הבירה?</span>
+                        <span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </span>
+                    </button>
+                    <div class="faq-content">
+                        <div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">
+                            המועדון מתאים לרצים ורצות בעלי בסיס ריצה שמחפשים מסגרת קבוצתית מקצועית ותומכת — החל מרצי 10 ק״מ וחצי מרתון ועד מרתוניסטים מנוסים. האימונים מחולקים לדבוקות קצב כך שכל אחד ואחת רצים בקצב המדויק עבורם.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 2 -->
+                <div class="faq-item bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
+                    <button type="button" class="faq-trigger w-full px-6 py-5 text-right flex items-center justify-between gap-4 focus:outline-none">
+                        <span class="font-display font-bold text-lg text-club-ink">היכן מתקיימים אימוני הקבוצה בירושלים?</span>
+                        <span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </span>
+                    </button>
+                    <div class="faq-content">
+                        <div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">
+                            אנחנו מתאמנים במוקדי הריצה המרכזיים של ירושלים והסביבה: אימוני מסלול ואיכות באצטדיון גבעת רם, ריצות אמצע שבוע בפארק המסילה וברחבי העיר, וריצות נפח בסופי שבוע במסלולים מגוונים בירושלים ובהרי יהודה.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 3 -->
+                <div class="faq-item bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden">
+                    <button type="button" class="faq-trigger w-full px-6 py-5 text-right flex items-center justify-between gap-4 focus:outline-none">
+                        <span class="font-display font-bold text-lg text-club-ink">מה זה יומן הריצות (RunLog) באתר המועדון?</span>
+                        <span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </span>
+                    </button>
+                    <div class="faq-content">
+                        <div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">
+                            יומן הריצות בכתובת <a href="https://cp-runners.com/runlog/feed.php" class="text-club-purple font-bold underline">cp-runners.com/runlog/feed.php</a> הוא מערכת ייחודית של המועדון שבה כל חברי הקבוצה מתעדים את הריצות שלהם, עוקבים אחר נפחי האימון ומשתפים חוויות עם שאר חברי הקבוצה.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- =========================================================
+         9. JOIN US / CONTACT SECTION ("מוכנים לרוץ איתנו?")
+    ========================================================== -->
+    <section id="contact" class="py-20 lg:py-28 bg-club-surface">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="rounded-3xl bg-plum-900 text-white overflow-hidden shadow-2xl border border-purple-300/20 grid lg:grid-cols-12">
+
+                <!-- Right Column: Club Contact Details & Direct Links -->
+                <div class="lg:col-span-5 p-8 sm:p-12 bg-gradient-to-br from-plum-950 via-plum-900 to-club-purpleDark flex flex-col justify-between space-y-8 relative overflow-hidden">
+                    <svg class="absolute -bottom-10 -left-10 w-64 h-64 text-white/[0.05] pointer-events-none"><use href="#cr-runner-icon"></use></svg>
+
+                    <div class="space-y-5 relative z-10">
+                        <!-- Crisp Club Logo Pill -->
+                        <div class="inline-flex bg-white rounded-2xl px-3.5 py-2 logo-pill-shadow">
+                            <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg" alt="לוגו מועדון רצי הבירה" class="h-11 w-auto object-contain">
+                        </div>
+
+                        <h2 class="font-display font-extrabold text-3xl sm:text-4xl leading-tight">
+                            מוכנים לרוץ איתנו?
+                        </h2>
+                        <p class="text-purple-100/90 text-sm sm:text-base leading-relaxed">
+                            מלאו את הפרטים ונחזור אליכם לתיאום אימון ניסיון והיכרות עם מועדון רצי הבירה בירושלים — או פנו אלינו ישירות באחד מערוצי המועדון.
+                        </p>
+                    </div>
+
+                    <!-- Direct Club Channels -->
+                    <div class="space-y-3 pt-2 relative z-10">
+                        <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
+                           class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                            <span class="w-10 h-10 rounded-xl bg-club-magenta/25 text-pink-300 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                            </span>
+                            <div>
+                                <p class="text-xs text-purple-200/75">הודעה מהירה באינסטגרם</p>
+                                <p class="font-bold text-sm text-white" dir="ltr">@capitalrunners8</p>
+                            </div>
+                        </a>
+
+                        <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
+                           class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                            <span class="w-10 h-10 rounded-xl bg-club-violet/30 text-purple-200 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                            </span>
+                            <div>
+                                <p class="text-xs text-purple-200/75">דף הפייסבוק הרשמי</p>
+                                <p class="font-bold text-sm text-white">מועדון רצי הבירה • Capital Runners</p>
+                            </div>
+                        </a>
+
+                        <a href="https://cp-runners.com/runlog/feed.php"
+                           class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-club-gradient shadow-glow-club transition hover:opacity-95">
+                            <span class="w-10 h-10 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <p class="text-xs text-purple-100">חברי מועדון רשומים?</p>
+                                <p class="font-bold text-sm text-white">כניסה ישירה ליומן הריצות (RunLog) &larr;</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Left Column: Interactive Trial Workout Form -->
+                <div class="lg:col-span-7 p-8 sm:p-12 bg-white text-club-ink">
+                    <h3 class="font-display font-extrabold text-2xl mb-1.5">תיאום אימון ניסיון</h3>
+                    <p class="text-slate-500 text-sm mb-6">השאירו פרטים ונשמח להזמין אתכם לאימון קרוב:</p>
+
+                    <form id="join-form" class="space-y-5">
+                        <div class="grid sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="fullName" class="block text-sm font-bold text-slate-700 mb-1.5">שם מלא *</label>
+                                <input type="text" id="fullName" name="fullName" required placeholder="לדוגמה: דניאל לוי"
+                                       class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition">
+                            </div>
+                            <div>
+                                <label for="phone" class="block text-sm font-bold text-slate-700 mb-1.5">טלפון נייד *</label>
+                                <input type="tel" id="phone" name="phone" required placeholder="050-0000000" dir="ltr"
+                                       class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition text-right">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="goal" class="block text-sm font-bold text-slate-700 mb-1.5">ניסיון ויעד בריצה</label>
+                            <select id="goal" name="goal"
+                                    class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition">
+                                <option value="ריצת 10 ק״מ ושיפור כושר">רץ/ה 5–10 ק״מ ומחפש/ת מסגרת קבוצתית</option>
+                                <option value="הכנה לחצי מרתון (21.1 ק״מ)">הכנה לחצי מרתון (21.1 ק״מ)</option>
+                                <option value="הכנה למרתון מלא (42.2 ק״מ)">הכנה למרתון מלא בארץ או בחו״ל (42.2 ק״מ)</option>
+                                <option value="אימוני איכות ושיפור שיא אישי">רץ/ה מנוסה — אימוני איכות ושיפור שיאים</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="message" class="block text-sm font-bold text-slate-700 mb-1.5">הודעה (אופציונלי)</label>
+                            <textarea id="message" name="message" rows="3" placeholder="ספרו לנו בקצרה על הרקע שלכם בריצה..."
+                                      class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-4 px-6 rounded-xl shadow-glow-club transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5">
+                            <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            <span>שליחת פרטים והצטרפות לאימון ניסיון</span>
+                        </button>
+                    </form>
+
+                    <!-- Clean In-Page Confirmation Box (Zero alert() popups) -->
+                    <div id="form-feedback" class="hidden mt-5 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-club-ink">
+                        <div class="flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div class="text-sm space-y-1">
+                                <p class="font-bold text-base text-club-purpleDark">איזה כיף! הפרטים נקלטו בהצלחה.</p>
+                                <p id="feedback-summary" class="text-slate-700"></p>
+                                <p class="pt-1 text-slate-600">
+                                    מוזמנים גם לשלוח לנו הודעה מהירה ב<a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer" class="text-club-purple font-bold underline">דף הפייסבוק</a> או ב<a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer" class="text-club-magenta font-bold underline">אינסטגרם</a>.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         10. FOOTER (Logo + Jerusalem Skyline Graphic + All Official Links)
+    ========================================================== -->
+    <footer class="bg-plum-950 text-purple-200/75 pt-16 pb-10 border-t border-purple-400/15 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid md:grid-cols-12 gap-10 pb-12 border-b border-purple-400/15">
+
+                <!-- Column 1: Official Club Logo & Jerusalem Vector Skyline -->
+                <div class="md:col-span-5 space-y-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="bg-white rounded-2xl px-3 py-1.5 logo-pill-shadow shrink-0">
+                            <img src="WhatsApp Image 2026-12-11 at 10.04.03.jpeg" alt="מועדון רצי הבירה" class="h-10 w-auto object-contain">
+                        </div>
+                        <div>
+                            <span class="font-display font-extrabold text-xl text-white block leading-none">מועדון רצי הבירה</span>
+                            <span class="text-[11px] font-bold tracking-widest text-club-lilac uppercase">CAPITAL RUNNERS • JERUSALEM</span>
+                        </div>
+                    </div>
+                    <p class="text-sm leading-relaxed text-purple-200/70 max-w-md">
+                        מועדון הריצה של ירושלים. מתאמנים יחד באצטדיון ובהרי ירושלים, יוצאים למשלחות מרתון בארץ ובעולם ומתעדים כל ריצה ביומן הריצות הקבוצתי שלנו.
+                    </p>
+                    <!-- Subtle Vector Jerusalem Skyline + Leaping Runner Accent -->
+                    <div class="pt-1">
+                        <svg class="w-44 h-16 text-purple-300/40"><use href="#cr-skyline-runner"></use></svg>
+                    </div>
+                </div>
+
+                <!-- Column 2: Site & RunLog Navigation -->
+                <div class="md:col-span-3 space-y-3">
+                    <h4 class="font-display font-bold text-white text-base">ניווט מהיר</h4>
+                    <ul class="space-y-2.5 text-sm">
+                        <li><a href="http://cp-runners.com/" class="hover:text-club-pink transition">אתר הבית (cp-runners.com)</a></li>
+                        <li>
+                            <a href="https://cp-runners.com/runlog/feed.php" class="text-club-lilac font-bold hover:text-club-pink transition inline-flex items-center gap-1.5">
+                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
+                                <span>יומן הריצות הקבוצתי (RunLog)</span>
+                            </a>
+                        </li>
+                        <li><a href="#about" class="hover:text-club-pink transition">אודות המועדון</a></li>
+                        <li><a href="#training" class="hover:text-club-pink transition">מסגרת האימונים</a></li>
+                        <li><a href="#gallery" class="hover:text-club-pink transition">גלריה וקהילה</a></li>
+                        <li><a href="#contact" class="hover:text-club-pink transition">הצטרפות לאימון ניסיון</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Social Channels -->
+                <div class="md:col-span-4 space-y-3">
+                    <h4 class="font-display font-bold text-white text-base">רצי הבירה ברשתות</h4>
+                    <ul class="space-y-3 text-sm">
+                        <li>
+                            <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2.5 hover:text-white transition">
+                                <span class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-club-lilac">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                                </span>
+                                <span>דף הפייסבוק הרשמי של המועדון</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2.5 hover:text-white transition">
+                                <span class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-club-lilac">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </span>
+                                <span>קבוצת הפייסבוק של רצי הבירה</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2.5 hover:text-white transition">
+                                <span class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-club-pink">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                                </span>
+                                <span>אינסטגרם: <strong class="text-white" dir="ltr">@capitalrunners8</strong></span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Bottom Copyright & Scroll-to-Top with Club Runner Icon -->
+            <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-purple-300/60">
+                <p>© כל הזכויות שמורות ל<strong class="text-purple-100">מועדון רצי הבירה (Capital Runners)</strong> • ירושלים.</p>
+                <div class="flex items-center gap-4">
+                    <a href="https://cp-runners.com/runlog/feed.php" class="text-club-lilac hover:text-white font-bold transition">
+                        cp-runners.com/runlog/feed.php
+                    </a>
+                    <a href="#hero" aria-label="חזרה לראש העמוד"
+                       class="w-9 h-9 rounded-xl bg-club-gradient text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform" title="חזרה למעלה">
+                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         LIGHTBOX MODAL FOR GALLERY PHOTOS
+    ========================================================== -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-plum-950/92 backdrop-blur-md flex items-center justify-center p-4" onclick="closeLightbox()">
+        <div class="relative max-w-4xl w-full animate-lightbox" onclick="event.stopPropagation()">
+            <button type="button" onclick="closeLightbox()" aria-label="סגירת תמונה"
+                    class="absolute -top-12 left-0 px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-club-magenta text-white text-sm font-bold flex items-center gap-1.5 transition">
+                <span>סגירה</span>
+                <span>✕</span>
+            </button>
+            <img id="lightbox-img" src="" alt="" class="w-full max-h-[78vh] object-contain rounded-2xl shadow-2xl border border-white/15 bg-plum-900">
+            <p id="lightbox-caption" class="text-center text-purple-100 font-bold text-sm sm:text-base mt-3"></p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT: MENU, FAQ, LIGHTBOX & WHATSAPP-READY FORM
+    ========================================================== -->
+    <script>
+        // Lightbox Gallery Functions
+        function openLightbox(imgSrc, captionText) {
+            const modal = document.getElementById('lightbox-modal');
+            const img = document.getElementById('lightbox-img');
+            const caption = document.getElementById('lightbox-caption');
+            img.src = imgSrc;
+            img.alt = captionText || 'מועדון רצי הבירה';
+            caption.textContent = captionText || '';
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Mobile Menu Drawer Toggle
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const iconOpen = document.getElementById('menu-icon-open');
+            const iconClose = document.getElementById('menu-icon-close');
+            const mobileLinks = document.querySelectorAll('.mobile-link');
+
+            function toggleMobileMenu() {
+                const isHidden = mobileMenu.classList.contains('hidden');
+                if (isHidden) {
+                    mobileMenu.classList.remove('hidden');
+                    iconOpen.classList.add('hidden');
+                    iconClose.classList.remove('hidden');
+                } else {
+                    mobileMenu.classList.add('hidden');
+                    iconOpen.classList.remove('hidden');
+                    iconClose.classList.add('hidden');
+                }
+            }
+
+            if (mobileMenuBtn) {
+                mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+            }
+
+            mobileLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (!mobileMenu.classList.contains('hidden')) toggleMobileMenu();
+                });
+            });
+
+            // 2. FAQ Accordion
+            const faqItems = document.querySelectorAll('.faq-item');
+            faqItems.forEach(item => {
+                const trigger = item.querySelector('.faq-trigger');
+                trigger.addEventListener('click', () => {
+                    const isActive = item.classList.contains('active');
+                    faqItems.forEach(other => other.classList.remove('active'));
+                    if (!isActive) item.classList.add('active');
+                });
+            });
+
+            // 3. Contact Form Submission (Ready for optional WhatsApp / Email integration)
+            const OPTIONAL_WHATSAPP_NUMBER = ''; // e.g. '972501234567'
+            const OPTIONAL_CONTACT_EMAIL = '';   // e.g. 'info@cp-runners.com'
+
+            const joinForm = document.getElementById('join-form');
+            const feedbackBox = document.getElementById('form-feedback');
+            const feedbackSummary = document.getElementById('feedback-summary');
+
+            if (joinForm) {
+                joinForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const fullName = document.getElementById('fullName').value.trim();
+                    const phone = document.getElementById('phone').value.trim();
+                    const goal = document.getElementById('goal').value;
+                    const message = document.getElementById('message').value.trim();
+
+                    feedbackSummary.textContent = `היי fullName,קיבלנואתהפנייהשלך({goal}) ונחזור אליך בהקדם למספר ${phone}.`;
+                    feedbackBox.classList.remove('hidden');
+
+                    if (OPTIONAL_WHATSAPP_NUMBER) {
+                        const waMsg = encodeURIComponent(`שלום מועדון רצי הבירה! שמי fullName({phone}). אשמח להגיע לאימון ניסיון. יעד: ${goal}. ${message}`);
+                        window.open(`https://wa.me/OPTIONALWHATSAPPNUMBER?text={waMsg}`, '_blank');
+                    } else if (OPTIONAL_CONTACT_EMAIL) {
+                        const subj = encodeURIComponent(`פנייה לאימון ניסיון ברצי הבירה - ${fullName}`);
+                        const body = encodeURIComponent(`שם: ${fullName}\nטלפון: ${phone}\nיעד: ${goal}\nהודעה: ${message}`);
+                        window.location.href = `mailto:OPTIONALCONTACTEMAIL?subject={subj}&body=${body}`;
+                    }
+
+                    joinForm.reset();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+
