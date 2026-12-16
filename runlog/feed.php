@@ -586,7 +586,7 @@ require_once 'php/html_page_init.php';
         display: none;
     }
 
-    @media screen and (max-width: 767px) {
+    @media screen {
         .feed_actions {
             display: flex;
             align-items: center;
@@ -751,8 +751,9 @@ require_once 'php/html_page_init.php';
         }
 
         .content {
-            width: auto;
-            margin: 0 14px;
+            width: 92%;
+            max-width: 920px;
+            margin: 0 auto;
         }
 
         .page_header {
@@ -770,8 +771,8 @@ require_once 'php/html_page_init.php';
         }
 
         .feed_jump {
-            display: flex;
-            width: 100%;
+            display: inline-flex;
+            width: auto;
             box-sizing: border-box;
             margin: 8px 0 12px;
             padding: 6px;
@@ -799,7 +800,7 @@ require_once 'php/html_page_init.php';
         #no_new_comments_action,
         #show_all_events_label {
             display: inline-block;
-            flex: 1 1 calc(50% - 6px);
+            flex: 0 1 auto;
             box-sizing: border-box;
             margin: 0;
             padding: 0 8px;
@@ -1039,6 +1040,21 @@ require_once 'php/html_page_init.php';
             background: #1f6f78;
             color: #ffffff;
             font-weight: bold;
+        }
+    }
+
+    @media screen and (max-width: 767px) {
+        .feed_jump {
+            display: flex;
+            width: 100%;
+        }
+
+        .feed_actions a,
+        .feed_actions span,
+        #show_new_comments_action,
+        #no_new_comments_action,
+        #show_all_events_label {
+            flex: 1 1 calc(50% - 6px);
         }
     }
 </style>
