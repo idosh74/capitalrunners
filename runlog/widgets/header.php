@@ -195,6 +195,10 @@
 <div id="header">
 	
     <div id="header_graphics" >
+        <a class="home_link" href="/" aria-label="מעבר לדף הבית של רצי הבירה">
+            <img src="../logo.jpeg" alt="לוגו רצי הבירה">
+            <span>דף הבית</span>
+        </a>
         <div id="title">מעקב אימונים</div>
 		<div id='content' style="display:none;">
             <a id="logout" href="logout.php">התנתק</a>
