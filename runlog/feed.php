@@ -566,7 +566,58 @@ require_once 'php/html_page_init.php';
     }
 
     #header_graphics {
+        height: 150px;
         background-image: none;
+    }
+
+    #header:not(.dashboard_metrics) {
+        height: 150px;
+    }
+
+    #header_graphics .home_link {
+        position: absolute;
+        top: 8px;
+        right: 35px;
+    }
+
+    .home_link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px 4px 4px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .home_link:hover {
+        background: linear-gradient(135deg, #5b21b6, #7c3aed 45%, #ec4899);
+        color: #ffffff;
+        text-decoration: none;
+    }
+
+    .home_link:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 3px;
+    }
+
+    .home_link img {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #ffffff;
+    }
+
+    #title {
+        top: 62px;
+    }
+
+    #tabs {
+        top: 124px;
     }
 
     #title, .page_header {
@@ -1134,6 +1185,27 @@ require_once 'php/html_page_init.php';
     }
 
     @media screen and (max-width: 767px) {
+        #header:not(.dashboard_metrics) {
+            height: auto;
+        }
+
+        #header_graphics {
+            height: auto;
+            padding-top: 112px;
+        }
+
+        #header_graphics .home_link {
+            right: 16px;
+        }
+
+        #title {
+            top: 60px;
+        }
+
+        #logout {
+            top: 63px;
+        }
+
         .feed_jump {
             display: flex;
             width: 100%;
@@ -1151,6 +1223,16 @@ require_once 'php/html_page_init.php';
 </head>
 <body>
 <?php require 'widgets/header.php'; ?>
+<a id="home_link" class="home_link" href="/" aria-label="מעבר לדף הבית של רצי הבירה">
+    <img src="../logo.jpeg" alt="">
+    <span>אתר רצי הבירה</span>
+</a>
+<script>
+    var headerGraphics = document.getElementById('header_graphics');
+    if (headerGraphics) {
+        headerGraphics.insertBefore(document.getElementById('home_link'), headerGraphics.firstChild);
+    }
+</script>
 <div class="content">
     <h2 id="team_events_header" class="page_header">מה עשו החבר'ה</h2>
     <div class="feed_jump">
