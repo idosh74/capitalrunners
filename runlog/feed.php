@@ -9,6 +9,9 @@ require_once 'php/html_page_init.php';
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>רצי הבירה - מה עשו החבר'ה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
 <link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8/themes/base/jquery-ui.css" rel="stylesheet" type="text/css"/>
 <link href='./css/runlog.css?v=<?php echo CSS_VERSION;?>' rel='stylesheet' type='text/css'/>
@@ -547,6 +550,78 @@ require_once 'php/html_page_init.php';
 </script>
 
 <style>
+    html, body {
+        background: #faf8ff;
+    }
+
+    body, input, select, textarea, button, th, td, a,
+    .ui-widget-content, .ui-widget-content a, .ui-widget input,
+    .ui-widget select, .ui-widget textarea, .ui-widget button {
+        font-family: "Heebo", tahoma, sans-serif;
+        color: #1e1035;
+    }
+
+    #header, #header_space {
+        background: #1a0b2e;
+    }
+
+    #header_graphics {
+        background-image: none;
+    }
+
+    #title, .page_header {
+        font-family: "Rubik", "Heebo", sans-serif;
+        font-weight: 700;
+    }
+
+    #title, #logout {
+        color: #ffffff;
+    }
+
+    #logout:hover {
+        background: #6d28d9;
+        color: #ffffff;
+    }
+
+    .tabrow li {
+        border-color: #c084fc;
+        background: #3b1968;
+        text-shadow: none;
+    }
+
+    .tabrow li:before, .tabrow li:after, .tabrow:before {
+        display: none;
+    }
+
+    .tabrow a {
+        color: #f3e8ff;
+    }
+
+    .tabrow li.selected {
+        border-color: #c084fc;
+        background: #f3e8ff;
+    }
+
+    .tabrow li.selected a {
+        color: #4c1d95;
+    }
+
+    .mobile_metric {
+        border-color: #e9d5ff;
+        background: #ffffff;
+        color: #4c1d95;
+    }
+
+    .mobile_metric_primary {
+        border-color: #c084fc;
+        background: #f3e8ff;
+        color: #4c1d95;
+    }
+
+    .content a {
+        color: #5b21b6;
+    }
+
     .content {
         width: 920px;
         margin: 0 auto;
@@ -567,7 +642,7 @@ require_once 'php/html_page_init.php';
         margin: 20px 0;
         padding: 4px 5px;
         font-size: 14px;
-        background-color: #deecf5;
+        background-color: #f3e8ff;
         border-radius: 2px;
     }
 
@@ -594,17 +669,17 @@ require_once 'php/html_page_init.php';
             flex-wrap: wrap;
             margin: 10px 0 18px;
             padding: 4px 0 10px;
-            border-bottom: 1px solid #dfe4e6;
+            border-bottom: 1px solid #e9d5ff;
         }
 
         .feed_actions a,
         .feed_actions span {
             display: inline-block;
             padding: 0 14px;
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 999px;
-            background: #f4f7f7;
-            color: #455a64;
+            background: #faf8ff;
+            color: #49365c;
             font-size: 12px;
             line-height: 30px;
             text-decoration: none;
@@ -612,13 +687,13 @@ require_once 'php/html_page_init.php';
 
         .feed_actions a:hover {
             text-decoration: none;
-            border-color: #1f6f78;
-            background: #e4f3f2;
-            color: #1f6f78;
+            border-color: #5b21b6;
+            background: #f3e8ff;
+            color: #5b21b6;
         }
 
         .feed_actions a:focus-visible {
-            outline: 2px solid #8bd3d0;
+            outline: 2px solid #c084fc;
             outline-offset: 2px;
         }
 
@@ -628,13 +703,13 @@ require_once 'php/html_page_init.php';
             gap: 6px;
             margin: 10px 0 8px;
             padding: 4px 6px;
-            border: 1px solid #dfe4e6;
+            border: 1px solid #e9d5ff;
             border-radius: 999px;
-            background: #f8fbfb;
+            background: #faf8ff;
         }
 
         .feed_jump label {
-            color: #718087;
+            color: #6b587b;
             font-size: 11px;
         }
 
@@ -642,7 +717,7 @@ require_once 'php/html_page_init.php';
         .feed_jump button {
             min-height: 30px;
             box-sizing: border-box;
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 999px;
             font: inherit;
             font-size: 12px;
@@ -651,42 +726,42 @@ require_once 'php/html_page_init.php';
         .feed_jump input {
             padding: 0 8px;
             background: #ffffff;
-            color: #455a64;
+            color: #49365c;
         }
 
         .feed_jump button {
             padding: 0 12px;
-            border-color: #1f6f78;
-            background: #1f6f78;
+            border-color: #5b21b6;
+            background: #5b21b6;
             color: #ffffff;
             font-weight: bold;
             cursor: pointer;
         }
 
         .feed_jump button:hover {
-            background: #174f55;
+            background: #4c1d95;
         }
 
         #feed .event_new_comment,
         #feed .event_edit_comment {
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 10px;
-            background: #f8fbfb;
-            color: #263238;
+            background: #faf8ff;
+            color: #1e1035;
             transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
         }
 
         #feed .event_new_comment::placeholder,
         #feed .event_edit_comment::placeholder {
-            color: #8a989d;
+            color: #776485;
         }
 
         #feed .event_new_comment:focus,
         #feed .event_edit_comment:focus {
             outline: none;
-            border-color: #1f6f78;
+            border-color: #5b21b6;
             background: #ffffff;
-            box-shadow: 0 0 0 3px rgba(139, 211, 208, 0.28);
+            box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.28);
         }
 
         #feed .day_events .event {
@@ -706,7 +781,7 @@ require_once 'php/html_page_init.php';
             height: 44px;
             overflow: hidden;
             border-radius: 50%;
-            background: #e2eaed;
+            background: #f3e8ff;
         }
 
         #feed .day_events .event .event_avatar::before {
@@ -716,7 +791,7 @@ require_once 'php/html_page_init.php';
             width: 16px;
             height: 16px;
             border-radius: 50%;
-            background: #81919a;
+            background: #a855f7;
             content: "";
         }
 
@@ -727,7 +802,7 @@ require_once 'php/html_page_init.php';
             left: 7px;
             height: 23px;
             border-radius: 50% 50% 0 0;
-            background: #81919a;
+            background: #a855f7;
             content: "";
         }
 
@@ -759,7 +834,7 @@ require_once 'php/html_page_init.php';
         .page_header {
             display: block;
             margin: 18px 0 10px;
-            color: #263238;
+            color: #1e1035;
             font-size: 21px;
         }
 
@@ -767,7 +842,7 @@ require_once 'php/html_page_init.php';
             gap: 6px;
             margin: 10px 0 18px;
             padding: 0 0 10px;
-            border-bottom-color: #dfe4e6;
+            border-bottom-color: #e9d5ff;
         }
 
         .feed_jump {
@@ -804,10 +879,10 @@ require_once 'php/html_page_init.php';
             box-sizing: border-box;
             margin: 0;
             padding: 0 8px;
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 999px;
-            background: #f4f7f7;
-            color: #455a64;
+            background: #faf8ff;
+            color: #49365c;
             font-size: 11px;
             line-height: 32px;
             text-align: center;
@@ -817,9 +892,9 @@ require_once 'php/html_page_init.php';
         }
 
         .feed_actions a:hover {
-            border-color: #1f6f78;
-            background: #e4f3f2;
-            color: #1f6f78;
+            border-color: #5b21b6;
+            background: #f3e8ff;
+            color: #5b21b6;
         }
 
         #feed {
@@ -829,10 +904,10 @@ require_once 'php/html_page_init.php';
         #feed .day_header {
             margin: 22px 0 8px;
             padding: 8px 10px;
-            border-bottom: 1px solid #c8d1d5;
+            border-bottom: 1px solid #e9d5ff;
             border-radius: 0;
             background: transparent;
-            color: #455a64;
+            color: #49365c;
             font-size: 15px;
             font-weight: bold;
         }
@@ -843,10 +918,10 @@ require_once 'php/html_page_init.php';
             width: auto;
             margin: 10px 0;
             padding: 12px;
-            border: 1px solid #d9e0e2;
+            border: 1px solid #e9d5ff;
             border-radius: 6px;
             background: #ffffff;
-            box-shadow: 0 2px 8px rgba(38, 50, 56, 0.08);
+            box-shadow: 0 2px 8px rgba(76, 29, 149, 0.08);
         }
 
         #feed .day_events .event > div:first-child {
@@ -858,7 +933,7 @@ require_once 'php/html_page_init.php';
             min-width: 0;
             padding: 10px;
             border-radius: 6px;
-            background: #cfe7e7;
+            background: #f3e8ff;
         }
 
         #feed .day_events .event .event_type {
@@ -882,7 +957,7 @@ require_once 'php/html_page_init.php';
             box-sizing: border-box;
             margin-top: 12px;
             padding: 10px 0 0;
-            border-top: 1px solid #eef1f2;
+            border-top: 1px solid #f3e8ff;
             font-size: 12px;
         }
 
@@ -920,18 +995,18 @@ require_once 'php/html_page_init.php';
             min-height: 28px;
             margin: 0 4px 0 0;
             padding: 0 8px;
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 4px;
-            background: #f1f5f6;
-            color: #1f6f78;
+            background: #faf8ff;
+            color: #5b21b6;
             font-size: 16px;
             line-height: 26px;
             text-align: center;
         }
 
         #feed .day_events .event .comments .comment .menu_btn:hover {
-            border-color: #1f6f78;
-            background: #e4f3f2;
+            border-color: #5b21b6;
+            background: #f3e8ff;
         }
 
         .content #comment_menu {
@@ -939,10 +1014,10 @@ require_once 'php/html_page_init.php';
             right: 4px;
             min-width: 116px;
             padding: 4px;
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 6px;
             background: #ffffff;
-            box-shadow: 0 5px 16px rgba(38, 50, 56, 0.18);
+            box-shadow: 0 5px 16px rgba(76, 29, 149, 0.18);
             z-index: 10;
         }
 
@@ -961,15 +1036,15 @@ require_once 'php/html_page_init.php';
             display: block;
             padding: 9px 10px;
             border-radius: 4px;
-            color: #455a64;
+            color: #49365c;
             font-size: 13px;
             line-height: 1.2;
             text-decoration: none;
         }
 
         .content #comment_menu a:hover {
-            background: #eef9f8;
-            color: #1f6f78;
+            background: #f3e8ff;
+            color: #5b21b6;
         }
 
         #feed .day_events .event .comments .event_new_comment,
@@ -1004,24 +1079,24 @@ require_once 'php/html_page_init.php';
 
         #feed .event_new_comment,
         #feed .event_edit_comment {
-            border: 1px solid #c8d1d5;
+            border: 1px solid #e9d5ff;
             border-radius: 10px;
-            background: #d5dfe2;
-            color: #263238;
+            background: #f3e8ff;
+            color: #1e1035;
             transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
         }
 
         #feed .event_new_comment::placeholder,
         #feed .event_edit_comment::placeholder {
-            color: #8a989d;
+            color: #776485;
         }
 
         #feed .event_new_comment:focus,
         #feed .event_edit_comment:focus {
             outline: none;
-            border-color: #1f6f78;
+            border-color: #5b21b6;
             background: #ffffff;
-            box-shadow: 0 0 0 3px rgba(139, 211, 208, 0.28);
+            box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.28);
         }
 
         #show_more,
@@ -1037,9 +1112,24 @@ require_once 'php/html_page_init.php';
             display: inline-block;
             padding: 10px 18px;
             border-radius: 999px;
-            background: #1f6f78;
+            background: #5b21b6;
             color: #ffffff;
             font-weight: bold;
+        }
+
+        .feed_jump button,
+        #show_more a,
+        #show_more_my a,
+        #show_more_just_my a {
+            background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
+        }
+
+        .feed_jump button:hover,
+        #show_more a:hover,
+        #show_more_my a:hover,
+        #show_more_just_my a:hover {
+            background: linear-gradient(135deg, #5b21b6, #7c3aed 45%, #ec4899);
+            color: #ffffff;
         }
     }
 
