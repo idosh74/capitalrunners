@@ -1516,3 +1516,154 @@ table.tablesorter .active_col {
         border-radius: 50% !important;
     }
 }
+/* =========================================================
+   Desktop Wide Tabs & "Add Today's Workout" Header Button
+   ========================================================= */
+#header_title_bar {
+    position: static;
+}
+
+.add_today_workout_btn {
+    display: none;
+}
+
+@media screen and (min-width: 768px) {
+    .dashboard_metrics_inner {
+        max-width: 1140px !important;
+    }
+
+    #header:not(.dashboard_metrics) {
+        height: 166px !important;
+    }
+
+    #header_graphics {
+        max-width: 1140px !important;
+        height: 166px !important;
+    }
+
+    #header_graphics .home_link {
+        top: 12px !important;
+        right: 20px !important;
+    }
+
+    /* שורת הכותרת + כפתור הוספת אימון להיום */
+    #header_title_bar {
+        position: absolute;
+        top: 64px;
+        right: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        z-index: 15;
+    }
+
+    #header_title_bar #title {
+        position: static !important;
+        margin: 0 !important;
+        font-size: 24px !important;
+        line-height: 1.2;
+    }
+
+    .add_today_workout_btn {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        padding: 5px 16px 5px 12px;
+        border: 1px solid rgba(244, 114, 182, 0.7) !important;
+        border-radius: 999px !important;
+        background: linear-gradient(135deg, #d91b82, #7c3aed) !important;
+        color: #ffffff !important;
+        font-family: "Rubik", "Heebo", sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(217, 27, 130, 0.35);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .add_today_workout_btn:hover {
+        background: linear-gradient(135deg, #ec4899, #8b5cf6) !important;
+        box-shadow: 0 6px 18px rgba(236, 72, 153, 0.48);
+        transform: translateY(-1px);
+    }
+
+    .add_today_workout_btn:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 3px;
+    }
+
+    .add_today_plus {
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .add_today_date_badge {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        direction: ltr;
+    }
+
+    /* הרחבת הלשוניות לכל רוחב סרגל הניווט */
+    #tabs {
+        top: 124px !important;
+        right: 20px !important;
+        left: 20px !important;
+    }
+
+    .tabrow {
+        display: flex !important;
+        width: 100% !important;
+        height: 42px !important;
+        line-height: 40px !important;
+        gap: 8px !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    .tabrow li {
+        flex: 1 1 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 42px !important;
+        padding: 0 12px !important;
+        box-sizing: border-box !important;
+        border: 1px solid rgba(192, 132, 252, 0.42) !important;
+        border-bottom: none !important;
+        border-top-left-radius: 12px !important;
+        border-top-right-radius: 12px !important;
+        background: #351561 !important;
+    }
+
+    .tabrow li:hover {
+        background: #4c1d95 !important;
+    }
+
+    .tabrow a {
+        display: block !important;
+        width: 100% !important;
+        text-align: center !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        line-height: 40px !important;
+        color: #f3e8ff !important;
+        white-space: nowrap !important;
+    }
+
+    .tabrow li.selected {
+        background: #faf8ff !important;
+        border-color: #d8b4fe !important;
+    }
+
+    .tabrow li.selected a {
+        color: #4c1d95 !important;
+        font-weight: 800 !important;
+    }
+}
