@@ -1350,3 +1350,169 @@ table.tablesorter .active_col {
         max-width: 96px !important;
     }
 }
+/* =========================================================
+   Desktop Workout Dialog Expansion & Full Hours Display Fix
+   ========================================================= */
+@media screen and (min-width: 768px) {
+    /* 1. הרחבת החלון הקופץ במחשב ומירכוזו מחדש */
+    .ui-dialog:has(#create_update_event_dialog) {
+        width: 700px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+    }
+
+    #create_update_event_dialog {
+        width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 18px 24px !important;
+    }
+
+    /* פריסה מרווחת של הטבלאות העליונות (סוג אימון, דופק, מסלול, RPE) */
+    #type_pulse .duration_distance_pace_table,
+    #rpe_main .duration_distance_pace_table,
+    #course_elev .duration_distance_pace_table {
+        width: 100%;
+    }
+
+    #type_pulse td,
+    #rpe_main td,
+    #course_elev td {
+        padding-left: 12px;
+        vertical-align: bottom;
+    }
+
+    #create_update_event_dialog #run_types,
+    #create_update_event_dialog #courseSelect,
+    #create_update_event_dialog #rpe,
+    #create_update_event_dialog #raceSelect {
+        min-width: 220px;
+        height: 34px;
+    }
+
+    #create_update_event_dialog #pulse,
+    #create_update_event_dialog #max_pulse,
+    #create_update_event_dialog #elevation,
+    #create_update_event_dialog #weight {
+        width: 86px !important;
+        height: 34px;
+        text-align: center;
+        direction: ltr;
+    }
+
+    /* 2. סידור אזור מרחק / זמן (כולל שעות!) / קצב + חימום ושחרור זה לצד זה */
+    #duration_distance_pace {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        margin-top: 16px;
+        padding: 14px 16px;
+        background: #faf8ff;
+        border: 1px solid #e9d5ff;
+        border-radius: 12px;
+    }
+
+    #duration_distance_pace .clear {
+        display: none;
+    }
+
+    #main_run {
+        float: none !important;
+        flex: 1.35;
+    }
+
+    #duration_distance_pace .separator {
+        float: none !important;
+        width: 1px;
+        align-self: stretch;
+        background: #d8b4fe;
+        margin: 0 4px;
+    }
+
+    #extra_run {
+        float: none !important;
+        flex: 1;
+    }
+
+    /* 3. הרחבת שדות מרחק, זמן (HH:MM:SS) וקצב כך שכל הספרות יוצגו במלואן */
+    #main_run .duration_distance_pace_table td,
+    #main_run .duration_distance_pace_table th {
+        padding-left: 10px;
+    }
+
+    #run_distance,
+    #extra_run_distance {
+        width: 84px !important;
+        height: 34px !important;
+        font-size: 15px !important;
+        font-weight: 600;
+        text-align: center;
+        direction: ltr;
+    }
+
+    /* תיקון שדה הזמן במקרה של שדה מאוחד (HH:MM:SS) */
+    input#run_time,
+    #run_time_fields input#run_time {
+        width: 108px !important;
+        min-width: 108px !important;
+        max-width: 108px !important;
+        height: 34px !important;
+        padding: 0 8px !important;
+        font-size: 15px !important;
+        font-weight: 600;
+        text-align: center !important;
+        direction: ltr !important;
+        letter-spacing: 0.5px;
+    }
+
+    /* תיקון שדות זמן במקרה של 3 תיבות מפוצלות (שעות : דקות : שניות) */
+    #run_time_fields input[type="number"],
+    #run_time_fields input:not(#run_time) {
+        width: 46px !important;
+        min-width: 46px !important;
+        max-width: 46px !important;
+        height: 34px !important;
+        font-size: 15px !important;
+        font-weight: 600;
+    }
+
+    #create_update_event_dialog #run_pace.pace {
+        min-width: 76px;
+        height: 34px;
+        line-height: 34px;
+        padding: 0 10px;
+        font-size: 15px;
+        text-align: center;
+        direction: ltr;
+    }
+
+    #create_update_event_dialog #shoeSelect,
+    #create_update_event_dialog #extraShoeSelect {
+        width: 100%;
+        min-width: 180px;
+        height: 34px;
+        margin-top: 4px;
+    }
+
+    /* הרחבת תיבת הפרטים/הערות לכל רוחב החלון */
+    #create_update_event_dialog .mobileWorkoutNotes,
+    #create_update_event_dialog #notesContainer,
+    #create_update_event_dialog #notes {
+        float: none !important;
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+
+    #create_update_event_dialog #notes {
+        min-height: 76px;
+        padding: 8px 10px;
+        font-size: 14px;
+    }
+
+    /* הבהרת כפתור ה-X בפינה השמאלית העליונה על הרקע הסגול הכהה */
+    .ui-dialog .ui-dialog-titlebar-close {
+        background: rgba(255, 255, 255, 0.18) !important;
+        border-radius: 50% !important;
+    }
+}
