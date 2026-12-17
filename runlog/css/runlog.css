@@ -2198,8 +2198,35 @@ table.tablesorter tbody tr.inactive td,
 }
 
 /* =========================================================
-   Calendar Typography (+2 Assistant) & Weekly Total Badge
+   5. Calendar View (runlog.php) & Workout Dialog Controls
    ========================================================= */
+#users {
+    position: relative;
+    top: 14px;
+    display: none;
+    min-width: 240px;
+    padding: 7px 14px;
+    border: 1px solid #d8b4fe;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1e1035;
+    font-size: 15.5px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(76, 29, 149, 0.08);
+}
+
+#calendar {
+    width: 92%;
+    max-width: 1060px;
+    margin: 26px auto 40px;
+    padding: 18px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(76, 29, 149, 0.07);
+}
+
 #calendar,
 #calendar table,
 #calendar td,
@@ -2207,57 +2234,134 @@ table.tablesorter tbody tr.inactive td,
     font-family: "Assistant", sans-serif !important;
 }
 
-/* כותרות ימי השבוע (ראשון - שבת) */
+/* כותרת החודש וכפתורי הניווט ("תאריך", "היום", חיצים) ללא ריבועים פנימיים */
+#calendar .fc-header {
+    margin-bottom: 12px;
+}
+
+#calendar .fc-header-title h2 {
+    margin-top: 4px;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 22px;
+    font-weight: 800;
+    color: #1e1035;
+}
+
+#calendar .fc-button,
+#calendar .fc-state-default,
+#calendar .ui-state-default {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 36px !important;
+    padding: 0 16px !important;
+    margin: 0 3px !important;
+    background: #f3e8ff !important;
+    background-image: none !important;
+    border: 1px solid #d8b4fe !important;
+    border-radius: 999px !important;
+    color: #4c1d95 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#calendar .fc-button .fc-button-inner,
+#calendar .fc-button .fc-button-content,
+#calendar .fc-button .fc-button-effect {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    line-height: 1 !important;
+    color: inherit !important;
+    float: none !important;
+}
+
+#calendar .fc-button .fc-button-effect {
+    display: none !important;
+}
+
+#calendar .fc-button-prev,
+#calendar .fc-button-next {
+    width: 36px !important;
+    padding: 0 !important;
+}
+
+#calendar .fc-button:hover:not(.fc-state-disabled):not(.ui-state-disabled),
+#calendar .ui-state-hover:not(.ui-state-disabled) {
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82) !important;
+    border-color: #6d28d9 !important;
+    color: #ffffff !important;
+}
+
+#calendar .fc-button:hover:not(.fc-state-disabled) .ui-icon {
+    filter: brightness(0) invert(1);
+}
+
+#calendar .fc-button.ui-state-active,
+#calendar .fc-button.fc-state-active {
+    background: #5b21b6 !important;
+    border-color: #5b21b6 !important;
+    color: #ffffff !important;
+}
+
+#calendar .fc-button.fc-state-disabled,
+#calendar .fc-button.ui-state-disabled {
+    opacity: 0.45 !important;
+    cursor: default !important;
+}
+
+/* כותרות ימי השבוע (ראשון - שבת) ותאי הימים */
 #calendar th.fc-widget-header,
 #calendar thead th {
+    background: #f3e8ff;
+    border-color: #e9d5ff;
+    color: #4c1d95;
     font-family: "Rubik", "Assistant", sans-serif !important;
     font-size: 15.5px !important;
     font-weight: 700 !important;
     padding: 10px 4px !important;
 }
 
-/* מספרי הימים בחודש (1..31) */
+#calendar td.fc-widget-content,
+#calendar .fc-day {
+    border-color: #ede9fe;
+}
+
 #calendar .fc-day-number {
     font-family: "Rubik", "Assistant", sans-serif !important;
     font-size: 15px !important;
     font-weight: 700 !important;
+    color: #49365c;
     padding: 5px 8px !important;
 }
 
-/* כל הטקסט בתוך משבצות האימונים עצמן בלוח השנה */
-body #calendar a.fc-event,
-body #calendar div.fc-event,
-body #calendar .fc-event,
-body #calendar .fc-event *,
-body #calendar .fc-event-skin,
-body #calendar .fc-event-inner,
-body #calendar .fc-event-title,
-body #calendar .fc-event-title * {
-    font-family: "Assistant", sans-serif !important;
-    font-size: 15.5px !important;
-    line-height: 1.48 !important;
+/* הדגשת היום הנוכחי בלוח */
+#calendar td.fc-today,
+#calendar td.ui-state-highlight {
+    background: #fdf2f8 !important;
+    box-shadow: inset 0 0 0 2.5px #d91b82 !important;
 }
 
-/* שורת סוג האימון בראש המשבצת ("ריצה קלה", "תחרות", "הפוגות") */
-body #calendar .runlogEventTitle,
-body #calendar .fc-event-time,
-body #calendar .fc-event b,
-body #calendar .fc-event strong {
-    font-family: "Rubik", "Assistant", sans-serif !important;
-    font-size: 14.5px !important;
+#calendar .fc-today .fc-day-number {
+    background: linear-gradient(135deg, #d91b82, #7c3aed);
+    color: #ffffff !important;
+    border-radius: 999px;
+    padding: 2px 9px !important;
+    margin: 4px;
+    font-size: 15px !important;
     font-weight: 800 !important;
-    color: #1e1035 !important;
-    display: inline-block;
-    margin-bottom: 2px;
 }
 
-body #calendar .fc-event {
-    border-radius: 8px !important;
-    padding: 6px 8px !important;
-    margin-bottom: 5px !important;
-}
-
-/* תגית סך הק"מ השבועי בשבת */
+/* תגית סך הקילומטראז' השבועי במשבצת של יום שבת */
 body #calendar .week-total-distance {
     float: left !important;
     display: inline-block !important;
@@ -2272,4 +2376,81 @@ body #calendar .week-total-distance {
     line-height: 1.35 !important;
     box-shadow: 0 2px 6px rgba(109, 40, 217, 0.24) !important;
     direction: ltr;
+}
+
+/* כרטיסיות האימונים בתוך לוח השנה (מלל האימון מוגדל ל-18px) */
+body #calendar .fc-event {
+    border-radius: 8px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 5px !important;
+    box-shadow: 0 1px 3px rgba(26, 11, 46, 0.12);
+}
+
+body #calendar a.fc-event,
+body #calendar div.fc-event,
+body #calendar .fc-event,
+body #calendar .fc-event *:not(.runlogEventTitle):not(b):not(strong),
+body #calendar .fc-event-skin,
+body #calendar .fc-event-inner,
+body #calendar .fc-event-title,
+body #calendar .fc-event-title *:not(.runlogEventTitle):not(b):not(strong) {
+    font-family: "Assistant", sans-serif !important;
+    font-size: 18px !important;
+    line-height: 1.48 !important;
+}
+
+/* כותרת סוג האימון בראש הכרטיסייה ("ריצה קלה", "הפוגות", "תחרות") */
+body #calendar .runlogEventTitle,
+body #calendar .fc-event-time,
+body #calendar .fc-event b,
+body #calendar .fc-event strong {
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 16.5px !important;
+    font-weight: 800 !important;
+    color: #1e1035 !important;
+    display: inline-block;
+    margin-bottom: 3px;
+}
+
+/* מניעת חיתוך הכותרת העליונה של המועדון במסכי מחשב צרים יותר */
+@media screen and (min-width: 768px) {
+    #header_title_bar {
+        right: 20px !important;
+        left: 20px !important;
+        flex-wrap: wrap;
+    }
+}
+
+/* שדות חלון הזנת/עריכת אימון */
+#create_update_event_dialog .label,
+#create_update_event_dialog th {
+    color: #4c1d95;
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+#create_update_event_dialog .pace {
+    border-radius: 8px;
+    background: #f3e8ff;
+    color: #4c1d95;
+    font-weight: 800;
+}
+
+#run_time_fields {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    direction: ltr !important;
+    white-space: nowrap !important;
+}
+
+#run_time_fields input::-webkit-inner-spin-button,
+#run_time_fields input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+#run_time_fields input[type="number"] {
+    -moz-appearance: textfield;
 }
