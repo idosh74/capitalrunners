@@ -199,8 +199,8 @@ caption, th {
    ========================================================= */
 #header {
     height: 166px;
-    background: linear-gradient(180deg, #1a0b2e 0%, #240f3f 100%);
-    background-image: none;
+    background-color: #1a0b2e;
+    background-image: linear-gradient(180deg, #1a0b2e 0%, #240f3f 100%);
     border-bottom: 1px solid #d8b4fe;
 }
 
