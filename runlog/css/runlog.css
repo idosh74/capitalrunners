@@ -1746,25 +1746,30 @@ table.tablesorter .active_col {
         background: #faf5ff;
     }
 
+        /* כותרת סוג האימון בכרטיס המובייל (למשל "הפוגות", "ריצה קלה") */
     .mobileAgendaEventTitle {
         display: block;
-        font-size: 17px;
-        font-weight: 700;
+        font-family: "Rubik", "Assistant", sans-serif !important;
+        font-size: 19px !important;
+        font-weight: 800 !important;
         color: #1e1035;
         overflow-wrap: anywhere;
     }
 
+   /* שורת הנתונים (מרחק/זמן/קצב) והמלל החופשי של האימון במובייל */
     .mobileAgendaEventMeta,
     .mobileAgendaEventNotes {
         display: block;
         margin-top: 6px;
-        font-size: 15px;
-        line-height: 1.45;
+        font-family: "Assistant", sans-serif !important;
+        font-size: 18px !important;
+        line-height: 1.52 !important;
         overflow-wrap: anywhere;
     }
 
-    .mobileAgendaEventMeta {
-        color: #6b587b;
+  .mobileAgendaEventMeta {
+        color: #4c1d95 !important;
+        font-weight: 600;
     }
 
     .mobileAgendaEmpty,
@@ -1773,7 +1778,9 @@ table.tablesorter .active_col {
         color: #6b587b;
         text-align: center;
     }
-
+ .mobileAgendaEventNotes {
+        color: #1a102c !important;
+    }
     .mobileAgendaState {
         color: #6d28d9;
     }
