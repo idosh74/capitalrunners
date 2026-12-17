@@ -165,6 +165,38 @@
             }
         });
     }
+
+    function triggerTodayOnCalendar() {
+        if ($.fn.fullCalendar && $('#calendar').length && $('#calendar').is(':visible')) {
+            $('#calendar').fullCalendar('today');
+            var $cell = $('#calendar .fc-today').first();
+            if ($cell.length) {
+                var off = $cell.offset();
+                var cx = Math.round(off.left + ($cell.outerWidth() / 2));
+                var cy = Math.round(off.top + 14);
+                $cell.trigger($.Event('mousedown', { which: 1, button: 0, pageX: cx, pageY: cy }));
+                $cell.trigger($.Event('mouseup',   { which: 1, button: 0, pageX: cx, pageY: cy }));
+                $cell.trigger($.Event('click',     { which: 1, button: 0, pageX: cx, pageY: cy }));
+                return true;
+            }
+        }
+        if ($('#mobileAgendaDatePicker').length && $('#mobileAgendaAdd').length) {
+            var now = new Date();
+            var iso = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+            $('#mobileAgendaDatePicker').val(iso);
+            $('#mobileAgendaAdd').trigger('click');
+            return true;
+        }
+        return false;
+    }
+
+    function openTodayWorkoutDialog() {
+        if ($('#calendar').length || $('#create_update_event_dialog').length) {
+            triggerTodayOnCalendar();
+        } else {
+            window.location.href = 'runlog.php?addToday=1';
+        }
+    }
 </script>
 
 <?php if (!empty($runner_id)) { ?>
@@ -216,7 +248,18 @@
             <img src="../logo.jpeg" alt="לוגו רצי הבירה" onerror="this.style.display='none'">
             <span>אתר רצי הבירה</span>
         </a>
-        <div id="title">מועדון רצי הבירה • מעקב אימונים</div>
+
+        <div id="header_title_bar">
+            <div id="title">מועדון רצי הבירה • מעקב אימונים</div>
+            <?php if (!empty($runner_id)) { ?>
+            <button type="button" id="add_today_workout_btn" class="add_today_workout_btn" onclick="openTodayWorkoutDialog();">
+                <span class="add_today_plus">+</span>
+                <span>הוספת אימון להיום</span>
+                <span id="add_today_date_badge" class="add_today_date_badge"><?php echo date('d/m'); ?></span>
+            </button>
+            <?php } ?>
+        </div>
+
         <div id="content" style="display:none;">
             <div class="user_top_controls">
                 <?php if (!empty($member_display_name)) { ?>
@@ -269,12 +312,16 @@
 
 <script>
 $(function() {
-    /* הסרת כפתור בית כפול אם הוזרק ידנית בקובץ הלשונית (כמו ב-feed.php) */
     var dupHome = document.getElementById('home_link');
     var sharedHome = document.getElementById('shared_home_link');
     if (dupHome && sharedHome && dupHome !== sharedHome) {
         dupHome.parentNode.removeChild(dupHome);
     }
+
+    /* עדכון תאריך היום בכפתור לפי שעון הדפדפן המקומי */
+    var nowLocal = new Date();
+    var localBadge = ('0' + nowLocal.getDate()).slice(-2) + '/' + ('0' + (nowLocal.getMonth() + 1)).slice(-2);
+    $('#add_today_date_badge').text(localBadge);
 
     var path = window.location.pathname;
     var page = path.substr(path.lastIndexOf('/') + 1);
@@ -294,6 +341,24 @@ $(function() {
         if (page !== 'login.php') {
             $('#content').show();
         }
+    }
+
+    /* פתיחה אוטומטית של חלון אימון להיום במעבר מלשונית אחרת */
+    if (window.location.search.indexOf('addToday=1') !== -1 && $('#calendar').length) {
+        if (window.history && window.history.replaceState) {
+            var cleanUrl = window.location.pathname + window.location.search.replace(/[?&]addToday=1/, '').replace(/^&/, '?');
+            window.history.replaceState({}, document.title, cleanUrl);
+        }
+        var attempts = 0;
+        var waitTimer = setInterval(function() {
+            attempts++;
+            if ($('#calendar .fc-today').length) {
+                clearInterval(waitTimer);
+                setTimeout(triggerTodayOnCalendar, 80);
+            } else if (attempts >= 50) {
+                clearInterval(waitTimer);
+            }
+        }, 100);
     }
 });
 </script>
