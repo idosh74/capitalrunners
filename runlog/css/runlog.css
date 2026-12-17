@@ -2219,42 +2219,38 @@ table.tablesorter tbody tr.inactive td,
 
 /* 2. גופן Assistant מוגדל וחד לכל התוכן בתוך משבצות האימונים בלוח השנה */
 #calendar .fc-event,
+#calendar .fc-event *,
 #calendar .fc-event-inner,
 #calendar .fc-event-title,
 #calendar .fc-event-time,
-#calendar .fc-event div,
-#calendar .fc-event span {
+#calendar .runlogEventTitle {
     font-family: "Assistant", sans-serif !important;
     font-size: 15.5px !important;
     line-height: 1.48 !important;
 }
 
-#calendar .fc-event {
-    border-radius: 8px !important;
-    padding: 5px 8px !important;
-    margin-bottom: 4px !important;
-}
-
-/* הדגשת שורת סוג האימון בראש כל משבצת בלוח (למשל "ריצה קלה", "תחרות", "הפוגות") */
+/* כותרת סוג האימון בראש המשבצת ("ריצה קלה", "תחרות", "הפוגות") */
+#calendar .runlogEventTitle,
 #calendar .fc-event-time,
 #calendar .fc-event b,
 #calendar .fc-event strong {
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 14.5px !important;
     font-weight: 800 !important;
+    color: #1e1035 !important;
+    display: inline-block;
+    margin-bottom: 2px;
 }
 
-/* 3. עיצוב סך הקילומטראז' השבועי במשבצת של יום שבת כתגית סגולה בולטת
-   (מכסה את המחלקות הנפוצות של FullCalendar ושל סקריפט הסיכום השבועי) */
-#calendar .fc-sat .weekly_total,
-#calendar .fc-sat .week_total,
-#calendar .fc-sat .fc-week-total,
-#calendar .weekly_mileage,
-#calendar td.fc-sat > div > div:first-child > span:first-child,
-#calendar td.fc-last > div > div:first-child > span:first-child,
-#calendar .fc-day-header-total,
-#calendar [style*="color: blue"],
-#calendar [style*="color:blue"],
-#calendar [style*="#0000ff"],
-#calendar [style*="#267ab0"] {
+#calendar .fc-event {
+    border-radius: 8px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 5px !important;
+}
+
+/* 3. תגית סך הקילומטראז' השבועי בשבת (.week-total-distance מתוך fullcalendar.css) */
+#calendar .week-total-distance {
+    float: left !important;
     display: inline-block !important;
     margin: 4px 0 2px 6px !important;
     padding: 2px 10px !important;
