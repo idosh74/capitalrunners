@@ -2200,8 +2200,14 @@ table.tablesorter tbody tr.inactive td,
 /* =========================================================
    Calendar Typography (+2 Assistant) & Weekly Total Badge
    ========================================================= */
+#calendar,
+#calendar table,
+#calendar td,
+#calendar th {
+    font-family: "Assistant", sans-serif !important;
+}
 
-/* 1. כותרות ימי השבוע (ראשון - שבת) ומספרי התאריכים בלוח */
+/* כותרות ימי השבוע (ראשון - שבת) */
 #calendar th.fc-widget-header,
 #calendar thead th {
     font-family: "Rubik", "Assistant", sans-serif !important;
@@ -2210,6 +2216,7 @@ table.tablesorter tbody tr.inactive td,
     padding: 10px 4px !important;
 }
 
+/* מספרי הימים בחודש (1..31) */
 #calendar .fc-day-number {
     font-family: "Rubik", "Assistant", sans-serif !important;
     font-size: 15px !important;
@@ -2217,23 +2224,25 @@ table.tablesorter tbody tr.inactive td,
     padding: 5px 8px !important;
 }
 
-/* 2. גופן Assistant מוגדל וחד לכל התוכן בתוך משבצות האימונים בלוח השנה */
-#calendar .fc-event,
-#calendar .fc-event *,
-#calendar .fc-event-inner,
-#calendar .fc-event-title,
-#calendar .fc-event-time,
-#calendar .runlogEventTitle {
+/* כל הטקסט בתוך משבצות האימונים עצמן בלוח השנה */
+body #calendar a.fc-event,
+body #calendar div.fc-event,
+body #calendar .fc-event,
+body #calendar .fc-event *,
+body #calendar .fc-event-skin,
+body #calendar .fc-event-inner,
+body #calendar .fc-event-title,
+body #calendar .fc-event-title * {
     font-family: "Assistant", sans-serif !important;
     font-size: 15.5px !important;
     line-height: 1.48 !important;
 }
 
-/* כותרת סוג האימון בראש המשבצת ("ריצה קלה", "תחרות", "הפוגות") */
-#calendar .runlogEventTitle,
-#calendar .fc-event-time,
-#calendar .fc-event b,
-#calendar .fc-event strong {
+/* שורת סוג האימון בראש המשבצת ("ריצה קלה", "תחרות", "הפוגות") */
+body #calendar .runlogEventTitle,
+body #calendar .fc-event-time,
+body #calendar .fc-event b,
+body #calendar .fc-event strong {
     font-family: "Rubik", "Assistant", sans-serif !important;
     font-size: 14.5px !important;
     font-weight: 800 !important;
@@ -2242,14 +2251,14 @@ table.tablesorter tbody tr.inactive td,
     margin-bottom: 2px;
 }
 
-#calendar .fc-event {
+body #calendar .fc-event {
     border-radius: 8px !important;
     padding: 6px 8px !important;
     margin-bottom: 5px !important;
 }
 
-/* 3. תגית סך הקילומטראז' השבועי בשבת (.week-total-distance מתוך fullcalendar.css) */
-#calendar .week-total-distance {
+/* תגית סך הק"מ השבועי בשבת */
+body #calendar .week-total-distance {
     float: left !important;
     display: inline-block !important;
     margin: 4px 0 2px 6px !important;
