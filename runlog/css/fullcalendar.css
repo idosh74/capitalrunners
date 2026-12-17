@@ -418,7 +418,9 @@ html .fc,
 .fc-event {
     border-style: solid;
     border-width: 0;
-    font-size: .85em;
+    font-family: "Assistant", sans-serif;
+    font-size: 15.5px;
+    line-height: 1.48;
     cursor: default;
 }
 
@@ -453,8 +455,10 @@ a.fc-event {
 
 .fc-event-time,
 .fc-event-title {
-    padding: 0 1px;
-    font-size: 11;
+    padding: 0 2px;
+    font-family: "Assistant", sans-serif;
+    font-size: 15.5px;
+    line-height: 1.48;
 }
 
 .fc .ui-resizable-handle {
@@ -775,9 +779,10 @@ table.fc-border-separate {
 }
 
 .runlogEventTitle {
-    font-size: 10px;
-    font-weight: bold;
-    color: #45423c;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #1e1035;
 }
 
 .runlogEventSeparator {
