@@ -361,4 +361,22 @@ $(function() {
         }, 100);
     }
 });
+    /* סימון אוטומטי של היום הנוכחי בראש הפיד (feed.php) */
+    function highlightTodayInFeed() {
+        if (typeof Time === 'undefined' || !Time.jsDateToHebString) return;
+        var todayHeb = $.trim(Time.jsDateToHebString(new Date()));
+        $('#feed .day_header').each(function() {
+            var $hdr = $(this);
+            if ($hdr.hasClass('is_today_header')) return;
+            if ($.trim($hdr.text()) === todayHeb) {
+                $hdr.addClass('is_today_header');
+                $hdr.prepend('<span class="today_pill_badge">היום</span>');
+            }
+        });
+    }
+
+    if ($('#feed').length && window.MutationObserver) {
+        var feedObserver = new MutationObserver(highlightTodayInFeed);
+        feedObserver.observe(document.getElementById('feed'), { childList: true });
+    }
 </script>
