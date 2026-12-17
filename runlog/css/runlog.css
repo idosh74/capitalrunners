@@ -1840,3 +1840,74 @@ body, input, select, textarea, button, th, td, a,
 .mobileAgendaEventNotes {
     font-size: 15px !important;
 }
+/* =========================================================
+   Fix Nested Comments: Separate Bubble per Comment & Input Outside
+   ========================================================= */
+
+/* מעטפת התגובות נשארת שקופה עם קו מקווקו מפריד מתחת לאימון */
+#feed .day_events .event .comments,
+#feed .day_events .event .comments.comments_on,
+#feed .day_events .event .comments_on {
+    background: transparent !important;
+    border: none !important;
+    border-top: 1px dashed #cbd5e1 !important;
+    border-radius: 0 !important;
+    margin: 14px 0 0 0 !important;
+    padding: 12px 0 0 0 !important;
+    box-shadow: none !important;
+}
+
+/* מרווח בין רשימת הפרגונים הקיימים לבין תיבת "הוספת פרגון..." */
+#feed .day_events .event .comments .list,
+#feed .day_events .event .comments_on .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 10px 0 !important;
+    padding: 0 !important;
+}
+
+#feed .day_events .event .comments .list:empty {
+    display: none;
+    margin: 0 !important;
+}
+
+/* ביטול קו ההפרדה הישן בין תגובות כי כל פרגון הוא כעת כרטיס נפרד */
+#feed .day_events .event .comments .separator {
+    display: none !important;
+}
+
+/* כל פרגון בודד מקבל קופסה עצמאית ונפרדת משלו */
+#feed .day_events .event .comments .comment {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-right: 4px solid #94a3b8 !important;
+    border-radius: 10px !important;
+    color: #1e293b !important;
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+}
+
+/* שמירה על בידול צבעוני עדין לתגובת מאמן / תגובה שלי / פרגון חדש */
+#feed .day_events .event .comments .comment.coach_comment {
+    background: #ecfdf5 !important;
+    border-color: #a7f3d0 !important;
+    border-right: 4px solid #16a34a !important;
+}
+
+#feed .day_events .event .comments .comment.my_comment {
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+    border-right: 4px solid #3b82f6 !important;
+}
+
+#feed .day_events .event .comments .comment.new_comment {
+    background: #fefce8 !important;
+    border-color: #fde047 !important;
+    border-right: 4px solid #eab308 !important;
+}
