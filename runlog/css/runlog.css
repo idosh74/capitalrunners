@@ -1980,3 +1980,140 @@ table.tablesorter .active_col {
         max-width: 104px !important;
     }
 }
+/* =========================================================
+   9. Global Unified Design for ALL Tabs (Single Source of Truth)
+   (Statistics, Shoes, Courses, Results, Users, Races, Strava)
+   ========================================================= */
+
+/* איחוד רוחב העמוד ומרכוז התוכן בכל הלשוניות (מחליף רוחב קשיח ישן של 920px) */
+body > .content,
+body > div.content,
+#main_content,
+.main_container {
+    width: 92% !important;
+    max-width: 1060px !important;
+    margin: 24px auto 48px !important;
+    box-sizing: border-box !important;
+}
+
+/* כותרות ראשיות ומשניות בכל הלשוניות */
+.content h1,
+.content h2,
+.content h3,
+.page_header {
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    color: #1e1035 !important;
+    font-weight: 800 !important;
+}
+
+/* עיצוב אחיד לכל הטבלאות במערכת (גם כאלו שאינן מוגדרות כ-tablesorter) */
+.content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    background: #ffffff !important;
+    border: 1px solid #e9d5ff !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    box-shadow: 0 4px 16px rgba(76, 29, 149, 0.06) !important;
+    margin: 16px 0 24px !important;
+}
+
+.content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) thead th,
+.content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) tr:first-child th {
+    background: #f3e8ff !important;
+    color: #4c1d95 !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    padding: 12px 14px !important;
+    border: none !important;
+    border-bottom: 1.5px solid #d8b4fe !important;
+    text-align: right !important;
+}
+
+.content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) tbody td {
+    padding: 11px 14px !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 15.5px !important;
+    color: #1e1035 !important;
+    border-bottom: 1px solid #f3e8ff !important;
+    vertical-align: middle !important;
+}
+
+.content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) tbody tr:nth-child(even) td {
+    background-color: #faf8ff !important;
+}
+
+.content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) tbody tr:hover td {
+    background-color: #fdf2f8 !important;
+}
+
+/* פריטים לא פעילים (למשל נעליים שהוצאו משימוש או מסלולים ישנים) */
+table.tablesorter tbody tr.inactive td,
+.content table tbody tr.inactive td {
+    color: #9ca3af !important;
+    background-color: #f8fafc !important;
+}
+
+/* סרגלי סינון ובחירת רץ / שנה / מרוץ בראש לשוניות סטטיסטיקה ותוצאות */
+.content select,
+.content input[type="text"],
+.content input[type="number"],
+.content input[type="date"] {
+    min-height: 36px !important;
+    padding: 4px 12px !important;
+    border: 1px solid #d8b4fe !important;
+    border-radius: 10px !important;
+    background-color: #ffffff !important;
+    color: #1e1035 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 15.5px !important;
+}
+
+/* כפתורי פעולה והוספה בכל הלשוניות ("הוסף נעל", "הוסף מסלול", "הוסף תוצאה", "הצג") */
+.content button,
+.content input[type="button"],
+.content input[type="submit"],
+.shoes_add_button,
+.courses_add_button,
+.users_add_button,
+.results_add_button,
+.races_add_button {
+    min-height: 36px !important;
+    padding: 6px 20px !important;
+    border: none !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82) !important;
+    color: #ffffff !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    box-shadow: 0 3px 10px rgba(109, 40, 217, 0.2) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.content button:hover,
+.content input[type="button"]:hover,
+.content input[type="submit"]:hover {
+    background: linear-gradient(135deg, #5b21b6, #7c3aed 45%, #ec4899) !important;
+    transform: translateY(-1px);
+}
+
+/* התאמת טבלאות רחבות למובייל בכל הלשוניות (גלילה אופקית חלקה במקום שבירת מסך) */
+@media screen and (max-width: 767px) {
+    body > .content,
+    body > div.content {
+        width: 94% !important;
+        margin: 16px auto 36px !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) {
+        display: block !important;
+        overflow-x: auto !important;
+        white-space: nowrap !important;
+    }
+}
