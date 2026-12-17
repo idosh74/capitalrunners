@@ -2117,3 +2117,82 @@ table.tablesorter tbody tr.inactive td,
         white-space: nowrap !important;
     }
 }
+
+/* =========================================================
+   Clean FullCalendar Header Buttons (Remove Inner Boxes)
+   ========================================================= */
+#calendar .fc-button,
+#calendar .fc-state-default {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 36px !important;
+    padding: 0 16px !important;
+    margin: 0 3px !important;
+    background: #f3e8ff !important;
+    background-image: none !important;
+    border: 1px solid #d8b4fe !important;
+    border-radius: 999px !important;
+    color: #4c1d95 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* ניקוי הריבועים הפנימיים של FullCalendar v1 ו-jQuery UI */
+#calendar .fc-button .fc-button-inner,
+#calendar .fc-button .fc-button-content,
+#calendar .fc-button .fc-button-effect {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    line-height: 1 !important;
+    color: inherit !important;
+    float: none !important;
+}
+
+#calendar .fc-button .fc-button-effect {
+    display: none !important;
+}
+
+/* התאמת גודל עגול ונקי לחיצי הניווט (הקודם / הבא) */
+#calendar .fc-button-prev,
+#calendar .fc-button-next {
+    width: 36px !important;
+    padding: 0 !important;
+}
+
+#calendar .fc-button:hover:not(.fc-state-disabled):not(.ui-state-disabled) {
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82) !important;
+    border-color: #6d28d9 !important;
+    color: #ffffff !important;
+}
+
+/* הפיכת משולש החץ ללבן במעבר עכבר */
+#calendar .fc-button:hover:not(.fc-state-disabled) .ui-icon {
+    filter: brightness(0) invert(1);
+}
+
+/* מצב כבוי ל"היום" כשכבר נמצאים בחודש הנוכחי */
+#calendar .fc-button.fc-state-disabled,
+#calendar .fc-button.ui-state-disabled {
+    opacity: 0.45 !important;
+    cursor: default !important;
+}
+
+/* מניעת חיתוך הכותרת "מועדון רצי הבירה" בחלון דפדפן צר יותר */
+@media screen and (min-width: 768px) {
+    #header_title_bar {
+        right: 20px !important;
+        left: 20px !important;
+        flex-wrap: wrap;
+    }
+}
