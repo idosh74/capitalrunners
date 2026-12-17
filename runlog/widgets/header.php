@@ -318,7 +318,6 @@ $(function() {
         dupHome.parentNode.removeChild(dupHome);
     }
 
-    /* עדכון תאריך היום בכפתור לפי שעון הדפדפן המקומי */
     var nowLocal = new Date();
     var localBadge = ('0' + nowLocal.getDate()).slice(-2) + '/' + ('0' + (nowLocal.getMonth() + 1)).slice(-2);
     $('#add_today_date_badge').text(localBadge);
@@ -343,7 +342,6 @@ $(function() {
         }
     }
 
-    /* פתיחה אוטומטית של חלון אימון להיום במעבר מלשונית אחרת */
     if (window.location.search.indexOf('addToday=1') !== -1 && $('#calendar').length) {
         if (window.history && window.history.replaceState) {
             var cleanUrl = window.location.pathname + window.location.search.replace(/[?&]addToday=1/, '').replace(/^&/, '?');
@@ -360,8 +358,7 @@ $(function() {
             }
         }, 100);
     }
-});
-    /* סימון אוטומטי של היום הנוכחי בראש הפיד (feed.php) */
+
     function highlightTodayInFeed() {
         if (typeof Time === 'undefined' || !Time.jsDateToHebString) return;
         var todayHeb = $.trim(Time.jsDateToHebString(new Date()));
@@ -379,4 +376,5 @@ $(function() {
         var feedObserver = new MutationObserver(highlightTodayInFeed);
         feedObserver.observe(document.getElementById('feed'), { childList: true });
     }
+});
 </script>
