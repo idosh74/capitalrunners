@@ -3,35 +3,28 @@
 $isPostback = (isset($_POST['isPostBack']) && $_POST['isPostBack'] == 1);
 
 $memberEmail = null;
-if (isset($_POST['memberEmail']))
-{
+if (isset($_POST['memberEmail'])) {
     $memberEmail = $_POST['memberEmail'];
 }
 
 $memberPassword = null;
-if (isset($_POST['memberPassword']))
-{
+if (isset($_POST['memberPassword'])) {
     $memberPassword = $_POST['memberPassword'];
 }
 
 $rememberMe = true;
-if ($isPostback && !isset($_POST['rememberMe']))
-{
+if ($isPostback && !isset($_POST['rememberMe'])) {
     $rememberMe = false;
 }
 
 $loginError = false;
-if ($isPostback)
-{
+if ($isPostback) {
     require_once 'php/member_authentication.php';
     $memberAuthentication = new memberAuthentication();
-    if ($memberAuthentication->login($memberEmail, $memberPassword, $rememberMe))
-    {
+    if ($memberAuthentication->login($memberEmail, $memberPassword, $rememberMe)) {
         header("Location: runlog.php");
         exit();
-    }
-    else
-    {
+    } else {
         $loginError = true;
     }
 }
@@ -47,26 +40,23 @@ require_once 'php/html_page_init.php';
 <title>רצי הבירה - כניסה ליומן הריצה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
 <link href='./css/runlog.css?v=<?php echo CSS_VERSION;?>' rel='stylesheet' type='text/css'/>
 <script src="./js/jquery.min.js" type="text/javascript"></script>
 <script>
     $(document).ready(function() {
-        $('#memberEmail').bind('invalid', function(){
+        $('#memberEmail').bind('invalid', function() {
             this.setCustomValidity("");
             if (!this.validity.valid) {
-                if ($(this).val() == '')
-                {
+                if ($(this).val() == '') {
                     this.setCustomValidity("נא להזין אימייל");
-                }
-                else
-                {
+                } else {
                     this.setCustomValidity("נא להזין אימייל חוקי");
                 }
             }
         });
-        $('#memberPassword').bind('invalid', function(){
+        $('#memberPassword').bind('invalid', function() {
             this.setCustomValidity("");
             if (!this.validity.valid) {
                 this.setCustomValidity("נא להזין סיסמא");
@@ -77,7 +67,7 @@ require_once 'php/html_page_init.php';
 <style>
     #loginContainer {
         width: 100%;
-        max-width: 390px;
+        max-width: 400px;
         margin: 56px auto 48px;
         padding: 28px 26px;
         box-sizing: border-box;
@@ -104,15 +94,15 @@ require_once 'php/html_page_init.php';
     }
 
     .loginBrandHeader h1 {
-        font-family: "Rubik", "Heebo", sans-serif;
-        font-size: 22px;
+        font-family: "Rubik", "Assistant", sans-serif;
+        font-size: 23px;
         font-weight: 800;
         color: #1e1035;
         margin-bottom: 4px;
     }
 
     .loginBrandHeader p {
-        font-size: 13px;
+        font-size: 14.5px;
         color: #6b587b;
     }
 
@@ -125,7 +115,7 @@ require_once 'php/html_page_init.php';
     #login .formRowCaption {
         display: block;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 14.5px;
         color: #4c1d95;
         margin-bottom: 6px;
     }
@@ -133,9 +123,9 @@ require_once 'php/html_page_init.php';
     #memberEmail,
     #memberPassword {
         width: 100%;
-        min-height: 42px;
+        min-height: 44px;
         padding: 8px 12px;
-        font-size: 15px;
+        font-size: 16px;
         border: 1px solid #d8b4fe;
         border-radius: 10px;
         background: #faf8ff;
@@ -157,7 +147,7 @@ require_once 'php/html_page_init.php';
         border: 1px solid #fecaca;
         color: #b91c1c;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 14.5px;
         text-align: center;
     }
 
@@ -167,14 +157,14 @@ require_once 'php/html_page_init.php';
         gap: 8px;
         margin-top: 14px;
         color: #49365c;
-        font-size: 13px;
+        font-size: 14.5px;
     }
 
     #login input[type="submit"] {
         width: 100%;
-        min-height: 44px;
+        min-height: 46px;
         margin-top: 6px;
-        font-size: 16px;
+        font-size: 17px;
         font-weight: 800;
         border-radius: 999px;
         background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
