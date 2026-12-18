@@ -894,19 +894,25 @@ table.tablesorter .active_col {
     margin: 18px 0;
 }
 
-/* כותרות הימים וקווי ההפרדה */
+/* כותרות הימים וקווי ההפרדה - מוצמדות לראש המסך בגלילה (Sticky) */
 #feed .day_header {
-    position: relative;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 8px;
+    z-index: 30;
     display: flex;
     align-items: center;
     justify-content: flex-start;
     gap: 10px;
     margin: 38px 0 14px;
-    padding: 16px 16px 10px;
+    padding: 13px 16px;
     border-top: 2px solid #c4b5fd;
     border-right: 5px solid #6d28d9;
-    border-radius: 8px;
-    background: linear-gradient(90deg, rgba(243, 232, 255, 0.4) 0%, #ede9fe 100%);
+    border-radius: 10px;
+    /* רקע אטום לגמרי כדי שכרטיסי האימון לא ישתקפו דרכו בגלילה */
+    background: linear-gradient(90deg, #f5f0ff 0%, #ede9fe 100%);
+    /* "מסכה" דקה בצבע רקע העמוד שמסתירה את רווח ה-8px העליון בזמן גלילה */
+    box-shadow: 0 -10px 0 2px #faf8ff, 0 6px 16px rgba(76, 29, 149, 0.12);
     font-family: "Rubik", "Assistant", sans-serif;
     font-size: 18px;
     font-weight: 800;
@@ -925,7 +931,12 @@ table.tablesorter .active_col {
     border-right: 6px solid #fde047;
     border-radius: 12px;
     padding: 13px 18px;
-    box-shadow: 0 6px 18px rgba(109, 40, 217, 0.24);
+    box-shadow: 0 -10px 0 2px #faf8ff, 0 6px 18px rgba(109, 40, 217, 0.26);
+}
+/* שמירה על Sticky תקין ב-feed גם במובייל */
+body:has(#feed) > .content,
+body:has(#feed) > div.content {
+    overflow-x: visible !important;
 }
 
 #feed .day_header .today_pill_badge {
