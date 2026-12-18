@@ -894,8 +894,9 @@ table.tablesorter .active_col {
     margin: 18px 0;
 }
 
-/* כותרות הימים וקווי ההפרדה - מוצמדות לראש המסך בגלילה (Sticky) */
-#feed .day_header {
+/* כותרות הימים בפיד - כולן בעיצוב הבאנר הבולט ומוצמדות בגלילה (Sticky) */
+#feed .day_header,
+#feed .day_header.is_today_header {
     position: -webkit-sticky;
     position: sticky;
     top: 8px;
@@ -905,23 +906,20 @@ table.tablesorter .active_col {
     justify-content: flex-start;
     gap: 10px;
     margin: 38px 0 14px;
-    padding: 13px 16px;
-    border-top: 2px solid #c4b5fd;
-    border-right: 5px solid #6d28d9;
-    border-radius: 10px;
-    /* רקע אטום לגמרי כדי שכרטיסי האימון לא ישתקפו דרכו בגלילה */
-    background: linear-gradient(90deg, #f5f0ff 0%, #ede9fe 100%);
-    /* "מסכה" דקה בצבע רקע העמוד שמסתירה את רווח ה-8px העליון בזמן גלילה */
-    box-shadow: 0 -10px 0 2px #faf8ff, 0 6px 16px rgba(76, 29, 149, 0.12);
+    padding: 13px 18px;
+    border-top: none;
+    border-right: 6px solid #f472b6;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2e1065 0%, #6d28d9 58%, #d91b82 100%);
+    color: #ffffff;
+    box-shadow: 0 -10px 0 2px #faf8ff, 0 6px 18px rgba(109, 40, 217, 0.26);
     font-family: "Rubik", "Assistant", sans-serif;
     font-size: 18px;
     font-weight: 800;
-    color: #3b0764;
 }
 
 #feed .day_header:first-child {
     margin-top: 14px;
-    border-top: none;
 }
 
 #feed .day_header.is_today_header {
