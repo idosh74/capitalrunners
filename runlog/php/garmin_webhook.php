@@ -1,49 +1,67 @@
 <?php
-require_once 'utils.php';
-require_once 'constants.php';
-require_once 'garmin_config.php';
-
+// מניעת פלט שגיאות HTML שמפיל JSON ותפיסת כל שגיאה אפשרית כדי לא להחזיר 500 ל-Garmin
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
 header('Content-Type: application/json; charset=utf-8');
 
 $rawBody = file_get_contents('php://input');
 
-// לוג בדיקה זמני כדי לראות כל פנייה שמגיעה משרתי Garmin
 @file_put_contents(
     __DIR__ . '/garmin_debug.log',
     date('Y-m-d H:i:s') . " | METHOD=" . $_SERVER['REQUEST_METHOD'] . " | LEN=" . strlen((string)$rawBody) . "\n" . $rawBody . "\n---\n",
     FILE_APPEND
 );
 
-if (!$rawBody) {
-    http_response_code(200);
-    echo json_encode(array('received' => true, 'note' => 'empty body'));
-    exit;
-}
-
-$payload = json_decode($rawBody, true);
-if (!is_array($payload)) {
-    http_response_code(400);
-    echo json_encode(array('error' => 'Invalid JSON'));
-    exit;
-}
-
-if (!function_exists('getConnection')) {
-    function getConnection() {
-        return new PDO(
-            'mysql:host=localhost;dbname=u574399506_tlog;charset=utf8',
-            'u574399506_tlog',
-            'LongMayURun20@#',
-            array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION)
-        );
-    }
-}
-
+// טעינה בטוחה של garmin_config.php ושל חיבור ה-DB של המערכת
 try {
+    require_once __DIR__ . '/garmin_config.php';
+
+    // ניסיון לטעון את פונקציית getConnection מקבצי התשתית הקיימים בתיקיית php (ללא בדיקת Session)
+    $dbCandidates = array('db.php', 'database.php', 'db_connect.php', 'connection.php', 'constants.php', 'utils.php');
+    foreach ($dbCandidates as $cand) {
+        if (!function_exists('getConnection') && file_exists(__DIR__ . '/' . $cand)) {
+            include_once __DIR__ . '/' . $cand;
+        }
+    }
+
+    // אם getConnection מוגדרת בתוך ajax_page_init.php או קובץ אחר, נחלץ ממנו אוטומטית את קובץ ה-DB
+    if (!function_exists('getConnection') && file_exists(__DIR__ . '/ajax_page_init.php')) {
+        $initSrc = file_get_contents(__DIR__ . '/ajax_page_init.php');
+        if (preg_match_all('/(?:require|include)(?:_once)?\s*[\(\'"\s]+([A-Za-z0-9_\-\.\/]+\.php)[\'"\)\s]*;/i', $initSrc, $m)) {
+            foreach ($m[1] as $incFile) {
+                if (stripos($incFile, 'auth') !== false || stripos($incFile, 'session') !== false) {
+                    continue;
+                }
+                $fullPath = __DIR__ . '/' . ltrim($incFile, './');
+                if (!function_exists('getConnection') && file_exists($fullPath)) {
+                    include_once $fullPath;
+                }
+            }
+        }
+    }
+
+    if (!$rawBody) {
+        http_response_code(200);
+        echo json_encode(array('received' => true, 'status' => 'ready'));
+        exit;
+    }
+
+    $payload = json_decode($rawBody, true);
+    if (!is_array($payload)) {
+        http_response_code(200);
+        echo json_encode(array('received' => true, 'note' => 'non-json ignored'));
+        exit;
+    }
+
+    if (!function_exists('getConnection')) {
+        throw new Exception('getConnection() was not found. Check ajax_page_init.php includes.');
+    }
+
     $conn = getConnection();
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     ensureGarminTables($conn);
 
-    // 1. טיפול בניתוק משתמש מצד Garmin (Deregistrations)
+    // 1. טיפול בניתוק משתמש (USER_DEREG / deregistrations) ובשינוי הרשאות (CONSUMER_PERMISSIONS / userPermissionsChange)
     if (!empty($payload['deregistrations']) && is_array($payload['deregistrations'])) {
         $stmtDereg = $conn->prepare("UPDATE tl_garmin_connections SET is_active = 0, access_token = NULL, refresh_token = NULL WHERE garmin_user_id = :guid");
         foreach ($payload['deregistrations'] as $d) {
@@ -53,15 +71,25 @@ try {
         }
     }
 
+    if (!empty($payload['userPermissionsChange']) && is_array($payload['userPermissionsChange'])) {
+        $stmtPerm = $conn->prepare("UPDATE tl_garmin_connections SET is_active = :act WHERE garmin_user_id = :guid");
+        foreach ($payload['userPermissionsChange'] as $p) {
+            if (!empty($p['userId']) && isset($p['permissions']) && is_array($p['permissions'])) {
+                $hasActivityPerm = in_array('ACTIVITY_EXPORT', $p['permissions']) ? 1 : 0;
+                $stmtPerm->execute(array(':act' => $hasActivityPerm, ':guid' => $p['userId']));
+            }
+        }
+    }
+
     $stmtFindRunner = $conn->prepare("SELECT runner_id, access_token FROM tl_garmin_connections WHERE garmin_user_id = :guid AND is_active = 1 LIMIT 1");
 
-    // 2. איסוף פעילויות - תומך אוטומטית גם ב-Push וגם ב-Ping (callbackURL)
+    // 2. איסוף פעילויות (Push וגם Ping)
     $incomingList = array();
 
     if (!empty($payload['activities']) && is_array($payload['activities'])) {
         foreach ($payload['activities'] as $act) {
             if (!empty($act['callbackURL']) && empty($act['distanceInMeters']) && empty($act['durationInSeconds'])) {
-                $fetched = fetchGarminPingCallback($conn, $stmtFindRunner, $act);
+                $fetched = fetchGarminPingCallback($stmtFindRunner, $act);
                 foreach ($fetched as $fAct) {
                     $incomingList[] = array('summary' => $fAct, 'laps' => array(), 'raw' => $fAct);
                 }
@@ -74,7 +102,7 @@ try {
     if (!empty($payload['activityDetails']) && is_array($payload['activityDetails'])) {
         foreach ($payload['activityDetails'] as $detail) {
             if (!empty($detail['callbackURL']) && empty($detail['summary'])) {
-                $fetchedDetails = fetchGarminPingCallback($conn, $stmtFindRunner, $detail);
+                $fetchedDetails = fetchGarminPingCallback($stmtFindRunner, $detail);
                 foreach ($fetchedDetails as $fDet) {
                     $sum = isset($fDet['summary']) ? $fDet['summary'] : $fDet;
                     if (empty($sum['userId']) && !empty($detail['userId'])) {
@@ -122,6 +150,7 @@ try {
         $stmtFindRunner->execute(array(':guid' => $garminUserId));
         $connRow = $stmtFindRunner->fetch(PDO::FETCH_ASSOC);
         if (!$connRow) {
+            @file_put_contents(__DIR__ . '/garmin_debug.log', "SKIP: Unknown or inactive garmin_user_id=" . $garminUserId . "\n", FILE_APPEND);
             continue;
         }
 
@@ -162,13 +191,21 @@ try {
 
     http_response_code(200);
     echo json_encode(array('received' => true, 'saved' => $savedCount));
+} catch (Throwable $t) {
+    @file_put_contents(
+        __DIR__ . '/garmin_debug.log',
+        "THROWABLE ERROR: " . $t->getMessage() . " in " . $t->getFile() . ":" . $t->getLine() . "\n",
+        FILE_APPEND
+    );
+    http_response_code(200);
+    echo json_encode(array('received' => true));
 } catch (Exception $e) {
-    @file_put_contents(__DIR__ . '/garmin_debug.log', "ERROR: " . $e->getMessage() . "\n", FILE_APPEND);
+    @file_put_contents(__DIR__ . '/garmin_debug.log', "EXCEPTION: " . $e->getMessage() . "\n", FILE_APPEND);
     http_response_code(200);
     echo json_encode(array('received' => true));
 }
 
-function fetchGarminPingCallback($conn, $stmtFindRunner, $pingItem) {
+function fetchGarminPingCallback($stmtFindRunner, $pingItem) {
     $url = isset($pingItem['callbackURL']) ? trim((string)$pingItem['callbackURL']) : '';
     $guid = isset($pingItem['userId']) ? trim((string)$pingItem['userId']) : '';
     if ($url === '' || strpos($url, 'https://apis.garmin.com/') !== 0) {
@@ -195,8 +232,6 @@ function fetchGarminPingCallback($conn, $stmtFindRunner, $pingItem) {
     ));
     $resp = curl_exec($ch);
     curl_close($ch);
-
-    @file_put_contents(__DIR__ . '/garmin_debug.log', "PING FETCH (" . $url . "):\n" . $resp . "\n---\n", FILE_APPEND);
 
     $decoded = json_decode($resp, true);
     if (!is_array($decoded)) {
