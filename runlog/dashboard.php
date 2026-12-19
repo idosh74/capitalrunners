@@ -98,6 +98,16 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                 <input type="text" id="goalTargetPace" class="rl_dash_input rl_dash_pace" maxlength="5" placeholder="4:09">
                 <span class="rl_unit">דק׳/ק״מ</span>
             </div>
+            <div class="rl_dash_control_group">
+                <label for="goalTargetPace">קצב מטרה:</label>
+                <input type="text" id="goalTargetPace" class="rl_dash_input rl_dash_pace" maxlength="5" placeholder="4:09">
+                <span class="rl_unit">דק׳/ק״מ</span>
+            </div>
+
+            <div class="rl_dash_control_group">
+                <label for="goalTargetTime">זמן מטרה:</label>
+                <input type="text" id="goalTargetTime" class="rl_dash_input rl_dash_time" maxlength="8" placeholder="02:55:00">
+            </div>
 
             <button type="button" id="saveGoalsBtn" class="rl_save_pill_btn">שמירת יעדים ✓</button>
             <span id="goalsSaveMsg" class="rl_save_status"></span>
@@ -353,9 +363,10 @@ function renderDashboard(d) {
     $('#goalRaceDistance').val(String(d.goals.target_race_distance || 42.195));
     $('#goalWeeklyKm').val(d.goals.weekly_km_goal);
     $('#goalTargetPace').val(d.goals.target_pace_str);
+    $('#goalTargetTime').val(d.goals.target_time_str);
 
     var canEditGoals = d.permissions.can_edit_goals;
-    $('#goalRaceSelect, #goalRaceName, #goalRaceDate, #goalRaceDistance, #goalWeeklyKm, #goalTargetPace').prop('disabled', !canEditGoals);
+    $('#goalRaceSelect, #goalRaceName, #goalRaceDate, #goalRaceDistance, #goalWeeklyKm, #goalTargetPace, #goalTargetTime').prop('disabled', !canEditGoals);
     $('#saveGoalsBtn').toggle(!!canEditGoals);
 
     // Dynamic Header + Race Countdown
@@ -767,6 +778,69 @@ function loadCoachCommentsRange(days) {
     });
 }
 
+    function parsePaceInputToSec(str) {
+    var m = $.trim(str || '').match(/^(\d{1,2}):([0-5]\d)$/);
+    if (!m) return 0;
+    var sec = (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+    return (sec >= 140 && sec <= 720) ? sec : 0;
+}
+
+function formatSecToPaceStr(sec) {
+    sec = Math.round(sec);
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function formatSecToTimeStr(totalSec) {
+    totalSec = Math.round(totalSec);
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    if (h > 0) {
+        return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function parseTimeInputToSec(str, distKm) {
+    var clean = $.trim(str || '');
+    var m3 = clean.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
+    if (m3) {
+        return (parseInt(m3[1], 10) * 3600) + (parseInt(m3[2], 10) * 60) + parseInt(m3[3], 10);
+    }
+    var m2 = clean.match(/^(\d{1,3}):([0-5]\d)$/);
+    if (m2) {
+        var a = parseInt(m2[1], 10);
+        var b = parseInt(m2[2], 10);
+        // במרתון או חצי מרתון (מעל 15 ק"מ), קיצור כמו 2:55 או 1:24 משמעותו שעות:דקות
+        if (distKm > 15 && a <= 9) {
+            return (a * 3600) + (b * 60);
+        }
+        return (a * 60) + b;
+    }
+    return 0;
+}
+
+function syncTimeFromPace() {
+    var dist = parseFloat($('#goalRaceDistance').val()) || 42.195;
+    var paceSec = parsePaceInputToSec($('#goalTargetPace').val());
+    if (paceSec > 0) {
+        $('#goalTargetTime').val(formatSecToTimeStr(paceSec * dist));
+    }
+}
+
+function syncPaceFromTime() {
+    var dist = parseFloat($('#goalRaceDistance').val()) || 42.195;
+    var totalSec = parseTimeInputToSec($('#goalTargetTime').val(), dist);
+    if (totalSec > 0 && dist > 0) {
+        var paceSec = totalSec / dist;
+        if (paceSec >= 140 && paceSec <= 720) {
+            $('#goalTargetPace').val(formatSecToPaceStr(paceSec));
+        }
+    }
+}
+
 $(document).ready(function () {
     applyDatePreset(30);
 
@@ -796,6 +870,25 @@ $(document).ready(function () {
         var rDate = $opt.attr('data-date') || '';
         if (rName) $('#goalRaceName').val(rName);
         if (rDate) $('#goalRaceDate').val(rDate);
+    });
+    $('#goalTargetPace').on('input change', function () {
+        syncTimeFromPace();
+    });
+
+    $('#goalTargetTime').on('input change', function () {
+        syncPaceFromTime();
+    });
+
+    $('#goalRaceDistance').on('change', function () {
+        syncTimeFromPace();
+    });
+
+    $('#goalTargetTime').on('blur', function () {
+        var dist = parseFloat($('#goalRaceDistance').val()) || 42.195;
+        var totalSec = parseTimeInputToSec($(this).val(), dist);
+        if (totalSec > 0) {
+            $(this).val(formatSecToTimeStr(totalSec));
+        }
     });
 
     $('#saveGoalsBtn').on('click', saveRunnerGoals);
