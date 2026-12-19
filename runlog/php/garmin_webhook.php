@@ -3,7 +3,6 @@ require_once 'utils.php';
 require_once 'constants.php';
 require_once 'garmin_config.php';
 
-// Garmin expects a fast HTTP 200 response on valid push deliveries
 header('Content-Type: application/json; charset=utf-8');
 
 $rawBody = file_get_contents('php://input');
@@ -21,20 +20,17 @@ if (!is_array($payload)) {
 }
 
 try {
-    // שימוש בחיבור ה-PDO הקיים במערכת (דרך ajax_page_init / db connection)
-    require_once 'db_connection.php'; // אם קובץ החיבור נקרא אחרת אצלכם, getConnection נטען מטה
+    require_once 'db_connection.php';
 } catch (Exception $ignore) {}
 
 if (!function_exists('getConnection')) {
-    // גיבוי לחיבור הישיר שקיים ב-header.php
     function getConnection() {
-        $pdo = new PDO(
+        return new PDO(
             'mysql:host=localhost;dbname=u574399506_tlog;charset=utf8',
             'u574399506_tlog',
             'LongMayURun20@#',
             array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION)
         );
-        return $pdo;
     }
 }
 
@@ -43,7 +39,7 @@ try {
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     ensureGarminTables($conn);
 
-    // 1. Handle user deregistration / permission revocation from Garmin side
+    // 1. טיפול בניתוק משתמש מצד Garmin (Deregistrations)
     if (!empty($payload['deregistrations']) && is_array($payload['deregistrations'])) {
         $stmtDereg = $conn->prepare("UPDATE tl_garmin_connections SET is_active = 0, access_token = NULL, refresh_token = NULL WHERE garmin_user_id = :guid");
         foreach ($payload['deregistrations'] as $d) {
@@ -53,22 +49,51 @@ try {
         }
     }
 
-    // 2. Collect activities from either 'activities' (Summaries) or 'activityDetails' (Details with Laps)
+    $stmtFindRunner = $conn->prepare("SELECT runner_id, access_token FROM tl_garmin_connections WHERE garmin_user_id = :guid AND is_active = 1 LIMIT 1");
+
+    // 2. איסוף פעילויות - תומך אוטומטית גם ב-Push ישיר וגם ב-Ping (callbackURL)
     $incomingList = array();
+
     if (!empty($payload['activities']) && is_array($payload['activities'])) {
         foreach ($payload['activities'] as $act) {
-            $incomingList[] = array('summary' => $act, 'laps' => array(), 'raw' => $act);
-        }
-    }
-    if (!empty($payload['activityDetails']) && is_array($payload['activityDetails'])) {
-        foreach ($payload['activityDetails'] as $detail) {
-            $sum = isset($detail['summary']) ? $detail['summary'] : $detail;
-            $laps = isset($detail['laps']) && is_array($detail['laps']) ? $detail['laps'] : array();
-            $incomingList[] = array('summary' => $sum, 'laps' => $laps, 'raw' => $detail);
+            if (!empty($act['callbackURL']) && empty($act['distanceInMeters']) && empty($act['durationInSeconds'])) {
+                // Ping mode: fetch actual activities JSON from callbackURL
+                $fetched = fetchGarminPingCallback($conn, $stmtFindRunner, $act);
+                foreach ($fetched as $fAct) {
+                    $incomingList[] = array('summary' => $fAct, 'laps' => array(), 'raw' => $fAct);
+                }
+            } else {
+                // Push mode: activity summary is already inside payload
+                $incomingList[] = array('summary' => $act, 'laps' => array(), 'raw' => $act);
+            }
         }
     }
 
-    $stmtFindRunner = $conn->prepare("SELECT runner_id FROM tl_garmin_connections WHERE garmin_user_id = :guid AND is_active = 1 LIMIT 1");
+    if (!empty($payload['activityDetails']) && is_array($payload['activityDetails'])) {
+        foreach ($payload['activityDetails'] as $detail) {
+            if (!empty($detail['callbackURL']) && empty($detail['summary'])) {
+                // Ping mode for Activity Details
+                $fetchedDetails = fetchGarminPingCallback($conn, $stmtFindRunner, $detail);
+                foreach ($fetchedDetails as $fDet) {
+                    $sum = isset($fDet['summary']) ? $fDet['summary'] : $fDet;
+                    if (empty($sum['userId']) && !empty($detail['userId'])) {
+                        $sum['userId'] = $detail['userId'];
+                    }
+                    $laps = isset($fDet['laps']) && is_array($fDet['laps']) ? $fDet['laps'] : array();
+                    $incomingList[] = array('summary' => $sum, 'laps' => $laps, 'raw' => $fDet);
+                }
+            } else {
+                // Push mode for Activity Details
+                $sum = isset($detail['summary']) ? $detail['summary'] : $detail;
+                if (empty($sum['userId']) && !empty($detail['userId'])) {
+                    $sum['userId'] = $detail['userId'];
+                }
+                $laps = isset($detail['laps']) && is_array($detail['laps']) ? $detail['laps'] : array();
+                $incomingList[] = array('summary' => $sum, 'laps' => $laps, 'raw' => $detail);
+            }
+        }
+    }
+
     $stmtInsert = $conn->prepare("
         INSERT INTO tl_garmin_pending_workouts
             (runner_id, garmin_activity_id, activity_type, suggested_run_type_id, activity_name,
@@ -81,7 +106,8 @@ try {
             duration_sec = IF(status = 'pending', VALUES(duration_sec), duration_sec),
             avg_hr = IF(status = 'pending', VALUES(avg_hr), avg_hr),
             max_hr = IF(status = 'pending', VALUES(max_hr), max_hr),
-            elevation_m = IF(status = 'pending', VALUES(elevation_m), elevation_m)
+            elevation_m = IF(status = 'pending', VALUES(elevation_m), elevation_m),
+            laps_summary = IF(status = 'pending' AND VALUES(laps_summary) != '', VALUES(laps_summary), laps_summary)
     ");
 
     foreach ($incomingList as $entry) {
@@ -135,8 +161,49 @@ try {
     http_response_code(200);
     echo json_encode(array('received' => true));
 } catch (Exception $e) {
-    http_response_code(200); // Avoid infinite Garmin retries on minor parsing edge cases
+    http_response_code(200);
     echo json_encode(array('received' => true));
+}
+
+function fetchGarminPingCallback($conn, $stmtFindRunner, $pingItem) {
+    $url = isset($pingItem['callbackURL']) ? trim((string)$pingItem['callbackURL']) : '';
+    $guid = isset($pingItem['userId']) ? trim((string)$pingItem['userId']) : '';
+    if ($url === '' || strpos($url, 'https://apis.garmin.com/') !== 0) {
+        return array();
+    }
+
+    $token = isset($pingItem['userAccessToken']) ? trim((string)$pingItem['userAccessToken']) : '';
+    if ($token === '' && $guid !== '') {
+        $stmtFindRunner->execute(array(':guid' => $guid));
+        $r = $stmtFindRunner->fetch(PDO::FETCH_ASSOC);
+        if ($r && !empty($r['access_token'])) {
+            $token = $r['access_token'];
+        }
+    }
+    if ($token === '') {
+        return array();
+    }
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, array(
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $token)
+    ));
+    $resp = curl_exec($ch);
+    curl_close($ch);
+
+    $decoded = json_decode($resp, true);
+    if (!is_array($decoded)) {
+        return array();
+    }
+    // Garmin callback returns a JSON array of summaries/details
+    foreach ($decoded as &$item) {
+        if (is_array($item) && empty($item['userId']) && $guid !== '') {
+            $item['userId'] = $guid;
+        }
+    }
+    return $decoded;
 }
 
 function buildLapsText($laps) {
