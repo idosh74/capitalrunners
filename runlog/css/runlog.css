@@ -266,8 +266,10 @@ caption, th {
     position: absolute;
     top: 64px;
     right: 20px;
+    left: 20px;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 16px;
     z-index: 15;
 }
@@ -692,42 +694,95 @@ table.tablesorter .active_col {
     box-shadow: 0 8px 24px rgba(76, 29, 149, 0.07);
 }
 
+#calendar,
+#calendar table,
+#calendar td,
+#calendar th {
+    font-family: "Assistant", sans-serif !important;
+}
+
 #calendar .fc-header {
     margin-bottom: 12px;
 }
 
 #calendar .fc-header-title h2 {
     margin-top: 4px;
-    font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 21px;
-    font-weight: 700;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 22px;
+    font-weight: 800;
     color: #1e1035;
 }
 
 #calendar .fc-button,
+#calendar .fc-state-default,
 #calendar .ui-state-default {
-    background: #f3e8ff;
-    border: 1px solid #d8b4fe;
-    color: #4c1d95;
-    border-radius: 999px;
-    padding: 3px 14px;
-    font-weight: 700;
-    text-shadow: none;
-    box-shadow: none;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 36px !important;
+    padding: 0 16px !important;
+    margin: 0 3px !important;
+    background: #f3e8ff !important;
+    background-image: none !important;
+    border: 1px solid #d8b4fe !important;
+    border-radius: 999px !important;
+    color: #4c1d95 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-#calendar .fc-button:hover,
-#calendar .ui-state-hover {
-    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
-    border-color: #6d28d9;
-    color: #ffffff;
+#calendar .fc-button .fc-button-inner,
+#calendar .fc-button .fc-button-content,
+#calendar .fc-button .fc-button-effect {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    line-height: 1 !important;
+    color: inherit !important;
+    float: none !important;
+}
+
+#calendar .fc-button .fc-button-effect {
+    display: none !important;
+}
+
+#calendar .fc-button-prev,
+#calendar .fc-button-next {
+    width: 36px !important;
+    padding: 0 !important;
+}
+
+#calendar .fc-button:hover:not(.fc-state-disabled):not(.ui-state-disabled),
+#calendar .ui-state-hover:not(.ui-state-disabled) {
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82) !important;
+    border-color: #6d28d9 !important;
+    color: #ffffff !important;
+}
+
+#calendar .fc-button:hover:not(.fc-state-disabled) .ui-icon {
+    filter: brightness(0) invert(1);
 }
 
 #calendar .fc-button.ui-state-active,
 #calendar .fc-button.fc-state-active {
-    background: #5b21b6;
-    border-color: #5b21b6;
-    color: #ffffff;
+    background: #5b21b6 !important;
+    border-color: #5b21b6 !important;
+    color: #ffffff !important;
+}
+
+#calendar .fc-button.fc-state-disabled,
+#calendar .fc-button.ui-state-disabled {
+    opacity: 0.45 !important;
+    cursor: default !important;
 }
 
 #calendar th.fc-widget-header,
@@ -735,9 +790,10 @@ table.tablesorter .active_col {
     background: #f3e8ff;
     border-color: #e9d5ff;
     color: #4c1d95;
-    padding: 8px 4px;
-    font-weight: 700;
-    font-size: 14.5px;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    padding: 10px 4px !important;
 }
 
 #calendar td.fc-widget-content,
@@ -746,9 +802,11 @@ table.tablesorter .active_col {
 }
 
 #calendar .fc-day-number {
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
     color: #49365c;
-    font-weight: 700;
-    padding: 4px 6px;
+    padding: 5px 8px !important;
 }
 
 #calendar td.fc-today,
@@ -761,19 +819,58 @@ table.tablesorter .active_col {
     background: linear-gradient(135deg, #d91b82, #7c3aed);
     color: #ffffff !important;
     border-radius: 999px;
-    padding: 2px 9px;
+    padding: 2px 9px !important;
     margin: 4px;
-    font-size: 14.5px;
-    font-weight: 800;
+    font-size: 15px !important;
+    font-weight: 800 !important;
 }
 
-#calendar .fc-event {
-    border-radius: 6px;
-    padding: 3px 6px;
-    font-family: "Assistant", sans-serif;
-    font-size: 14.5px;
-    line-height: 1.45;
+body #calendar .week-total-distance {
+    float: left !important;
+    display: inline-block !important;
+    margin: 4px 0 2px 6px !important;
+    padding: 2px 10px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 52%, #d91b82) !important;
+    color: #ffffff !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.35 !important;
+    box-shadow: 0 2px 6px rgba(109, 40, 217, 0.24) !important;
+    direction: ltr;
+}
+
+body #calendar .fc-event {
+    border-radius: 8px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 5px !important;
     box-shadow: 0 1px 3px rgba(26, 11, 46, 0.12);
+}
+
+body #calendar a.fc-event,
+body #calendar div.fc-event,
+body #calendar .fc-event,
+body #calendar .fc-event *:not(.runlogEventTitle):not(b):not(strong),
+body #calendar .fc-event-skin,
+body #calendar .fc-event-inner,
+body #calendar .fc-event-title,
+body #calendar .fc-event-title *:not(.runlogEventTitle):not(b):not(strong) {
+    font-family: "Assistant", sans-serif !important;
+    font-size: 18px !important;
+    line-height: 1.48 !important;
+}
+
+body #calendar .runlogEventTitle,
+body #calendar .fc-event-time,
+body #calendar .fc-event b,
+body #calendar .fc-event strong {
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 16.5px !important;
+    font-weight: 800 !important;
+    color: #1e1035 !important;
+    display: inline-block;
+    margin-bottom: 3px;
 }
 
 #create_update_event_dialog .label,
@@ -894,7 +991,6 @@ table.tablesorter .active_col {
     margin: 18px 0;
 }
 
-/* כותרות הימים בפיד - כולן בעיצוב הבאנר הבולט ומוצמדות בגלילה (Sticky) */
 #feed .day_header,
 #feed .day_header.is_today_header {
     position: -webkit-sticky;
@@ -923,15 +1019,9 @@ table.tablesorter .active_col {
 }
 
 #feed .day_header.is_today_header {
-    background: linear-gradient(135deg, #2e1065 0%, #6d28d9 58%, #d91b82 100%);
-    color: #ffffff;
-    border-top: none;
-    border-right: 6px solid #fde047;
-    border-radius: 12px;
-    padding: 13px 18px;
-    box-shadow: 0 -10px 0 2px #faf8ff, 0 6px 18px rgba(109, 40, 217, 0.26);
+    border-right-color: #fde047;
 }
-/* שמירה על Sticky תקין ב-feed גם במובייל */
+
 body:has(#feed) > .content,
 body:has(#feed) > div.content {
     overflow-x: visible !important;
@@ -947,7 +1037,6 @@ body:has(#feed) > div.content {
     font-weight: 800;
 }
 
-/* כרטיס האימון בפיד */
 #feed .day_events .event,
 #feed .day_events .event:last-child {
     display: block;
@@ -996,7 +1085,6 @@ body:has(#feed) > div.content {
     overflow-wrap: anywhere;
 }
 
-/* אזור התגובות והפרגונים - כל פרגון כבועה עצמאית בגודל 16.5px */
 #feed .day_events .event .comments,
 #feed .day_events .event .comments.comments_on,
 #feed .day_events .event .comments_on {
@@ -1460,7 +1548,7 @@ body:has(#feed) > div.content {
         height: auto;
         min-height: 64px;
         box-sizing: border-box;
-        padding-top: 104px;
+        padding-top: 58px;
     }
 
     .home_link {
@@ -1485,20 +1573,24 @@ body:has(#feed) > div.content {
         display: none;
     }
 
+    /* שורת הכותרת + כפתור הוספת אימון להיום גם בנייד */
     #header_title_bar {
-        position: absolute;
-        top: 58px;
-        right: 14px;
-        left: 14px;
+        position: static;
+        padding: 4px 14px 12px;
+        gap: 10px;
     }
 
     #title {
-        font-size: 19px;
+        font-size: 18.5px;
         color: #ffffff;
+        white-space: normal;
     }
 
     .add_today_workout_btn {
-        display: none;
+        display: inline-flex;
+        min-height: 32px;
+        padding: 4px 12px 4px 10px;
+        font-size: 13px;
     }
 
     #logout {
@@ -1587,211 +1679,99 @@ body:has(#feed) > div.content {
         text-overflow: ellipsis;
     }
 
-    #calendar {
-        display: none;
-    }
-
-    .mobileRunnerSelector {
+    /* תצוגת לוח השנה המלא במובייל עם גלילה רוחבית חלקה */
+    #mobileAgenda {
         display: none !important;
     }
 
-    #mobileAgenda {
-        display: block;
-        width: auto;
-        margin: 16px 12px 36px;
+    .mobileRunnerSelector {
+        display: block !important;
+        margin: 12px 12px 0;
     }
 
-    .mobileAgendaHeader {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 16px;
-        padding: 14px;
-        border: 1px solid #e9d5ff;
-        border-radius: 14px;
-        background: #ffffff;
-        box-shadow: 0 4px 12px rgba(76, 29, 149, 0.06);
-    }
-
-    .mobileAgendaEyebrow {
-        margin: 0 0 2px;
-        color: #7c3aed;
-        font-size: 12px;
-        font-weight: 800;
-    }
-
-    .mobileAgendaHeader h2 {
-        margin: 0;
-        font-family: "Rubik", "Assistant", sans-serif;
-        color: #1e1035;
-        font-size: 21px;
-        font-weight: 800;
-    }
-
-    .mobileAgendaActions {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
-    .mobileAgendaActions label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-    }
-
-    .mobileAgendaMonthNav {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 14px;
-    }
-
-    .mobileAgendaMonthNav button,
-    #mobileAgendaMonth {
-        min-height: 38px;
-        box-sizing: border-box;
-        border: 1px solid #d8b4fe;
-        border-radius: 999px;
-        background: #ffffff;
-        color: #4c1d95;
-        font: inherit;
-        font-weight: 700;
-        font-size: 14px;
-    }
-
-    .mobileAgendaMonthNav button {
-        padding: 0 14px;
-        cursor: pointer;
-    }
-
-    #mobileAgendaMonth {
-        flex: 1;
-        min-width: 0;
-        padding: 0 8px;
-        text-align: center;
-    }
-
-    #mobileAgendaDatePicker {
-        min-height: 38px;
-        width: 138px;
-        min-width: 120px;
-        padding: 0 10px;
-        border: 1px solid #d8b4fe;
-        border-radius: 999px;
-        background: #faf8ff;
-        color: #1e1035;
-        font-size: 14px;
-    }
-
-    #mobileAgendaAdd,
-    input.shoes_add_button,
-    input.courses_add_button,
-    input.users_add_button {
-        padding: 0 16px;
-        min-height: 38px;
-        box-sizing: border-box;
-        border: none;
-        border-radius: 999px;
-        background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
-        color: #ffffff;
-        font: inherit;
-        font-weight: 800;
-        cursor: pointer;
-    }
-
-    .mobileAgendaDate {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 34px;
-        margin: 26px 0 8px;
-        padding: 12px 4px 6px;
-        border-top: 2px solid #d8b4fe;
-        border-bottom: 1px solid #e9d5ff;
-    }
-
-    .mobileAgendaDate h3 {
-        margin: 0;
-        color: #4c1d95;
-        font-size: 16px;
-        font-weight: 700;
-    }
-
-    .mobileAgendaDateAdd {
-        padding: 3px 10px;
-        border: 1px solid #e9d5ff;
-        border-radius: 999px;
-        background: #f3e8ff;
-        color: #5b21b6;
-        font: inherit;
-        font-size: 13px;
-        font-weight: 700;
-    }
-
-    .mobileAgendaEvent {
-        display: block;
+    #users {
+        position: static;
         width: 100%;
-        min-height: 58px;
-        margin: 8px 0;
-        padding: 12px 14px;
-        border: 1px solid #e9d5ff;
-        border-right: 4px solid #7c3aed;
-        border-radius: 10px;
-        background: #ffffff;
-        box-shadow: 0 2px 8px rgba(76, 29, 149, 0.07);
-        text-align: right;
-        font: inherit;
-        cursor: pointer;
+        max-width: 340px;
     }
 
-    .mobileAgendaEvent:active {
-        background: #faf5ff;
+    #calendar {
+        display: block !important;
+        width: calc(100% - 20px);
+        margin: 14px auto 34px;
+        padding: 12px 10px;
     }
 
-        /* כותרת סוג האימון בכרטיס המובייל (למשל "הפוגות", "ריצה קלה") */
-    .mobileAgendaEventTitle {
-        display: block;
-        font-family: "Rubik", "Assistant", sans-serif !important;
-        font-size: 19px !important;
-        font-weight: 800 !important;
-        color: #1e1035;
-        overflow-wrap: anywhere;
+    /* כותרת החודש וכפתורי הניווט נשארים מול העיניים ברוחב המסך */
+    #calendar .fc-header,
+    #calendar .fc-header tbody,
+    #calendar .fc-header tr {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
     }
 
-   /* שורת הנתונים (מרחק/זמן/קצב) והמלל החופשי של האימון במובייל */
-    .mobileAgendaEventMeta,
-    .mobileAgendaEventNotes {
-        display: block;
-        margin-top: 6px;
-        font-family: "Assistant", sans-serif !important;
-        font-size: 18px !important;
-        line-height: 1.52 !important;
-        overflow-wrap: anywhere;
+    #calendar .fc-header td {
+        display: inline-flex;
+        width: auto;
+        align-items: center;
     }
 
-  .mobileAgendaEventMeta {
-        color: #4c1d95 !important;
-        font-weight: 600;
+    #calendar .fc-header td.fc-header-center {
+        display: none;
     }
 
-    .mobileAgendaEmpty,
-    .mobileAgendaState {
-        padding: 18px 0;
-        color: #6b587b;
-        text-align: center;
+    #calendar .fc-header-title h2 {
+        font-size: 18.5px !important;
+        margin: 0;
     }
- .mobileAgendaEventNotes {
-        color: #1a102c !important;
+
+    #calendar .fc-button,
+    #calendar .fc-state-default {
+        height: 32px !important;
+        padding: 0 11px !important;
+        font-size: 13.5px !important;
+        margin: 0 2px !important;
     }
-    .mobileAgendaState {
-        color: #6d28d9;
+
+    #calendar .fc-button-prev,
+    #calendar .fc-button-next {
+        width: 32px !important;
+        padding: 0 !important;
+    }
+
+    /* רק רשת 7 הימים נגללת הצידה בנוחות */
+    #calendar .fc-content {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 6px;
+    }
+
+    #calendar .fc-view {
+        min-width: 780px;
+        overflow: visible;
+    }
+
+    body #calendar a.fc-event,
+    body #calendar div.fc-event,
+    body #calendar .fc-event,
+    body #calendar .fc-event *:not(.runlogEventTitle):not(b):not(strong),
+    body #calendar .fc-event-skin,
+    body #calendar .fc-event-inner,
+    body #calendar .fc-event-title,
+    body #calendar .fc-event-title *:not(.runlogEventTitle):not(b):not(strong) {
+        font-size: 15.5px !important;
+        line-height: 1.42 !important;
+    }
+
+    body #calendar .runlogEventTitle,
+    body #calendar .fc-event-time,
+    body #calendar .fc-event b,
+    body #calendar .fc-event strong {
+        font-size: 14.5px !important;
     }
 
     /* Mobile Dialogs */
@@ -1996,12 +1976,10 @@ body:has(#feed) > div.content {
         max-width: 104px !important;
     }
 }
+
 /* =========================================================
    9. Global Unified Design for ALL Tabs (Single Source of Truth)
-   (Statistics, Shoes, Courses, Results, Users, Races, Strava)
    ========================================================= */
-
-/* איחוד רוחב העמוד ומרכוז התוכן בכל הלשוניות (מחליף רוחב קשיח ישן של 920px) */
 body > .content,
 body > div.content,
 #main_content,
@@ -2012,7 +1990,6 @@ body > div.content,
     box-sizing: border-box !important;
 }
 
-/* כותרות ראשיות ומשניות בכל הלשוניות */
 .content h1,
 .content h2,
 .content h3,
@@ -2022,7 +1999,6 @@ body > div.content,
     font-weight: 800 !important;
 }
 
-/* עיצוב אחיד לכל הטבלאות במערכת (גם כאלו שאינן מוגדרות כ-tablesorter) */
 .content table:not(.duration_distance_pace_table):not(.ui-datepicker-calendar) {
     width: 100% !important;
     border-collapse: separate !important;
@@ -2065,14 +2041,12 @@ body > div.content,
     background-color: #fdf2f8 !important;
 }
 
-/* פריטים לא פעילים (למשל נעליים שהוצאו משימוש או מסלולים ישנים) */
 table.tablesorter tbody tr.inactive td,
 .content table tbody tr.inactive td {
     color: #9ca3af !important;
     background-color: #f8fafc !important;
 }
 
-/* סרגלי סינון ובחירת רץ / שנה / מרוץ בראש לשוניות סטטיסטיקה ותוצאות */
 .content select,
 .content input[type="text"],
 .content input[type="number"],
@@ -2087,7 +2061,6 @@ table.tablesorter tbody tr.inactive td,
     font-size: 15.5px !important;
 }
 
-/* כפתורי פעולה והוספה בכל הלשוניות ("הוסף נעל", "הוסף מסלול", "הוסף תוצאה", "הצג") */
 .content button,
 .content input[type="button"],
 .content input[type="submit"],
@@ -2117,7 +2090,6 @@ table.tablesorter tbody tr.inactive td,
     transform: translateY(-1px);
 }
 
-/* התאמת טבלאות רחבות למובייל בכל הלשוניות (גלילה אופקית חלקה במקום שבירת מסך) */
 @media screen and (max-width: 767px) {
     body > .content,
     body > div.content {
@@ -2132,341 +2104,4 @@ table.tablesorter tbody tr.inactive td,
         overflow-x: auto !important;
         white-space: nowrap !important;
     }
-}
-
-/* =========================================================
-   Clean FullCalendar Header Buttons (Remove Inner Boxes)
-   ========================================================= */
-#calendar .fc-button,
-#calendar .fc-state-default {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 36px !important;
-    padding: 0 16px !important;
-    margin: 0 3px !important;
-    background: #f3e8ff !important;
-    background-image: none !important;
-    border: 1px solid #d8b4fe !important;
-    border-radius: 999px !important;
-    color: #4c1d95 !important;
-    font-family: "Assistant", sans-serif !important;
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-/* ניקוי הריבועים הפנימיים של FullCalendar v1 ו-jQuery UI */
-#calendar .fc-button .fc-button-inner,
-#calendar .fc-button .fc-button-content,
-#calendar .fc-button .fc-button-effect {
-    background: transparent !important;
-    background-image: none !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    height: auto !important;
-    line-height: 1 !important;
-    color: inherit !important;
-    float: none !important;
-}
-
-#calendar .fc-button .fc-button-effect {
-    display: none !important;
-}
-
-/* התאמת גודל עגול ונקי לחיצי הניווט (הקודם / הבא) */
-#calendar .fc-button-prev,
-#calendar .fc-button-next {
-    width: 36px !important;
-    padding: 0 !important;
-}
-
-#calendar .fc-button:hover:not(.fc-state-disabled):not(.ui-state-disabled) {
-    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82) !important;
-    border-color: #6d28d9 !important;
-    color: #ffffff !important;
-}
-
-/* הפיכת משולש החץ ללבן במעבר עכבר */
-#calendar .fc-button:hover:not(.fc-state-disabled) .ui-icon {
-    filter: brightness(0) invert(1);
-}
-
-/* מצב כבוי ל"היום" כשכבר נמצאים בחודש הנוכחי */
-#calendar .fc-button.fc-state-disabled,
-#calendar .fc-button.ui-state-disabled {
-    opacity: 0.45 !important;
-    cursor: default !important;
-}
-
-/* מניעת חיתוך הכותרת "מועדון רצי הבירה" בחלון דפדפן צר יותר */
-@media screen and (min-width: 768px) {
-    #header_title_bar {
-        right: 20px !important;
-        left: 20px !important;
-        flex-wrap: wrap;
-    }
-}
-
-/* =========================================================
-   5. Calendar View (runlog.php) & Workout Dialog Controls
-   ========================================================= */
-#users {
-    position: relative;
-    top: 14px;
-    display: none;
-    min-width: 240px;
-    padding: 7px 14px;
-    border: 1px solid #d8b4fe;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #1e1035;
-    font-size: 15.5px;
-    font-weight: 700;
-    box-shadow: 0 2px 8px rgba(76, 29, 149, 0.08);
-}
-
-#calendar {
-    width: 92%;
-    max-width: 1060px;
-    margin: 26px auto 40px;
-    padding: 18px;
-    box-sizing: border-box;
-    background: #ffffff;
-    border: 1px solid #e9d5ff;
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(76, 29, 149, 0.07);
-}
-
-#calendar,
-#calendar table,
-#calendar td,
-#calendar th {
-    font-family: "Assistant", sans-serif !important;
-}
-
-/* כותרת החודש וכפתורי הניווט ("תאריך", "היום", חיצים) ללא ריבועים פנימיים */
-#calendar .fc-header {
-    margin-bottom: 12px;
-}
-
-#calendar .fc-header-title h2 {
-    margin-top: 4px;
-    font-family: "Rubik", "Assistant", sans-serif !important;
-    font-size: 22px;
-    font-weight: 800;
-    color: #1e1035;
-}
-
-#calendar .fc-button,
-#calendar .fc-state-default,
-#calendar .ui-state-default {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 36px !important;
-    padding: 0 16px !important;
-    margin: 0 3px !important;
-    background: #f3e8ff !important;
-    background-image: none !important;
-    border: 1px solid #d8b4fe !important;
-    border-radius: 999px !important;
-    color: #4c1d95 !important;
-    font-family: "Assistant", sans-serif !important;
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-#calendar .fc-button .fc-button-inner,
-#calendar .fc-button .fc-button-content,
-#calendar .fc-button .fc-button-effect {
-    background: transparent !important;
-    background-image: none !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    height: auto !important;
-    line-height: 1 !important;
-    color: inherit !important;
-    float: none !important;
-}
-
-#calendar .fc-button .fc-button-effect {
-    display: none !important;
-}
-
-#calendar .fc-button-prev,
-#calendar .fc-button-next {
-    width: 36px !important;
-    padding: 0 !important;
-}
-
-#calendar .fc-button:hover:not(.fc-state-disabled):not(.ui-state-disabled),
-#calendar .ui-state-hover:not(.ui-state-disabled) {
-    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82) !important;
-    border-color: #6d28d9 !important;
-    color: #ffffff !important;
-}
-
-#calendar .fc-button:hover:not(.fc-state-disabled) .ui-icon {
-    filter: brightness(0) invert(1);
-}
-
-#calendar .fc-button.ui-state-active,
-#calendar .fc-button.fc-state-active {
-    background: #5b21b6 !important;
-    border-color: #5b21b6 !important;
-    color: #ffffff !important;
-}
-
-#calendar .fc-button.fc-state-disabled,
-#calendar .fc-button.ui-state-disabled {
-    opacity: 0.45 !important;
-    cursor: default !important;
-}
-
-/* כותרות ימי השבוע (ראשון - שבת) ותאי הימים */
-#calendar th.fc-widget-header,
-#calendar thead th {
-    background: #f3e8ff;
-    border-color: #e9d5ff;
-    color: #4c1d95;
-    font-family: "Rubik", "Assistant", sans-serif !important;
-    font-size: 15.5px !important;
-    font-weight: 700 !important;
-    padding: 10px 4px !important;
-}
-
-#calendar td.fc-widget-content,
-#calendar .fc-day {
-    border-color: #ede9fe;
-}
-
-#calendar .fc-day-number {
-    font-family: "Rubik", "Assistant", sans-serif !important;
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    color: #49365c;
-    padding: 5px 8px !important;
-}
-
-/* הדגשת היום הנוכחי בלוח */
-#calendar td.fc-today,
-#calendar td.ui-state-highlight {
-    background: #fdf2f8 !important;
-    box-shadow: inset 0 0 0 2.5px #d91b82 !important;
-}
-
-#calendar .fc-today .fc-day-number {
-    background: linear-gradient(135deg, #d91b82, #7c3aed);
-    color: #ffffff !important;
-    border-radius: 999px;
-    padding: 2px 9px !important;
-    margin: 4px;
-    font-size: 15px !important;
-    font-weight: 800 !important;
-}
-
-/* תגית סך הקילומטראז' השבועי במשבצת של יום שבת */
-body #calendar .week-total-distance {
-    float: left !important;
-    display: inline-block !important;
-    margin: 4px 0 2px 6px !important;
-    padding: 2px 10px !important;
-    border-radius: 999px !important;
-    background: linear-gradient(135deg, #4c1d95, #6d28d9 52%, #d91b82) !important;
-    color: #ffffff !important;
-    font-family: "Rubik", "Assistant", sans-serif !important;
-    font-size: 13.5px !important;
-    font-weight: 800 !important;
-    line-height: 1.35 !important;
-    box-shadow: 0 2px 6px rgba(109, 40, 217, 0.24) !important;
-    direction: ltr;
-}
-
-/* כרטיסיות האימונים בתוך לוח השנה (מלל האימון מוגדל ל-18px) */
-body #calendar .fc-event {
-    border-radius: 8px !important;
-    padding: 6px 8px !important;
-    margin-bottom: 5px !important;
-    box-shadow: 0 1px 3px rgba(26, 11, 46, 0.12);
-}
-
-body #calendar a.fc-event,
-body #calendar div.fc-event,
-body #calendar .fc-event,
-body #calendar .fc-event *:not(.runlogEventTitle):not(b):not(strong),
-body #calendar .fc-event-skin,
-body #calendar .fc-event-inner,
-body #calendar .fc-event-title,
-body #calendar .fc-event-title *:not(.runlogEventTitle):not(b):not(strong) {
-    font-family: "Assistant", sans-serif !important;
-    font-size: 18px !important;
-    line-height: 1.48 !important;
-}
-
-/* כותרת סוג האימון בראש הכרטיסייה ("ריצה קלה", "הפוגות", "תחרות") */
-body #calendar .runlogEventTitle,
-body #calendar .fc-event-time,
-body #calendar .fc-event b,
-body #calendar .fc-event strong {
-    font-family: "Rubik", "Assistant", sans-serif !important;
-    font-size: 16.5px !important;
-    font-weight: 800 !important;
-    color: #1e1035 !important;
-    display: inline-block;
-    margin-bottom: 3px;
-}
-
-/* מניעת חיתוך הכותרת העליונה של המועדון במסכי מחשב צרים יותר */
-@media screen and (min-width: 768px) {
-    #header_title_bar {
-        right: 20px !important;
-        left: 20px !important;
-        flex-wrap: wrap;
-    }
-}
-
-/* שדות חלון הזנת/עריכת אימון */
-#create_update_event_dialog .label,
-#create_update_event_dialog th {
-    color: #4c1d95;
-    font-weight: 700;
-    font-size: 13.5px;
-}
-
-#create_update_event_dialog .pace {
-    border-radius: 8px;
-    background: #f3e8ff;
-    color: #4c1d95;
-    font-weight: 800;
-}
-
-#run_time_fields {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 3px !important;
-    direction: ltr !important;
-    white-space: nowrap !important;
-}
-
-#run_time_fields input::-webkit-inner-spin-button,
-#run_time_fields input::-webkit-outer-spin-button {
-    margin: 0;
-    -webkit-appearance: none;
-}
-
-#run_time_fields input[type="number"] {
-    -moz-appearance: textfield;
 }
