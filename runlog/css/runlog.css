@@ -2126,3 +2126,610 @@ table.tablesorter tbody tr.inactive td,
         white-space: nowrap !important;
     }
 }
+/* =========================================================
+   10. Personal Runner Dashboard (dashboard.php)
+   ========================================================= */
+.rl_dash_wrap {
+    width: 92%;
+    max-width: 1120px;
+    margin: 22px auto 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px; /* מרווח אנכי אחיד ומדויק בין כל השורות והכרטיסים */
+    box-sizing: border-box;
+}
+
+.rl_dash_wrap #users {
+    position: static !important;
+    top: auto !important;
+    display: inline-block !important;
+    min-width: 180px;
+    box-shadow: none;
+}
+
+.rl_dash_title_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.rl_dash_title_right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.rl_dash_h1 {
+    margin: 0;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: #1e1035;
+}
+
+.rl_dash_countdown_pill {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6d28d9, #d91b82);
+    color: #ffffff;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(217, 27, 130, 0.25);
+}
+
+.rl_dash_period_sub {
+    color: #6b587b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.rl_dash_card {
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 20px rgba(76, 29, 149, 0.06);
+    box-sizing: border-box;
+}
+
+.rl_dash_controls_card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 18px;
+}
+
+.rl_dash_controls_top,
+.rl_dash_controls_goals {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.rl_dash_controls_goals {
+    padding-top: 10px;
+    border-top: 1px dashed #e9d5ff;
+}
+
+.rl_dash_control_group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.rl_dash_control_group label,
+.rl_unit {
+    font-size: 14px;
+    font-weight: 700;
+    color: #4c1d95;
+}
+
+.rl_dash_input,
+.rl_dash_select {
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px solid #d8b4fe;
+    border-radius: 999px !important;
+    background: #faf8ff;
+    font-family: "Assistant", sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1e1035;
+}
+
+.rl_dash_num {
+    width: 74px;
+    text-align: center;
+    direction: ltr;
+}
+
+.rl_dash_pace {
+    width: 72px;
+    text-align: center;
+    direction: ltr;
+}
+
+.rl_dash_presets,
+.rl_comment_range_pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f5f0ff;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid #e9d5ff;
+}
+
+.rl_preset_btn,
+.rl_c_pill {
+    border: none;
+    background: transparent;
+    color: #4c1d95;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-family: "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rl_preset_btn.active,
+.rl_c_pill.active {
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 52%, #d91b82);
+    color: #ffffff;
+}
+
+.rl_save_pill_btn {
+    min-height: 35px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #d91b82, #7c3aed);
+    color: #ffffff;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(217, 27, 130, 0.25);
+}
+
+.rl_save_pill_btn:hover {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+}
+
+.rl_save_status {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #16a34a;
+}
+
+/* Grids with uniform 18px spacing */
+.rl_dash_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.rl_dash_row_charts {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 18px;
+}
+
+.rl_dash_row_two {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+}
+
+.rl_kpi_card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.rl_kpi_title {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #4c1d95;
+}
+
+.rl_kpi_value {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 29px;
+    font-weight: 800;
+    color: #1e1035;
+    line-height: 1.15;
+}
+
+.rl_kpi_value small {
+    font-size: 15px;
+    font-weight: 700;
+    color: #6b587b;
+}
+
+.rl_kpi_sub {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #6b587b;
+}
+
+.rl_kpi_foot {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #6d28d9;
+}
+
+.rl_progress_track {
+    width: 100%;
+    height: 9px;
+    background: #ede9fe;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.rl_progress_lg {
+    height: 12px;
+}
+
+.rl_progress_fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6d28d9, #d91b82);
+    transition: width 0.3s ease;
+}
+
+.rl_dots_strip {
+    display: grid;
+    grid-template-columns: repeat(14, 1fr);
+    gap: 4px;
+    margin: 4px 0;
+}
+
+.rl_dot {
+    height: 7px;
+    border-radius: 999px;
+    background: #ede9fe;
+}
+
+.rl_dot_on {
+    background: #a855f7;
+}
+
+.rl_dot_strong {
+    background: #d91b82;
+}
+
+.rl_rpe_spectrum {
+    position: relative;
+    height: 9px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ef4444 0%, #d91b82 35%, #a855f7 68%, #22c55e 100%);
+    margin: 4px 0;
+}
+
+.rl_rpe_marker {
+    position: absolute;
+    top: -3px;
+    width: 6px;
+    height: 15px;
+    border-radius: 3px;
+    background: #1e1035;
+    border: 1px solid #ffffff;
+}
+
+.rl_sparkline {
+    width: 100%;
+    height: 38px;
+}
+
+.rl_card_head_flex {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.rl_card_title {
+    margin: 0 0 3px;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: #1e1035;
+}
+
+.rl_card_subtitle {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    color: #6b587b;
+}
+
+.rl_gchart_box {
+    width: 100%;
+    height: 265px;
+}
+
+.rl_gchart_donut {
+    width: 100%;
+    height: 195px;
+}
+
+.rl_types_legend,
+.rl_zones_legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    margin-top: 8px;
+    font-size: 13.5px;
+}
+
+.rl_zone_dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-left: 6px;
+}
+
+.rl_readiness_block {
+    margin: 8px 0 18px;
+}
+
+.rl_readiness_top {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #4c1d95;
+}
+
+.rl_zones_label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #49365c;
+    margin-bottom: 8px;
+}
+
+.rl_zones_stacked {
+    display: flex;
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #ede9fe;
+    margin-bottom: 10px;
+}
+
+/* Profile Comparison Bars */
+.rl_profile_bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rl_prof_row {
+    display: grid;
+    grid-template-columns: 108px 76px 1fr 86px 48px;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.rl_prof_label {
+    font-weight: 700;
+    color: #49365c;
+}
+
+.rl_prof_runner_val {
+    font-weight: 800;
+    color: #1e1035;
+}
+
+.rl_prof_track {
+    height: 11px;
+    border-radius: 999px;
+    background: #ede9fe;
+    overflow: hidden;
+}
+
+.rl_prof_fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6d28d9, #d91b82);
+}
+
+.rl_prof_team_val {
+    font-size: 12.5px;
+    color: #6b587b;
+    white-space: nowrap;
+}
+
+.rl_prof_diff {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #16a34a;
+    direction: ltr;
+    text-align: left;
+}
+
+.rl_shoes_divider {
+    height: 1px;
+    background: #e9d5ff;
+    margin: 14px 0 10px;
+}
+
+.rl_shoes_header {
+    font-size: 14px;
+    font-weight: 800;
+    color: #4c1d95;
+    margin-bottom: 8px;
+}
+
+.rl_shoes_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rl_shoe_meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    margin-bottom: 4px;
+}
+
+/* Race Prediction & Coach Plan */
+.rl_predicted_highlight {
+    margin: 2px 0 12px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #6d28d9;
+}
+
+.rl_splits_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.rl_split_chip {
+    background: #faf8ff;
+    border: 1px solid #e9d5ff;
+    border-radius: 12px;
+    padding: 8px 10px;
+    text-align: center;
+}
+
+.rl_split_seg {
+    display: block;
+    font-size: 12.5px;
+    color: #6b587b;
+}
+
+.rl_split_pace {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #4c1d95;
+}
+
+.rl_coach_plan_label {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: #4c1d95;
+    margin-bottom: 6px;
+}
+
+.rl_coach_plan_textarea {
+    width: 100%;
+    min-height: 92px;
+    padding: 10px 12px !important;
+    border: 1.5px solid #d8b4fe !important;
+    border-radius: 12px !important;
+    background: #faf8ff !important;
+    font-family: "Assistant", sans-serif;
+    font-size: 15px !important;
+    line-height: 1.5;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.rl_coach_plan_textarea[readonly] {
+    background: #fdfcff !important;
+    cursor: default;
+}
+
+.rl_coach_plan_actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+/* Coach Feedback & Insights */
+.rl_insight_banner {
+    margin: 12px 0;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #fdf4ff 0%, #f3e8ff 100%);
+    border: 1px solid #d8b4fe;
+    border-right: 4px solid #6d28d9;
+    color: #3b0764;
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+
+.rl_coach_comments_list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.rl_coach_comment_card {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-right: 4px solid #16a34a;
+    font-size: 14.5px;
+    line-height: 1.5;
+}
+
+.rl_coach_comment_head {
+    color: #065f46;
+    margin-bottom: 3px;
+}
+
+.rl_coach_by {
+    font-size: 12.5px;
+    color: #047857;
+    margin-right: 6px;
+}
+
+.rl_empty_note {
+    padding: 14px 0;
+    color: #6b587b;
+    font-size: 14px;
+}
+
+/* Responsive Mobile Layout */
+@media screen and (max-width: 960px) {
+    .rl_dash_kpi_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .rl_dash_row_charts,
+    .rl_dash_row_two {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .rl_dash_wrap {
+        width: 94%;
+        margin: 14px auto 36px;
+        gap: 14px;
+    }
+    .rl_dash_kpi_grid {
+        grid-template-columns: 1fr;
+    }
+    .rl_prof_row {
+        grid-template-columns: 92px 68px 1fr 44px;
+    }
+    .rl_prof_team_val {
+        display: none;
+    }
+}
