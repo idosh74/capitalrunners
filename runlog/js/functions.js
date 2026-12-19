@@ -53,7 +53,7 @@ var SaveHelper = {
 
 var Calendar = {
 
-    // initialize the calendar
+      // initialize the calendar
     init:function () {
         $('#calendar').fullCalendar({
             header:{
@@ -71,11 +71,26 @@ var Calendar = {
             },
             dayClick:function (date, allDay, jsEvent, view) {
                 Calendar.handleClickDay(date, allDay, jsEvent, view);
+            },
+            viewDisplay:function () {
+                Calendar.scrollMobileToToday();
             }
         });
 
         EventDialog.init();
-        Calendar.initMobileAgenda();
+    },
+
+    scrollMobileToToday:function () {
+        if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
+            return;
+        }
+        setTimeout(function () {
+            var $scroller =$('#calendar .fc-content');
+            var $today =$scroller.find('.fc-today').first();
+            if ($scroller.length &&$today.length) {
+                var targetLeft = $today.position().left + $scroller.scrollLeft() - (($scroller.innerWidth() - $today.outerWidth()) / 2);$scroller.scrollLeft(targetLeft);
+            }
+        }, 60);
     },
 
     initMobileAgenda:function () {
