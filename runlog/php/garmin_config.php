@@ -1,8 +1,8 @@
 <?php
 // Garmin Connect Developer Program Credentials
 // (להדביק כאן את המפתחות שיתקבלו מגרמין לאחר אישור הבקשה)
-define('GARMIN_CLIENT_ID', '');
-define('GARMIN_CLIENT_SECRET', '');
+define('GARMIN_CLIENT_ID', '5a29c97c-0bf8-4d3a-a0e7-6ddd5c13c2cd');
+define('GARMIN_CLIENT_SECRET', 'TvSFyqC+Eo5OpuWrAdricCfBkwOMly1TO+FeHjf05LI');
 define('GARMIN_REDIRECT_URI', 'https://cp-runners.com/runlog/php/garmin_oauth_callback.php');
 
 // כתובת האימות של Garmin OAuth 2.0 PKCE (יש לוודא התאמה לתיעוד בפורטל המפתחים שייפתח לך)
