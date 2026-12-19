@@ -1489,8 +1489,8 @@ var Functions = {
         });
     },
 
-    userChanged:function () {
-        $('#calendar').fullCalendar('render');
+     userChanged:function () {
+        $('#calendar').fullCalendar('refetchEvents');
         EventDialog.initShoesAndCourses();
     }
 };
