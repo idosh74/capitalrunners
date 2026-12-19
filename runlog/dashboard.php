@@ -109,9 +109,8 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
         </div>
     </section>
 
-    <!-- שורה 1: 4 כרטיסי KPI (עם מרווח אחיד של 18px לשורה הבאה) -->
+    <!-- שורה 1: 4 כרטיסי KPI -->
     <section class="rl_dash_kpi_grid">
-        <!-- כרטיס 1: ק״מ שבועי (ראשון-שבת של השבוע הנוכחי בלבד) -->
         <article class="rl_dash_card rl_kpi_card">
             <div class="rl_kpi_title">ק״מ שבועי (ראשון–שבת)</div>
             <div class="rl_kpi_value"><span id="kpiWeeklyKm">0.0</span> <small>ק״מ</small></div>
@@ -122,7 +121,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <div id="kpiWeeklyDelta" class="rl_kpi_foot"></div>
         </article>
 
-        <!-- כרטיס 2: אימונים והתמדה בתקופה -->
         <article class="rl_dash_card rl_kpi_card">
             <div class="rl_kpi_title">אימונים והתמדה בתקופה</div>
             <div class="rl_kpi_value"><span id="kpiWorkoutCount">0</span> <small>אימונים</small></div>
@@ -131,7 +129,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <div id="kpiPeriodTotalFoot" class="rl_kpi_foot"></div>
         </article>
 
-        <!-- כרטיס 3: קצב ממוצע ועומס (RPE) -->
         <article class="rl_dash_card rl_kpi_card">
             <div class="rl_kpi_title">קצב ממוצע ועומס (RPE)</div>
             <div class="rl_kpi_value" dir="ltr"><span id="kpiAvgPace">--:--</span> <small dir="rtl">דק׳/ק״מ</small></div>
@@ -142,7 +139,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <div id="kpiPulseFoot" class="rl_kpi_foot"></div>
         </article>
 
-        <!-- כרטיס 4: ריצה ארוכה ומגמת טיפוס -->
         <article class="rl_dash_card rl_kpi_card">
             <div class="rl_kpi_title">ריצה ארוכה ומגמת טיפוס</div>
             <div class="rl_kpi_value"><span id="kpiLongestRun">0.0</span> <small>ק״מ</small></div>
@@ -175,7 +171,7 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
         </article>
     </section>
 
-    <!-- שורה 3: עמידה ביעד וקצבי מטרה + הפרופיל של [שם המתאמן] (כולל בר ק״מ שבועי מתחת לחודשי) -->
+    <!-- שורה 3: עמידה ביעד וקצבי מטרה + הפרופיל של [שם המתאמן] -->
     <section class="rl_dash_row_two">
         <article class="rl_dash_card">
             <div class="rl_card_head">
@@ -220,9 +216,9 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
         </article>
     </section>
 
-    <!-- שורה 4: מרוץ מטרה ותוכנית מרוץ מהמאמן + משוב והערות מאמן עם סיכום תובנות -->
+    <!-- שורה 4: מרוץ מטרה + מרוצי ביניים נוספים + משוב והערות מאמן -->
     <section class="rl_dash_row_two">
-        <!-- מרוץ מטרה, קצב חזוי ותוכנית מאמן -->
+        <!-- מרוץ מטרה, קצב חזוי, תוכנית מאמן + מרוצי ביניים נוספים -->
         <article class="rl_dash_card">
             <div class="rl_card_head">
                 <div>
@@ -240,6 +236,57 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                     <span id="coachPlanSaveMsg" class="rl_save_status"></span>
                     <button type="button" id="saveCoachPlanBtn" class="rl_save_pill_btn">שמירת תוכנית מאמן</button>
                 </div>
+            </div>
+
+            <!-- אזור מרוצי ביניים / יעדים נוספים בתוך אותו הכרטיס -->
+            <div class="rl_sec_races_divider"></div>
+            <div class="rl_sec_races_section">
+                <div class="rl_sec_races_head">
+                    <div>
+                        <h3 class="rl_sec_races_title">מרוצי ביניים ויעדים נוספים</h3>
+                        <p class="rl_sec_races_sub">מרוצי הכנה או יעדים נוספים עם דגשים ייעודיים מהמאמן</p>
+                    </div>
+                    <button type="button" id="toggleAddSecRaceBtn" class="rl_sec_add_toggle_btn" style="display:none;">+ הוספת מרוץ נוסף</button>
+                </div>
+
+                <!-- טופס קומפקטי להוספת מרוץ ביניים -->
+                <div id="addSecRaceForm" class="rl_sec_add_form" style="display:none;">
+                    <div class="rl_sec_form_row">
+                        <select id="secRaceSelect" class="rl_dash_select">
+                            <option value="">-- בחירה מרשימת מרוצים / הקלדה חופשית --</option>
+                        </select>
+                        <input type="text" id="secRaceName" class="rl_dash_input" placeholder="שם המרוץ (למשל: חצי מרתון עמק המעיינות)">
+                    </div>
+                    <div class="rl_sec_form_row">
+                        <label for="secRaceDistance">מרחק:</label>
+                        <select id="secRaceDistance" class="rl_dash_select rl_dash_select_compact">
+                            <option value="21.097">חצי מרתון (21.1)</option>
+                            <option value="15">15 ק״מ</option>
+                            <option value="10">10 ק״מ</option>
+                            <option value="5">5 ק״מ</option>
+                            <option value="42.195">מרתון (42.2)</option>
+                        </select>
+
+                        <label for="secRaceDate">תאריך:</label>
+                        <input type="date" id="secRaceDate" class="rl_dash_input rl_dash_date">
+
+                        <label for="secTargetPace">קצב יעד:</label>
+                        <input type="text" id="secTargetPace" class="rl_dash_input rl_dash_pace" maxlength="5" placeholder="4:00">
+
+                        <label for="secTargetTime">זמן יעד:</label>
+                        <input type="text" id="secTargetTime" class="rl_dash_input rl_dash_time" maxlength="8" placeholder="01:24:23">
+                    </div>
+                    <div id="secCoachNotesInitWrap" class="rl_sec_form_row" style="display:none;">
+                        <textarea id="secCoachNotesInit" class="rl_coach_plan_textarea" rows="2" placeholder="דגשים ראשוניים מהמאמן למרוץ זה (אופציונלי)..."></textarea>
+                    </div>
+                    <div class="rl_sec_form_actions">
+                        <button type="button" id="cancelSecRaceBtn" class="rl_sec_cancel_btn">ביטול</button>
+                        <button type="button" id="confirmAddSecRaceBtn" class="rl_save_pill_btn">הוספת מרוץ ✓</button>
+                    </div>
+                </div>
+
+                <!-- רשימת מרוצי הביניים והערות המאמן שלהם -->
+                <div id="secondaryRacesList" class="rl_sec_races_list"></div>
             </div>
         </article>
 
@@ -269,7 +316,8 @@ var memberId = <?php echo $loggedRunnerId; ?>;
 var gDashState = {
     chartsReady: false,
     lastData: null,
-    commentDays: 7
+    commentDays: 7,
+    permissions: { can_edit_goals: false, can_edit_coach_plan: false }
 };
 
 google.charts.load('current', { packages: ['corechart'] });
@@ -291,6 +339,30 @@ function formatHebDayMonthYear(iso) {
     var p = iso.split('-');
     if (p.length !== 3) return iso;
     return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function formatDistanceLabel(dist) {
+    var n = Number(dist || 0);
+    if (Math.abs(n - 42.195) < 0.2) return 'מרתון (42.2 ק״מ)';
+    if (Math.abs(n - 21.097) < 0.2) return 'חצי מרתון (21.1 ק״מ)';
+    return n + ' ק״מ';
+}
+
+function computeCountdownText(raceDateIso) {
+    if (!raceDateIso) return '';
+    var todayMid = new Date();
+    todayMid.setHours(0, 0, 0, 0);
+    var rParts = raceDateIso.split('-');
+    if (rParts.length !== 3) return '';
+    var raceMid = new Date(parseInt(rParts[0], 10), parseInt(rParts[1], 10) - 1, parseInt(rParts[2], 10));
+    var diffDays = Math.round((raceMid.getTime() - todayMid.getTime()) / 86400000);
+    if (diffDays > 0) {
+        var weeks = (diffDays / 7).toFixed(1).replace('.0', '');
+        return 'עוד ' + diffDays + ' ימים • ' + weeks + ' שבועות לזינוק';
+    } else if (diffDays === 0) {
+        return 'היום!';
+    }
+    return 'לפני ' + Math.abs(diffDays) + ' ימים';
 }
 
 function applyDatePreset(preset) {
@@ -327,25 +399,27 @@ function loadDashboard() {
                 return;
             }
             gDashState.lastData = res.data;
+            gDashState.permissions = res.data.permissions || {};
             renderDashboard(res.data);
         }
     });
 }
 
 function renderDashboard(d) {
-    // Populate races select while preserving options
+    // Populate races select in both main & secondary forms
     var $raceSel = $('#goalRaceSelect');
+    var $secSel = $('#secRaceSelect');
     $raceSel.find('option:not(:first)').remove();
+    $secSel.find('option:not(:first)').remove();
+
     $.each(d.races_list || [], function (_, r) {
         var label = r.race_name + (r.race_date ? ' (' + formatHebDayMonthYear(r.race_date) + ')' : '');
-        $raceSel.append(
-            $('<option></option>')
-                .val(r.id)
-                .attr('data-name', r.race_name)
-                .attr('data-date', r.race_date || '')
-                .text(label)
-        );
+        var $opt1 = $('<option></option>').val(r.id).attr('data-name', r.race_name).attr('data-date', r.race_date || '').text(label);
+        var $opt2 = $opt1.clone();
+        $raceSel.append($opt1);
+        $secSel.append($opt2);
     });
+
     if (d.goals.target_race_id) {
         $raceSel.val(String(d.goals.target_race_id));
     } else {
@@ -361,8 +435,15 @@ function renderDashboard(d) {
     $('#goalTargetTime').val(d.goals.target_time_str);
 
     var canEditGoals = d.permissions.can_edit_goals;
+    var canEditPlan = d.permissions.can_edit_coach_plan;
+
     $('#goalRaceSelect, #goalRaceName, #goalRaceDate, #goalRaceDistance, #goalWeeklyKm, #goalTargetPace, #goalTargetTime').prop('disabled', !canEditGoals);
     $('#saveGoalsBtn').toggle(!!canEditGoals);
+    $('#toggleAddSecRaceBtn').toggle(!!canEditGoals);
+    $('#secCoachNotesInitWrap').toggle(!!canEditPlan);
+    if (!canEditGoals) {
+        $('#addSecRaceForm').hide();
+    }
 
     // Dynamic Header + Race Countdown
     var raceTitle = $.trim(d.goals.target_race_name || '');
@@ -374,20 +455,9 @@ function renderDashboard(d) {
     $('#dashMainTitle').text(titleText);
 
     var $cd = $('#dashCountdownBadge');
-    if (raceDateIso) {
-        var todayMid = new Date();
-        todayMid.setHours(0, 0, 0, 0);
-        var rParts = raceDateIso.split('-');
-        var raceMid = new Date(parseInt(rParts[0], 10), parseInt(rParts[1], 10) - 1, parseInt(rParts[2], 10));
-        var diffDays = Math.round((raceMid.getTime() - todayMid.getTime()) / 86400000);
-        if (diffDays > 0) {
-            var weeks = (diffDays / 7).toFixed(1).replace('.0', '');
-            $cd.text('עוד ' + diffDays + ' ימים • ' + weeks + ' שבועות לזינוק').show();
-        } else if (diffDays === 0) {
-            $cd.text('יום המרוץ היום! בהצלחה!').show();
-        } else {
-            $cd.text('המרוץ התקיים לפני ' + Math.abs(diffDays) + ' ימים').show();
-        }
+    var cdTxt = computeCountdownText(raceDateIso);
+    if (cdTxt) {
+        $cd.text(cdTxt).show();
     } else {
         $cd.hide();
     }
@@ -397,7 +467,7 @@ function renderDashboard(d) {
         ' (' + d.period.days + ' ימים)'
     );
 
-    // KPI 1: Weekly KM (Sunday-Saturday current week only)
+    // KPI 1: Weekly KM
     var wkKm = Number(d.kpis.curr_week_km || 0);
     var wkGoal = Math.max(1, Number(d.goals.weekly_km_goal || 80));
     var wkPct = Math.round((wkKm / wkGoal) * 100);
@@ -440,12 +510,12 @@ function renderDashboard(d) {
     $('#readinessBarFill').css('width', Math.min(100, d.charts.readiness_pct) + '%');
     renderPaceZones(d.charts.zones_pct);
 
-    // Row 3 Left: Runner Profile ("הפרופיל של [שם המתאמן]") + Weekly bar below Period bar + Shoes
+    // Row 3 Left: Runner Profile
     $('#runnerProfileTitle').text('הפרופיל של ' + d.runner.name);
     renderProfileComparison(d.profile_comparison, d.period.days);
     renderActiveShoes(d.profile_comparison.shoes || []);
 
-    // Row 4 Right: Target Race, Predicted Pace & Coach Race Plan
+    // Row 4 Right: Target Race, Predicted Pace, Coach Race Plan & Secondary Races
     $('#racePlanCardTitle').text('מרוץ מטרה ותוכנית מרוץ' + raceSuffix);
     if (d.race_prediction.predicted_pace_sec > 0) {
         $('#predictedPaceLine').text(
@@ -457,11 +527,12 @@ function renderDashboard(d) {
     }
     renderRaceSplits(d.race_prediction.splits || []);
 
-    var canEditPlan = d.permissions.can_edit_coach_plan;
     $('#coachRacePlanInput')
         .val(d.goals.coach_race_plan || '')
         .prop('readonly', !canEditPlan);
     $('#coachPlanActions').toggle(!!canEditPlan);
+
+    renderSecondaryRaces(d.secondary_races || [], canEditGoals, canEditPlan);
 
     // Row 4 Left: Coach Comments & Insights
     renderCoachFeedback(d.coach_feedback);
@@ -472,11 +543,151 @@ function renderDashboard(d) {
     }
 }
 
+function renderSecondaryRaces(list, canEditGoals, canEditPlan) {
+    var $c = $('#secondaryRacesList').empty();
+    if (!list.length) {
+        $c.append('<div class="rl_empty_note">טרם נוספו מרוצי ביניים או מרוצי מטרה נוספים.</div>');
+        return;
+    }
+
+    $.each(list, function (_, r) {
+        var cd = computeCountdownText(r.race_date);
+        var metaParts = [formatDistanceLabel(r.race_distance)];
+        if (r.race_date) metaParts.push(formatHebDayMonthYear(r.race_date));
+        if (r.target_pace_str) metaParts.push('קצב יעד: ' + r.target_pace_str + ' דק׳/ק״מ' + (r.target_time_str ? ' (' + r.target_time_str + ')' : ''));
+
+        var $item = $('<div class="rl_sec_race_card"></div>');
+        var $top = $('<div class="rl_sec_race_top"></div>');
+        var $titleWrap = $('<div class="rl_sec_race_title_wrap"></div>');
+        $titleWrap.append($('<strong class="rl_sec_race_name"></strong>').text(r.race_name));
+        if (cd) {
+            $titleWrap.append($('<span class="rl_sec_race_cd"></span>').text(cd));
+        }
+        $top.append($titleWrap);
+
+        if (canEditGoals) {
+            var $delBtn = $('<button type="button" class="rl_sec_del_btn" title="הסרת מרוץ">הסר ✕</button>');
+            $delBtn.on('click', function () {
+                deleteSecondaryRace(r.id, r.race_name);
+            });
+            $top.append($delBtn);
+        }
+        $item.append($top);
+        $item.append($('<div class="rl_sec_race_meta"></div>').text(metaParts.join(' • ')));
+
+        // Coach notes area for this secondary race
+        var $notesWrap = $('<div class="rl_sec_notes_wrap"></div>');
+        $notesWrap.append('<label class="rl_sec_notes_label">דגשים והערות מאמן למרוץ זה:</label>');
+        var $ta = $('<textarea class="rl_coach_plan_textarea rl_sec_textarea" rows="2" placeholder="טרם הוזנו דגשי מאמן למרוץ זה..."></textarea>')
+            .val(r.coach_notes || '')
+            .prop('readonly', !canEditPlan);
+        $notesWrap.append($ta);
+
+        if (canEditPlan) {
+            var $act = $('<div class="rl_coach_plan_actions"></div>');
+            var $status = $('<span class="rl_save_status"></span>');
+            var $saveBtn = $('<button type="button" class="rl_save_pill_btn rl_btn_sm">שמירת הערת מאמן</button>');
+            $saveBtn.on('click', function () {
+                saveSecondaryCoachNotes(r.id, $ta.val(), $status);
+            });
+            $act.append($status).append($saveBtn);
+            $notesWrap.append($act);
+        }
+
+        $item.append($notesWrap);
+        $c.append($item);
+    });
+}
+
+function addSecondaryRace() {
+    var name = $.trim($('#secRaceName').val());
+    if (!name) {
+        alert('יש להזין שם מרוץ');
+        return;
+    }
+    syncPaceAndTimePair('#secTargetPace', '#secTargetTime', '#secRaceDistance', 'ifPaceInvalid');
+    var paceVal = $.trim($('#secTargetPace').val());
+    if (paceVal && !/^\d{1,2}:[0-5]\d$/.test(paceVal)) {
+        alert('פורמט קצב היעד אינו תקין (יש להזין למשל 4:00, או להשאיר ריק)');
+        return;
+    }
+
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'add_secondary_race',
+            runner_id: $('#users').val() || memberId,
+            race_name: name,
+            race_date: $('#secRaceDate').val(),
+            race_distance: $('#secRaceDistance').val(),
+            target_pace: paceVal,
+            coach_notes: $('#secCoachNotesInit').val()
+        },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                alert('הוספת המרוץ נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            $('#secRaceSelect').val('');
+            $('#secRaceName, #secRaceDate, #secTargetPace, #secTargetTime, #secCoachNotesInit').val('');
+            $('#addSecRaceForm').slideUp(150);
+            renderSecondaryRaces(res.data.secondary_races || [], gDashState.permissions.can_edit_goals, gDashState.permissions.can_edit_coach_plan);
+        }
+    });
+}
+
+function deleteSecondaryRace(secId, raceName) {
+    if (!confirm('להסיר את "' + raceName + '" מרשימת המרוצים הנוספים?')) {
+        return;
+    }
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'delete_secondary_race',
+            sec_race_id: secId
+        },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                alert('המחיקה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            renderSecondaryRaces(res.data.secondary_races || [], gDashState.permissions.can_edit_goals, gDashState.permissions.can_edit_coach_plan);
+        }
+    });
+}
+
+function saveSecondaryCoachNotes(secId, notes, $statusEl) {
+    $statusEl.text('שומר...');
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_secondary_coach_notes',
+            sec_race_id: secId,
+            coach_notes: notes
+        },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                $statusEl.text('');
+                alert('שמירת ההערה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            $statusEl.text('נשמר ✓');
+            setTimeout(function () { $statusEl.text(''); }, 2500);
+        }
+    });
+}
+
 function renderConsistencyDots(startIso, endIso, activeMap) {
     var $box = $('#kpiConsistencyDots').empty();
     var end = new Date(endIso + 'T12:00:00');
     var start = new Date(end);
-    start.setDate(end.getDate() - 27); // last 28 days visual matrix
+    start.setDate(end.getDate() - 27);
     for (var d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
         var key = toIsoDate(d);
         var km = activeMap[key] || 0;
@@ -547,35 +758,17 @@ function renderProfileComparison(pc, periodDays) {
         );
     }
 
-    // 1. Period / Monthly KM
     var maxPeriod = Math.max(pc.runner_period_km, pc.team_period_km, 1);
     var pDiff = pc.team_period_km > 0 ? Math.round(((pc.runner_period_km - pc.team_period_km) / pc.team_period_km) * 100) : 0;
-    addCompRow(
-        periodLabel,
-        pc.runner_period_km + ' ק״מ',
-        'קבוצה: ' + pc.team_period_km,
-        Math.round((pc.runner_period_km / maxPeriod) * 100),
-        (pDiff >= 0 ? '+' : '') + pDiff + '%'
-    );
+    addCompRow(periodLabel, pc.runner_period_km + ' ק״מ', 'קבוצה: ' + pc.team_period_km, Math.round((pc.runner_period_km / maxPeriod) * 100), (pDiff >= 0 ? '+' : '') + pDiff + '%');
 
-    // 2. Weekly KM (immediately below Monthly KM as requested)
     var maxWeek = Math.max(pc.runner_week_km, pc.team_week_km, 1);
     var wDiff = pc.team_week_km > 0 ? Math.round(((pc.runner_week_km - pc.team_week_km) / pc.team_week_km) * 100) : 0;
-    addCompRow(
-        'ק״מ שבועי',
-        pc.runner_week_km + ' ק״מ',
-        'קבוצה: ' + pc.team_week_km,
-        Math.round((pc.runner_week_km / maxWeek) * 100),
-        (wDiff >= 0 ? '+' : '') + wDiff + '%'
-    );
+    addCompRow('ק״מ שבועי', pc.runner_week_km + ' ק״מ', 'קבוצה: ' + pc.team_week_km, Math.round((pc.runner_week_km / maxWeek) * 100), (wDiff >= 0 ? '+' : '') + wDiff + '%');
 
-    // 3. Average Pace
-    var paceFill = (pc.runner_pace_sec > 0 && pc.team_pace_sec > 0)
-        ? Math.min(100, Math.round((pc.team_pace_sec / pc.runner_pace_sec) * 75))
-        : 50;
+    var paceFill = (pc.runner_pace_sec > 0 && pc.team_pace_sec > 0) ? Math.min(100, Math.round((pc.team_pace_sec / pc.runner_pace_sec) * 75)) : 50;
     addCompRow('קצב ממוצע', pc.runner_pace_str, 'קבוצה: ' + pc.team_pace_str, paceFill, '');
 
-    // 4. Average RPE
     var rpeFill = pc.runner_rpe > 0 ? Math.round((pc.runner_rpe / 10) * 100) : 8;
     addCompRow('עומס אימונים', pc.runner_rpe || '--', 'קבוצה: ' + (pc.team_rpe || '--'), rpeFill, '');
 }
@@ -630,7 +823,6 @@ function renderCoachFeedback(cf) {
 }
 
 function renderGoogleCharts(d) {
-    // 1. Weekly Volume ComboChart (Stacked Easy + Quality KM vs Dashed Weekly Goal Line)
     var volBox = document.getElementById('weeklyVolumeChart');
     if (volBox) {
         var series = d.charts.weekly_series || [];
@@ -663,7 +855,6 @@ function renderGoogleCharts(d) {
         }
     }
 
-    // 2. Workout Types Donut Chart
     var donutBox = document.getElementById('workoutTypesChart');
     var $legend = $('#workoutTypesLegend').empty();
     if (donutBox) {
@@ -699,7 +890,7 @@ function renderGoogleCharts(d) {
 }
 
 function saveRunnerGoals() {
-    syncPaceFromTimeIfPaceInvalid();
+    syncPaceAndTimePair('#goalTargetPace', '#goalTargetTime', '#goalRaceDistance', 'ifPaceInvalid');
     var paceVal = $.trim($('#goalTargetPace').val());
     if (!/^\d{1,2}:[0-5]\d$/.test(paceVal)) {
         alert('נא להזין קצב מטרה תקין (למשל 4:09) או זמן מטרה תקין (למשל 02:55:00)');
@@ -817,29 +1008,45 @@ function parseTimeInputToSec(str, distKm) {
     return 0;
 }
 
-function syncTimeFromPace() {
-    var dist = parseFloat($('#goalRaceDistance').val()) || 42.195;
-    var paceSec = parsePaceInputToSec($('#goalTargetPace').val());
-    if (paceSec > 0) {
-        $('#goalTargetTime').val(formatSecToTimeStr(paceSec * dist));
-    }
-}
-
-function syncPaceFromTime() {
-    var dist = parseFloat($('#goalRaceDistance').val()) || 42.195;
-    var totalSec = parseTimeInputToSec($('#goalTargetTime').val(), dist);
-    if (totalSec > 0 && dist > 0) {
-        var paceSec = totalSec / dist;
-        if (paceSec >= 140 && paceSec <= 720) {
-            $('#goalTargetPace').val(formatSecToPaceStr(paceSec));
+function syncPaceAndTimePair(paceSel, timeSel, distSel, mode) {
+    var dist = parseFloat($(distSel).val()) || 42.195;
+    if (mode === 'fromPace') {
+        var paceSec = parsePaceInputToSec($(paceSel).val());
+        if (paceSec > 0) {
+            $(timeSel).val(formatSecToTimeStr(paceSec * dist));
+        }
+    } else if (mode === 'fromTime') {
+        var totalSec = parseTimeInputToSec($(timeSel).val(), dist);
+        if (totalSec > 0 && dist > 0) {
+            var pSec = totalSec / dist;
+            if (pSec >= 140 && pSec <= 720) {
+                $(paceSel).val(formatSecToPaceStr(pSec));
+            }
+        }
+    } else if (mode === 'ifPaceInvalid') {
+        if (!parsePaceInputToSec($(paceSel).val()) && $.trim($(timeSel).val())) {
+            syncPaceAndTimePair(paceSel, timeSel, distSel, 'fromTime');
         }
     }
 }
 
-function syncPaceFromTimeIfPaceInvalid() {
-    if (!parsePaceInputToSec($('#goalTargetPace').val())) {
-        syncPaceFromTime();
-    }
+function bindPaceTimeSync(paceSel, timeSel, distSel) {
+    $(paceSel).on('input change', function () {
+        syncPaceAndTimePair(paceSel, timeSel, distSel, 'fromPace');
+    });
+    $(timeSel).on('input change', function () {
+        syncPaceAndTimePair(paceSel, timeSel, distSel, 'fromTime');
+    });
+    $(distSel).on('change', function () {
+        syncPaceAndTimePair(paceSel, timeSel, distSel, 'fromPace');
+    });
+    $(timeSel).on('blur', function () {
+        var dist = parseFloat($(distSel).val()) || 42.195;
+        var totalSec = parseTimeInputToSec($(this).val(), dist);
+        if (totalSec > 0) {
+            $(this).val(formatSecToTimeStr(totalSec));
+        }
+    });
 }
 
 $(document).ready(function () {
@@ -873,25 +1080,26 @@ $(document).ready(function () {
         if (rDate) $('#goalRaceDate').val(rDate);
     });
 
-    $('#goalTargetPace').on('input change', function () {
-        syncTimeFromPace();
+    $('#secRaceSelect').on('change', function () {
+        var $opt = $(this).find('option:selected');
+        var rName = $opt.attr('data-name') || '';
+        var rDate = $opt.attr('data-date') || '';
+        if (rName) $('#secRaceName').val(rName);
+        if (rDate) $('#secRaceDate').val(rDate);
     });
 
-    $('#goalTargetTime').on('input change', function () {
-        syncPaceFromTime();
+    bindPaceTimeSync('#goalTargetPace', '#goalTargetTime', '#goalRaceDistance');
+    bindPaceTimeSync('#secTargetPace', '#secTargetTime', '#secRaceDistance');
+
+    $('#toggleAddSecRaceBtn').on('click', function () {
+        $('#addSecRaceForm').slideToggle(150);
     });
 
-    $('#goalRaceDistance').on('change', function () {
-        syncTimeFromPace();
+    $('#cancelSecRaceBtn').on('click', function () {
+        $('#addSecRaceForm').slideUp(150);
     });
 
-    $('#goalTargetTime').on('blur', function () {
-        var dist = parseFloat($('#goalRaceDistance').val()) || 42.195;
-        var totalSec = parseTimeInputToSec($(this).val(), dist);
-        if (totalSec > 0) {
-            $(this).val(formatSecToTimeStr(totalSec));
-        }
-    });
+    $('#confirmAddSecRaceBtn').on('click', addSecondaryRace);
 
     $('#saveGoalsBtn').on('click', saveRunnerGoals);
     $('#saveCoachPlanBtn').on('click', saveCoachRacePlan);
