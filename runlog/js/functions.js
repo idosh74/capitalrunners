@@ -526,6 +526,99 @@ var Calendar = {
         EventDialog.setData(calEvent);
         $("#create_update_event_dialog").dialog("open").parent('.ui-dialog').addClass('mobileWorkoutDialog');
     },
+    // פתיחת חלון האימון הקיים ממולא מראש בנתוני הריצה מהשעון (Garmin Pending Approval)
+    openGarminPendingDialog:function (pendingItem, defaultShoeId) {
+        if ($('#users').length && $('#users').val() != memberId) {
+            $('#users').val(memberId).trigger('change');
+        }
+
+        var parts = String(pendingItem.run_day || '').split('-');
+        var jsDate = (parts.length === 3)
+            ? new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10))
+            : new Date();
+        var the_date = Time.hebDateToSqlDate(Time.jsDateToHebDate(jsDate));
+
+        EventDialog.reset();
+        $('#create_update_event_dialog').dialog({
+            height: 550,
+            width: 500,
+            title: 'אישור והשלמת אימון משעון Garmin (' + Time.jsDateToHebDate(jsDate) + ')',
+            dialogClass: 'mobileWorkoutDialog',
+            open: Calendar.openWorkoutDialog,
+            close: Calendar.closeWorkoutDialog,
+            show: { effect: 'drop', direction: 'rtl' },
+            buttons: {
+                "אשר": function () {
+                    var event_fields_data = EventDialog.getData();
+                    if (event_fields_data != null) {
+                        var $eventDialog = $(this);
+                        event_fields_data.date = the_date;
+                        event_fields_data.runner_id = memberId;
+                        $.ajax({
+                            url: 'php/create_event.php',
+                            type: 'POST',
+                            dataType: 'text',
+                            data: { event_fields: JSON.stringify(event_fields_data) },
+                            success: function (txt) {
+                                var doc = Utils.parseJSON(txt);
+                                if (doc.status.ecode == STATUS_ERR) {
+                                    alert("Create failed: " + doc.status.emessage);
+                                } else {
+                                    // סימון האימון כמאושר כדי שהבועה הסגולה תיעלם
+                                    $.post('php/garmin_pending_api.php', {
+                                        action: 'mark_approved',
+                                        pending_id: pendingItem.id
+                                    }, function () {
+                                        if (typeof window.refreshGarminPendingBanner === 'function') {
+                                            window.refreshGarminPendingBanner();
+                                        }
+                                    });
+                                    $eventDialog.dialog("close");
+                                    if ($.fn.fullCalendar && $('#calendar').length) {
+                                        $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
+                                        $('#calendar').fullCalendar('refetchEvents');
+                                    }
+                                    if (typeof refreshDashboardMetrics === 'function') {
+                                        refreshDashboardMetrics();
+                                    }
+                                }
+                            },
+                            error: function (xhr) {
+                                alert(SaveHelper.failMessage('היצירה נכשלה', xhr));
+                            }
+                        });
+                    }
+                },
+                "סגור": function () {
+                    $(this).dialog("close");
+                }
+            }
+        });
+
+        // מילוי אוטומטי של כל הנתונים שהגיעו משעון ה-Garmin
+        SelectUtils.makeSelection('run_types', pendingItem.suggested_run_type_id || EventTypes.RECOVERY_RUN);
+        $('#run_types').trigger('change');
+
+        if (defaultShoeId && defaultShoeId > 0) {
+            SelectUtils.makeSelection('shoeSelect', defaultShoeId);
+            SelectUtils.makeSelection('extraShoeSelect', defaultShoeId);
+        }
+
+        var distNum = parseFloat(pendingItem.distance_km) || 0;
+        $('#run_distance').val(Time.paddWithZero(distNum.toFixed(1)));
+        $('#run_time').val(Time.convertSecondsToHMMSS(parseInt(pendingItem.duration_sec, 10) || 0));
+        $('#pulse').val(parseInt(pendingItem.avg_hr, 10) || 0);
+        $('#max_pulse').val(parseInt(pendingItem.max_hr, 10) || 0);
+        $('#elevation').val(parseInt(pendingItem.elevation_m, 10) || 0);
+
+        var noteLines = [];
+        if (pendingItem.activity_name) noteLines.push(pendingItem.activity_name);
+        if (pendingItem.laps_summary) noteLines.push(pendingItem.laps_summary);
+        $('#notes').val(noteLines.join('\n')).trigger('input');
+
+        EventDialog.calculatePace();
+        $("#create_update_event_dialog").dialog("open").parent('.ui-dialog').addClass('mobileWorkoutDialog');
+    },
 
     // Handle clicking on the calendar cell (not on the event)
     handleClickDay:function (date, allDay, jsEvent, view) {
