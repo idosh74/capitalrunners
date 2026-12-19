@@ -1,0 +1,818 @@
+<?php
+require_once 'php/html_page_init.php';
+$loggedRunnerId = (int)$memberAuthentication->getMemberId();
+$isCoach = ($memberAuthentication->isCoach() == 1);
+$isAdmin = ($memberAuthentication->isAdmin() == 1);
+?>
+<!DOCTYPE HTML>
+<html dir="RTL">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>רצי הבירה - דשבורד אישי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
+<link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8/themes/base/jquery-ui.css" rel="stylesheet" type="text/css"/>
+<link href="./css/runlog.css?v=<?php echo CSS_VERSION;?>" rel="stylesheet" type="text/css"/>
+
+<script src="./js/jquery.min.js" type="text/javascript"></script>
+<script src="./js/jquery-ui.min.js" type="text/javascript"></script>
+<script src="./js/json2.js" type="text/javascript"></script>
+<script src="./js/constants.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
+<script src="./js/json_sans_eval.js"></script>
+<script src="./js/functions.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+</head>
+<body>
+<?php require 'widgets/header.php'; ?>
+
+<main class="rl_dash_wrap">
+    <!-- שורת כותרת דינמית + ספירה לאחור למרוץ המטרה -->
+    <header class="rl_dash_title_row">
+        <div class="rl_dash_title_right">
+            <h1 id="dashMainTitle" class="rl_dash_h1">דשבורד אישי</h1>
+            <span id="dashCountdownBadge" class="rl_dash_countdown_pill" style="display:none;"></span>
+        </div>
+        <div id="dashPeriodLabel" class="rl_dash_period_sub">ניתוח 30 ימים אחורה</div>
+    </header>
+
+    <!-- סרגל שליטה: בחירת רץ, תאריכים לניתוח (ברירת מחדל 30 יום אחורה) ויעדים ניתנים לעריכה -->
+    <section class="rl_dash_card rl_dash_controls_card" aria-label="סינון תאריכים והגדרת יעדים">
+        <div class="rl_dash_controls_top">
+            <div class="rl_dash_control_group">
+                <label for="users">מתאמן:</label>
+                <select id="users" class="rl_dash_select"></select>
+            </div>
+
+            <div class="rl_dash_control_group">
+                <label for="dashStartDate">מתאריך:</label>
+                <input type="date" id="dashStartDate" class="rl_dash_input rl_dash_date">
+                <label for="dashEndDate">עד:</label>
+                <input type="date" id="dashEndDate" class="rl_dash_input rl_dash_date">
+            </div>
+
+            <div class="rl_dash_presets" role="group" aria-label="טווחי זמן מהירים">
+                <button type="button" class="rl_preset_btn active" data-days="30">30 יום</button>
+                <button type="button" class="rl_preset_btn" data-days="90">90 יום</button>
+                <button type="button" class="rl_preset_btn" data-days="180">180 יום</button>
+                <button type="button" class="rl_preset_btn" data-days="ytd">השנה</button>
+            </div>
+        </div>
+
+        <div class="rl_dash_controls_goals">
+            <div class="rl_dash_control_group">
+                <label for="goalRaceSelect">מרוץ מטרה:</label>
+                <select id="goalRaceSelect" class="rl_dash_select">
+                    <option value="">-- בחירה מרשימה / הקלדה חופשית --</option>
+                </select>
+                <input type="text" id="goalRaceName" class="rl_dash_input" placeholder="שם מרוץ המטרה (למשל: מרתון סביליה)">
+            </div>
+
+            <div class="rl_dash_control_group">
+                <label for="goalRaceDistance">מרחק:</label>
+                <select id="goalRaceDistance" class="rl_dash_select rl_dash_select_compact">
+                    <option value="42.195">מרתון (42.2)</option>
+                    <option value="21.097">חצי מרתון (21.1)</option>
+                    <option value="15">15 ק״מ</option>
+                    <option value="10">10 ק״מ</option>
+                    <option value="5">5 ק״מ</option>
+                </select>
+            </div>
+
+            <div class="rl_dash_control_group">
+                <label for="goalRaceDate">תאריך מרוץ:</label>
+                <input type="date" id="goalRaceDate" class="rl_dash_input rl_dash_date">
+            </div>
+
+            <div class="rl_dash_control_group">
+                <label for="goalWeeklyKm">יעד ק״מ שבועי:</label>
+                <input type="number" id="goalWeeklyKm" class="rl_dash_input rl_dash_num" min="5" max="350" step="1" placeholder="120">
+                <span class="rl_unit">ק״מ</span>
+            </div>
+
+            <div class="rl_dash_control_group">
+                <label for="goalTargetPace">קצב מטרה:</label>
+                <input type="text" id="goalTargetPace" class="rl_dash_input rl_dash_pace" maxlength="5" placeholder="4:09">
+                <span class="rl_unit">דק׳/ק״מ</span>
+            </div>
+
+            <button type="button" id="saveGoalsBtn" class="rl_save_pill_btn">שמירת יעדים ✓</button>
+            <span id="goalsSaveMsg" class="rl_save_status"></span>
+        </div>
+    </section>
+
+    <!-- שורה 1: 4 כרטיסי KPI (עם מרווח אחיד של 18px לשורה הבאה) -->
+    <section class="rl_dash_kpi_grid">
+        <!-- כרטיס 1: ק״מ שבועי (ראשון-שבת של השבוע הנוכחי בלבד) -->
+        <article class="rl_dash_card rl_kpi_card">
+            <div class="rl_kpi_title">ק״מ שבועי (ראשון–שבת)</div>
+            <div class="rl_kpi_value"><span id="kpiWeeklyKm">0.0</span> <small>ק״מ</small></div>
+            <div id="kpiWeeklySub" class="rl_kpi_sub">השבוע הנוכחי</div>
+            <div class="rl_progress_track">
+                <div id="kpiWeeklyBar" class="rl_progress_fill" style="width:0%;"></div>
+            </div>
+            <div id="kpiWeeklyDelta" class="rl_kpi_foot"></div>
+        </article>
+
+        <!-- כרטיס 2: אימונים והתמדה בתקופה -->
+        <article class="rl_dash_card rl_kpi_card">
+            <div class="rl_kpi_title">אימונים והתמדה בתקופה</div>
+            <div class="rl_kpi_value"><span id="kpiWorkoutCount">0</span> <small>אימונים</small></div>
+            <div id="kpiConsistencySub" class="rl_kpi_sub">0 אימונים לשבוע</div>
+            <div id="kpiConsistencyDots" class="rl_dots_strip" aria-hidden="true"></div>
+            <div id="kpiPeriodTotalFoot" class="rl_kpi_foot"></div>
+        </article>
+
+        <!-- כרטיס 3: קצב ממוצע ועומס (RPE) -->
+        <article class="rl_dash_card rl_kpi_card">
+            <div class="rl_kpi_title">קצב ממוצע ועומס (RPE)</div>
+            <div class="rl_kpi_value" dir="ltr"><span id="kpiAvgPace">--:--</span> <small dir="rtl">דק׳/ק״מ</small></div>
+            <div id="kpiRpeSub" class="rl_kpi_sub">עומס ממוצע: --</div>
+            <div class="rl_rpe_spectrum">
+                <span id="kpiRpeMarker" class="rl_rpe_marker" style="right:50%;"></span>
+            </div>
+            <div id="kpiPulseFoot" class="rl_kpi_foot"></div>
+        </article>
+
+        <!-- כרטיס 4: ריצה ארוכה ומגמת טיפוס -->
+        <article class="rl_dash_card rl_kpi_card">
+            <div class="rl_kpi_title">ריצה ארוכה ומגמת טיפוס</div>
+            <div class="rl_kpi_value"><span id="kpiLongestRun">0.0</span> <small>ק״מ</small></div>
+            <div id="kpiElevSub" class="rl_kpi_sub">טיפוס מצטבר: 0 מ׳</div>
+            <svg id="kpiElevSparkline" class="rl_sparkline" viewBox="0 0 220 38" preserveAspectRatio="none"></svg>
+        </article>
+    </section>
+
+    <!-- שורה 2: נפח שבועי מול קו יעד + התפלגות סוגי אימונים -->
+    <section class="rl_dash_row_charts">
+        <article class="rl_dash_card">
+            <div class="rl_card_head">
+                <div>
+                    <h2 class="rl_card_title">נפח שבועי מול יעד</h2>
+                    <p id="volChartSub" class="rl_card_subtitle">קילומטראז׳ שבועי מצטבר (קלות מול איכות) לעומת יעד הק״מ השבועי</p>
+                </div>
+            </div>
+            <div id="weeklyVolumeChart" class="rl_gchart_box"></div>
+        </article>
+
+        <article class="rl_dash_card">
+            <div class="rl_card_head">
+                <div>
+                    <h2 class="rl_card_title">התפלגות סוגי אימונים</h2>
+                    <p class="rl_card_subtitle">פילוח ק״מ ואחוזים בתקופה שנבחרה</p>
+                </div>
+            </div>
+            <div id="workoutTypesChart" class="rl_gchart_donut"></div>
+            <div id="workoutTypesLegend" class="rl_types_legend"></div>
+        </article>
+    </section>
+
+    <!-- שורה 3: עמידה ביעד וקצבי מטרה + הפרופיל של [שם המתאמן] (כולל בר ק״מ שבועי מתחת לחודשי) -->
+    <section class="rl_dash_row_two">
+        <article class="rl_dash_card">
+            <div class="rl_card_head">
+                <div>
+                    <h2 id="readinessCardTitle" class="rl_card_title">עמידה ביעד וקצבי מטרה</h2>
+                    <p id="readinessCardSub" class="rl_card_subtitle">ניתוח מוכנות והתפלגות אזורי קצב בתקופה</p>
+                </div>
+            </div>
+
+            <div class="rl_readiness_block">
+                <div class="rl_readiness_top">
+                    <span>מדד מוכנות משוקלל (נפח ועמידה בקצבים)</span>
+                    <strong id="readinessPctTxt">0%</strong>
+                </div>
+                <div class="rl_progress_track rl_progress_lg">
+                    <div id="readinessBarFill" class="rl_progress_fill" style="width:0%;"></div>
+                </div>
+            </div>
+
+            <div class="rl_zones_wrap">
+                <div class="rl_zones_label">חלוקת קילומטראז׳ לפי אזורי קצב ביחס לקצב המטרה:</div>
+                <div id="zonesStackedBar" class="rl_zones_stacked"></div>
+                <div id="zonesLegendGrid" class="rl_zones_legend"></div>
+            </div>
+        </article>
+
+        <article class="rl_dash_card">
+            <div class="rl_card_head">
+                <div>
+                    <h2 id="runnerProfileTitle" class="rl_card_title">הפרופיל של המתאמן</h2>
+                    <p class="rl_card_subtitle">השוואה לממוצע הרצים הפעילים בקבוצה באותה תקופה</p>
+                </div>
+            </div>
+
+            <div id="profileBarsContainer" class="rl_profile_bars"></div>
+
+            <div class="rl_shoes_divider"></div>
+            <div class="rl_shoes_section">
+                <div class="rl_shoes_header">שחיקת נעליים פעילות</div>
+                <div id="profileShoesList" class="rl_shoes_list"></div>
+            </div>
+        </article>
+    </section>
+
+    <!-- שורה 4: מרוץ מטרה ותוכנית מרוץ מהמאמן + משוב והערות מאמן עם סיכום תובנות -->
+    <section class="rl_dash_row_two">
+        <!-- מרוץ מטרה, קצב חזוי ותוכנית מאמן -->
+        <article class="rl_dash_card">
+            <div class="rl_card_head">
+                <div>
+                    <h2 id="racePlanCardTitle" class="rl_card_title">מרוץ מטרה ותוכנית מרוץ</h2>
+                    <p id="predictedPaceLine" class="rl_predicted_highlight">קצב חזוי: --:-- דק׳/ק״מ</p>
+                </div>
+            </div>
+
+            <div id="raceSplitsGrid" class="rl_splits_grid"></div>
+
+            <div class="rl_coach_plan_box">
+                <label for="coachRacePlanInput" class="rl_coach_plan_label">תוכנית מרוץ ודגשים מהמאמן:</label>
+                <textarea id="coachRacePlanInput" class="rl_coach_plan_textarea" rows="4" placeholder="טרם הוזנה תוכנית מרוץ על ידי המאמן (קצבי פתיחה, חלוקת מאמץ, ג׳לים ושתייה)..."></textarea>
+                <div id="coachPlanActions" class="rl_coach_plan_actions" style="display:none;">
+                    <span id="coachPlanSaveMsg" class="rl_save_status"></span>
+                    <button type="button" id="saveCoachPlanBtn" class="rl_save_pill_btn">שמירת תוכנית מאמן</button>
+                </div>
+            </div>
+        </article>
+
+        <!-- משוב והערות מאמן + תובנות בכותרת -->
+        <article class="rl_dash_card">
+            <div class="rl_card_head rl_card_head_flex">
+                <h2 class="rl_card_title">משוב והערות מאמן</h2>
+                <div class="rl_comment_range_pills" role="group" aria-label="טווח הערות מאמן">
+                    <button type="button" class="rl_c_pill active" data-cdays="7">שבוע אחרון</button>
+                    <button type="button" class="rl_c_pill" data-cdays="30">חודש</button>
+                    <button type="button" class="rl_c_pill" data-cdays="90">90 יום</button>
+                </div>
+            </div>
+
+            <div class="rl_insight_banner">
+                <strong>סיכום ותובנות להמשך:</strong>
+                <span id="coachInsightSummary">טוען ניתוח משובי מאמן...</span>
+            </div>
+
+            <div id="coachCommentsList" class="rl_coach_comments_list"></div>
+        </article>
+    </section>
+</main>
+
+<script type="text/javascript">
+var memberId = <?php echo $loggedRunnerId; ?>;
+var gDashState = {
+    chartsReady: false,
+    lastData: null,
+    commentDays: 7
+};
+
+google.charts.load('current', { packages: ['corechart'] });
+google.charts.setOnLoadCallback(function () {
+    gDashState.chartsReady = true;
+    if (gDashState.lastData) {
+        renderGoogleCharts(gDashState.lastData);
+    }
+});
+
+function toIsoDate(d) {
+    var m = ('0' + (d.getMonth() + 1)).slice(-2);
+    var day = ('0' + d.getDate()).slice(-2);
+    return d.getFullYear() + '-' + m + '-' + day;
+}
+
+function formatHebDayMonthYear(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    if (p.length !== 3) return iso;
+    return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function applyDatePreset(preset) {
+    var end = new Date();
+    var start = new Date();
+    if (preset === 'ytd') {
+        start = new Date(end.getFullYear(), 0, 1);
+    } else {
+        var days = parseInt(preset, 10) || 30;
+        start.setDate(end.getDate() - (days - 1));
+    }
+    $('#dashStartDate').val(toIsoDate(start));
+    $('#dashEndDate').val(toIsoDate(end));
+}
+
+function loadDashboard() {
+    var runnerId = $('#users').val() || memberId;
+    var startDate = $('#dashStartDate').val();
+    var endDate = $('#dashEndDate').val();
+
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        dataType: 'json',
+        data: {
+            action: 'load',
+            runner_id: runnerId,
+            start_date: startDate,
+            end_date: endDate,
+            comment_days: gDashState.commentDays
+        },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                alert('שגיאה בטעינת הדשבורד: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            gDashState.lastData = res.data;
+            renderDashboard(res.data);
+        }
+    });
+}
+
+function renderDashboard(d) {
+    // Populate races select while preserving options
+    var $raceSel = $('#goalRaceSelect');
+    $raceSel.find('option:not(:first)').remove();
+    $.each(d.races_list || [], function (_, r) {
+        var label = r.race_name + (r.race_date ? ' (' + formatHebDayMonthYear(r.race_date) + ')' : '');
+        $raceSel.append(
+            $('<option></option>')
+                .val(r.id)
+                .attr('data-name', r.race_name)
+                .attr('data-date', r.race_date || '')
+                .text(label)
+        );
+    });
+    if (d.goals.target_race_id) {
+        $raceSel.val(String(d.goals.target_race_id));
+    } else {
+        $raceSel.val('');
+    }
+
+    // Fill editable goal inputs
+    $('#goalRaceName').val(d.goals.target_race_name || '');
+    $('#goalRaceDate').val(d.goals.target_race_date || '');
+    $('#goalRaceDistance').val(String(d.goals.target_race_distance || 42.195));
+    $('#goalWeeklyKm').val(d.goals.weekly_km_goal);
+    $('#goalTargetPace').val(d.goals.target_pace_str);
+
+    var canEditGoals = d.permissions.can_edit_goals;
+    $('#goalRaceSelect, #goalRaceName, #goalRaceDate, #goalRaceDistance, #goalWeeklyKm, #goalTargetPace').prop('disabled', !canEditGoals);
+    $('#saveGoalsBtn').toggle(!!canEditGoals);
+
+    // Dynamic Header + Race Countdown
+    var raceTitle = $.trim(d.goals.target_race_name || '');
+    var raceDateIso = d.goals.target_race_date || '';
+    var titleText = 'דשבורד אישי';
+    if (raceTitle) {
+        titleText += ' • לקראת ' + raceTitle + (raceDateIso ? ' (' + formatHebDayMonthYear(raceDateIso) + ')' : '');
+    }
+    $('#dashMainTitle').text(titleText);
+
+    var $cd = $('#dashCountdownBadge');
+    if (raceDateIso) {
+        var todayMid = new Date();
+        todayMid.setHours(0, 0, 0, 0);
+        var rParts = raceDateIso.split('-');
+        var raceMid = new Date(parseInt(rParts[0], 10), parseInt(rParts[1], 10) - 1, parseInt(rParts[2], 10));
+        var diffDays = Math.round((raceMid.getTime() - todayMid.getTime()) / 86400000);
+        if (diffDays > 0) {
+            var weeks = (diffDays / 7).toFixed(1).replace('.0', '');
+            $cd.text('עוד ' + diffDays + ' ימים • ' + weeks + ' שבועות לזינוק').show();
+        } else if (diffDays === 0) {
+            $cd.text('יום המרוץ היום! בהצלחה!').show();
+        } else {
+            $cd.text('המרוץ התקיים לפני ' + Math.abs(diffDays) + ' ימים').show();
+        }
+    } else {
+        $cd.hide();
+    }
+
+    $('#dashPeriodLabel').text(
+        'טווח ניתוח: ' + formatHebDayMonthYear(d.period.start_date) + ' עד ' + formatHebDayMonthYear(d.period.end_date) +
+        ' (' + d.period.days + ' ימים)'
+    );
+
+    // KPI 1: Weekly KM (Sunday-Saturday current week only)
+    var wkKm = Number(d.kpis.curr_week_km || 0);
+    var wkGoal = Math.max(1, Number(d.goals.weekly_km_goal || 80));
+    var wkPct = Math.round((wkKm / wkGoal) * 100);
+    $('#kpiWeeklyKm').text(wkKm.toFixed(1));
+    $('#kpiWeeklySub').text(wkPct + '% מיעד שבועי (' + wkGoal + ' ק״מ) • השבוע הנוכחי');
+    $('#kpiWeeklyBar').css('width', Math.min(100, wkPct) + '%');
+    var prevWk = Number(d.kpis.prev_week_km || 0);
+    if (prevWk > 0) {
+        var deltaWk = Math.round(((wkKm - prevWk) / prevWk) * 100);
+        $('#kpiWeeklyDelta').text((deltaWk >= 0 ? '+' : '') + deltaWk + '% לעומת שבוע קודם (' + prevWk.toFixed(1) + ' ק״מ)');
+    } else {
+        $('#kpiWeeklyDelta').text('שבוע קודם: 0.0 ק״מ');
+    }
+
+    // KPI 2: Workouts & Consistency
+    $('#kpiWorkoutCount').text(d.kpis.workout_count);
+    $('#kpiConsistencySub').text(d.kpis.workouts_per_week + ' אימונים לשבוע בממוצע • ' + d.kpis.active_days_count + ' ימים פעילים');
+    $('#kpiPeriodTotalFoot').text('סה״כ בתקופה שנבחרה: ' + Number(d.kpis.period_total_km).toFixed(1) + ' ק״מ');
+    renderConsistencyDots(d.period.start_date, d.period.end_date, d.kpis.active_days_map || {});
+
+    // KPI 3: Pace & RPE
+    $('#kpiAvgPace').text(d.kpis.avg_pace_str || '--:--');
+    var rpeVal = Number(d.kpis.avg_rpe || 0);
+    var rpeDesc = rpeVal === 0 ? 'לא הוזן דירוג מאמץ' : (rpeVal <= 4 ? 'קל–נוח' : (rpeVal <= 7 ? 'בינוני–מאוזן' : 'עצים–גבוה'));
+    $('#kpiRpeSub').text(rpeVal > 0 ? ('עומס ממוצע: RPE ' + rpeVal + ' (' + rpeDesc + ')') : rpeDesc);
+    var rpePos = rpeVal > 0 ? Math.min(96, Math.max(4, (rpeVal / 10) * 100)) : 50;
+    $('#kpiRpeMarker').css('right', rpePos + '%');
+    $('#kpiPulseFoot').text(d.kpis.avg_pulse > 0 ? ('דופק ממוצע בתקופה: ' + d.kpis.avg_pulse + ' bpm') : 'אין נתוני דופק בתקופה');
+
+    // KPI 4: Longest Run & Elevation Sparkline
+    $('#kpiLongestRun').text(Number(d.kpis.longest_run_km || 0).toFixed(1));
+    $('#kpiElevSub').text('טיפוס מצטבר בתקופה: +' + Number(d.kpis.elevation_total || 0).toLocaleString('en-US') + ' מ׳');
+    renderElevationSparkline(d.kpis.elevation_points || []);
+
+    // Row 3 Right: Goal Readiness & Pace Zones
+    var raceSuffix = raceTitle ? (' • ' + raceTitle) : '';
+    $('#readinessCardTitle').text('עמידה ביעד וקצבי מטרה' + raceSuffix);
+    $('#readinessCardSub').text('יעד קצב מטרה: ' + d.goals.target_pace_str + ' דק׳/ק״מ (זמן יעד למרחק: ' + d.goals.target_time_str + ')');
+    $('#readinessPctTxt').text(d.charts.readiness_pct + '%');
+    $('#readinessBarFill').css('width', Math.min(100, d.charts.readiness_pct) + '%');
+    renderPaceZones(d.charts.zones_pct);
+
+    // Row 3 Left: Runner Profile ("הפרופיל של [שם המתאמן]") + Weekly bar below Period bar + Shoes
+    $('#runnerProfileTitle').text('הפרופיל של ' + d.runner.name);
+    renderProfileComparison(d.profile_comparison, d.period.days);
+    renderActiveShoes(d.profile_comparison.shoes || []);
+
+    // Row 4 Right: Target Race, Predicted Pace & Coach Race Plan
+    $('#racePlanCardTitle').text('מרוץ מטרה ותוכנית מרוץ' + raceSuffix);
+    if (d.race_prediction.predicted_pace_sec > 0) {
+        $('#predictedPaceLine').text(
+            'קצב חזוי לפי אימוני התקופה: ' + d.race_prediction.predicted_pace_str +
+            ' דק׳/ק״מ (זמן חזוי: ' + d.race_prediction.predicted_time_str + ')'
+        );
+    } else {
+        $('#predictedPaceLine').text('קצב חזוי: יחושב אוטומטית לאחר הזנת ריצות מדודות של 5 ק״מ ומעלה');
+    }
+    renderRaceSplits(d.race_prediction.splits || []);
+
+    var canEditPlan = d.permissions.can_edit_coach_plan;
+    $('#coachRacePlanInput')
+        .val(d.goals.coach_race_plan || '')
+        .prop('readonly', !canEditPlan);
+    $('#coachPlanActions').toggle(!!canEditPlan);
+
+    // Row 4 Left: Coach Comments & Insights
+    renderCoachFeedback(d.coach_feedback);
+
+    // Google Charts
+    if (gDashState.chartsReady) {
+        renderGoogleCharts(d);
+    }
+}
+
+function renderConsistencyDots(startIso, endIso, activeMap) {
+    var $box = $('#kpiConsistencyDots').empty();
+    var end = new Date(endIso + 'T12:00:00');
+    var start = new Date(end);
+    start.setDate(end.getDate() - 27); // last 28 days visual matrix
+    for (var d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        var key = toIsoDate(d);
+        var km = activeMap[key] || 0;
+        var cls = 'rl_dot' + (km > 0 ? (km >= 18 ? ' rl_dot_strong' : ' rl_dot_on') : '');
+        $box.append($('<span></span>').addClass(cls).attr('title', formatHebDayMonthYear(key) + (km ? ': ' + km + ' ק״מ' : ': מנוחה')));
+    }
+}
+
+function renderElevationSparkline(points) {
+    var svg = document.getElementById('kpiElevSparkline');
+    if (!svg) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!points || points.length < 2) return;
+
+    var vals = $.map(points, function (p) { return Number(p.elev || p.km || 0); });
+    var maxV = Math.max.apply(null, vals.concat([10]));
+    var coords = [];
+    for (var i = 0; i < vals.length; i++) {
+        var x = Math.round((i / (vals.length - 1)) * 216) + 2;
+        var y = Math.round(34 - ((vals[i] / maxV) * 28));
+        coords.push(x + ',' + y);
+    }
+    var ns = 'http://www.w3.org/2000/svg';
+    var poly = document.createElementNS(ns, 'polyline');
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('stroke', '#d91b82');
+    poly.setAttribute('stroke-width', '2.5');
+    poly.setAttribute('points', coords.join(' '));
+    svg.appendChild(poly);
+}
+
+function renderPaceZones(z) {
+    var $bar = $('#zonesStackedBar').empty();
+    var $leg = $('#zonesLegendGrid').empty();
+    var items = [
+        { key: 'z12', label: 'אירובי / ריצה קלה', pct: z.z12 || 0, color: '#a855f7' },
+        { key: 'z3',  label: 'סביב קצב מטרה',     pct: z.z3  || 0, color: '#6d28d9' },
+        { key: 'z4',  label: 'קצב סף / טמפו',     pct: z.z4  || 0, color: '#d91b82' },
+        { key: 'z5',  label: 'אינטרוולים / מהירות', pct: z.z5 || 0, color: '#be185d' }
+    ];
+    $.each(items, function (_, it) {
+        if (it.pct > 0) {
+            $bar.append($('<span></span>').css({ width: it.pct + '%', background: it.color }).attr('title', it.label + ': ' + it.pct + '%'));
+        }
+        $leg.append(
+            '<div class="rl_zone_item">' +
+                '<span class="rl_zone_dot" style="background:' + it.color + ';"></span>' +
+                '<span class="rl_zone_name">' + it.label + ':</span> ' +
+                '<strong>' + it.pct + '%</strong>' +
+            '</div>'
+        );
+    });
+}
+
+function renderProfileComparison(pc, periodDays) {
+    var $c = $('#profileBarsContainer').empty();
+    var periodLabel = (periodDays >= 28 && periodDays <= 32) ? 'ק״מ חודשי' : ('ק״מ בתקופה (' + periodDays + ' יום)');
+
+    function addCompRow(label, runnerValTxt, teamValTxt, pctFill, diffBadgeTxt) {
+        $c.append(
+            '<div class="rl_prof_row">' +
+                '<div class="rl_prof_label">' + label + '</div>' +
+                '<div class="rl_prof_runner_val">' + runnerValTxt + '</div>' +
+                '<div class="rl_prof_track"><div class="rl_prof_fill" style="width:' + Math.min(100, Math.max(6, pctFill)) + '%;"></div></div>' +
+                '<div class="rl_prof_team_val" title="ממוצע הקבוצה">' + teamValTxt + '</div>' +
+                '<div class="rl_prof_diff">' + diffBadgeTxt + '</div>' +
+            '</div>'
+        );
+    }
+
+    // 1. Period / Monthly KM
+    var maxPeriod = Math.max(pc.runner_period_km, pc.team_period_km, 1);
+    var pDiff = pc.team_period_km > 0 ? Math.round(((pc.runner_period_km - pc.team_period_km) / pc.team_period_km) * 100) : 0;
+    addCompRow(
+        periodLabel,
+        pc.runner_period_km + ' ק״מ',
+        'קבוצה: ' + pc.team_period_km,
+        Math.round((pc.runner_period_km / maxPeriod) * 100),
+        (pDiff >= 0 ? '+' : '') + pDiff + '%'
+    );
+
+    // 2. Weekly KM (immediately below Monthly KM as requested)
+    var maxWeek = Math.max(pc.runner_week_km, pc.team_week_km, 1);
+    var wDiff = pc.team_week_km > 0 ? Math.round(((pc.runner_week_km - pc.team_week_km) / pc.team_week_km) * 100) : 0;
+    addCompRow(
+        'ק״מ שבועי',
+        pc.runner_week_km + ' ק״מ',
+        'קבוצה: ' + pc.team_week_km,
+        Math.round((pc.runner_week_km / maxWeek) * 100),
+        (wDiff >= 0 ? '+' : '') + wDiff + '%'
+    );
+
+    // 3. Average Pace
+    var paceFill = (pc.runner_pace_sec > 0 && pc.team_pace_sec > 0)
+        ? Math.min(100, Math.round((pc.team_pace_sec / pc.runner_pace_sec) * 75))
+        : 50;
+    addCompRow('קצב ממוצע', pc.runner_pace_str, 'קבוצה: ' + pc.team_pace_str, paceFill, '');
+
+    // 4. Average RPE
+    var rpeFill = pc.runner_rpe > 0 ? Math.round((pc.runner_rpe / 10) * 100) : 8;
+    addCompRow('עומס אימונים', pc.runner_rpe || '--', 'קבוצה: ' + (pc.team_rpe || '--'), rpeFill, '');
+}
+
+function renderActiveShoes(shoes) {
+    var $list = $('#profileShoesList').empty();
+    if (!shoes.length) {
+        $list.append('<div class="rl_empty_note">אין נעליים פעילות מוגדרות למתאמן זה.</div>');
+        return;
+    }
+    var maxShoeKm = 800;
+    $.each(shoes, function (_, s) {
+        var km = Number(s.distance || 0);
+        var pct = Math.min(100, Math.round((km / maxShoeKm) * 100));
+        $list.append(
+            '<div class="rl_shoe_item">' +
+                '<div class="rl_shoe_meta"><strong>' + Utils.htmlEscape(s.name) + '</strong><span>' + km.toFixed(0) + ' / ' + maxShoeKm + ' ק״מ (' + pct + '%)</span></div>' +
+                '<div class="rl_progress_track"><div class="rl_progress_fill" style="width:' + pct + '%;"></div></div>' +
+            '</div>'
+        );
+    });
+}
+
+function renderRaceSplits(splits) {
+    var $g = $('#raceSplitsGrid').empty();
+    $.each(splits, function (_, sp) {
+        $g.append(
+            '<div class="rl_split_chip">' +
+                '<span class="rl_split_seg">' + sp.segment + '</span>' +
+                '<strong class="rl_split_pace">' + sp.pace + ' דק׳/ק״מ</strong>' +
+            '</div>'
+        );
+    });
+}
+
+function renderCoachFeedback(cf) {
+    $('#coachInsightSummary').text(cf.summary || '');
+    var $list = $('#coachCommentsList').empty();
+    if (!cf.items || !cf.items.length) {
+        $list.append('<div class="rl_empty_note">לא נמצאו הערות מאמן בטווח הזמן הזה.</div>');
+        return;
+    }
+    $.each(cf.items, function (_, it) {
+        var meta = it.workout_type + ' ' + (it.total_km > 0 ? (it.total_km + ' ק״מ ') : '') + '(' + it.date_heb + ')' + (it.pace_str ? ' • קצב ' + it.pace_str : '');
+        $list.append(
+            '<div class="rl_coach_comment_card">' +
+                '<div class="rl_coach_comment_head">✓ <strong>' + Utils.htmlEscape(meta) + '</strong> <span class="rl_coach_by">' + Utils.htmlEscape(it.coach_name) + '</span></div>' +
+                '<div class="rl_coach_comment_body">' + Utils.htmlEscape(it.comment) + '</div>' +
+            '</div>'
+        );
+    });
+}
+
+function renderGoogleCharts(d) {
+    // 1. Weekly Volume ComboChart (Stacked Easy + Quality KM vs Dashed Weekly Goal Line)
+    var volBox = document.getElementById('weeklyVolumeChart');
+    if (volBox) {
+        var series = d.charts.weekly_series || [];
+        if (!series.length) {
+            $(volBox).html('<div class="rl_empty_note">אין אימונים בטווח התאריכים שנבחר.</div>');
+        } else {
+            var goalVal = Number(d.goals.weekly_km_goal || 80);
+            var rows = [['שבוע', 'ריצות קלות / נפח', 'אימוני איכות / תחרות', 'יעד ק״מ שבועי']];
+            $.each(series, function (_, w) {
+                rows.push([w.label, Number(w.easy_km), Number(w.quality_km), goalVal]);
+            });
+            var dt = google.visualization.arrayToDataTable(rows);
+            var chart = new google.visualization.ComboChart(volBox);
+            chart.draw(dt, {
+                fontName: 'Assistant',
+                fontSize: 13,
+                backgroundColor: 'transparent',
+                chartArea: { left: 48, right: 18, top: 24, bottom: 38, width: '88%', height: '76%' },
+                isStacked: true,
+                colors: ['#7c3aed', '#d91b82', '#4c1d95'],
+                legend: { position: 'top', alignment: 'end', textStyle: { color: '#49365c', fontSize: 13 } },
+                vAxis: { minValue: 0, gridlines: { color: '#f3e8ff' }, textStyle: { color: '#49365c' } },
+                hAxis: { direction: -1, textStyle: { color: '#49365c' } },
+                seriesType: 'bars',
+                bar: { groupWidth: '56%' },
+                series: {
+                    2: { type: 'line', lineDashStyle: [6, 4], lineWidth: 2, pointSize: 0, visibleInLegend: true }
+                }
+            });
+        }
+    }
+
+    // 2. Workout Types Donut Chart
+    var donutBox = document.getElementById('workoutTypesChart');
+    var $legend = $('#workoutTypesLegend').empty();
+    if (donutBox) {
+        var types = d.charts.type_breakdown || [];
+        if (!types.length) {
+            $(donutBox).html('<div class="rl_empty_note">אין נתוני אימונים להצגה.</div>');
+        } else {
+            var palette = ['#6d28d9', '#d91b82', '#9333ea', '#ec4899', '#4c1d95', '#c084fc', '#f472b6'];
+            var tRows = [['סוג אימון', 'ק״מ']];
+            $.each(types, function (idx, t) {
+                tRows.push([t.type, Number(t.km)]);
+                var col = palette[idx % palette.length];
+                $legend.append(
+                    '<div class="rl_type_leg_item">' +
+                        '<span class="rl_zone_dot" style="background:' + col + ';"></span>' +
+                        '<span>' + Utils.htmlEscape(t.type) + ': <strong>' + t.pct + '%</strong> (' + t.km + ' ק״מ)</span>' +
+                    '</div>'
+                );
+            });
+            var dtDonut = google.visualization.arrayToDataTable(tRows);
+            var donut = new google.visualization.PieChart(donutBox);
+            donut.draw(dtDonut, {
+                fontName: 'Assistant',
+                pieHole: 0.58,
+                backgroundColor: 'transparent',
+                colors: palette,
+                legend: 'none',
+                pieSliceText: 'none',
+                chartArea: { left: 10, right: 10, top: 8, bottom: 8, width: '92%', height: '90%' }
+            });
+        }
+    }
+}
+
+function saveRunnerGoals() {
+    var paceVal = $.trim($('#goalTargetPace').val());
+    if (!/^\d{1,2}:[0-5]\d$/.test(paceVal)) {
+        alert('נא להזין קצב מטרה בפורמט דק׳:שנ׳ (למשל 4:09)');
+        return;
+    }
+    $('#goalsSaveMsg').text('שומר...');
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_goals',
+            runner_id: $('#users').val() || memberId,
+            weekly_km_goal: $('#goalWeeklyKm').val(),
+            target_pace: paceVal,
+            target_race_id: $('#goalRaceSelect').val(),
+            target_race_name: $('#goalRaceName').val(),
+            target_race_date: $('#goalRaceDate').val(),
+            target_race_distance: $('#goalRaceDistance').val()
+        },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                $('#goalsSaveMsg').text('');
+                alert('שמירת היעדים נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            $('#goalsSaveMsg').text('היעדים נשמרו ✓');
+            setTimeout(function () { $('#goalsSaveMsg').text(''); }, 2500);
+            loadDashboard();
+        }
+    });
+}
+
+function saveCoachRacePlan() {
+    $('#coachPlanSaveMsg').text('שומר...');
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_coach_plan',
+            runner_id: $('#users').val() || memberId,
+            coach_race_plan: $('#coachRacePlanInput').val()
+        },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                $('#coachPlanSaveMsg').text('');
+                alert('שמירת התוכנית נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            $('#coachPlanSaveMsg').text('תוכנית המרוץ נשמרה ✓');
+            setTimeout(function () { $('#coachPlanSaveMsg').text(''); }, 2500);
+        }
+    });
+}
+
+function loadCoachCommentsRange(days) {
+    gDashState.commentDays = days;
+    $.ajax({
+        url: 'php/dashboard_api.php',
+        dataType: 'json',
+        data: {
+            action: 'coach_comments',
+            runner_id: $('#users').val() || memberId,
+            days: days
+        },
+        success: function (res) {
+            if (res && res.status.ecode === 0) {
+                renderCoachFeedback(res.data);
+            }
+        }
+    });
+}
+
+$(document).ready(function () {
+    applyDatePreset(30);
+
+    Functions.populateUsersSelect(function () {
+        loadDashboard();
+    });
+
+    $('#users').on('change', function () {
+        loadDashboard();
+    });
+
+    $('#dashStartDate, #dashEndDate').on('change', function () {
+        $('.rl_preset_btn').removeClass('active');
+        loadDashboard();
+    });
+
+    $('.rl_preset_btn').on('click', function () {
+        $('.rl_preset_btn').removeClass('active');
+        $(this).addClass('active');
+        applyDatePreset($(this).attr('data-days'));
+        loadDashboard();
+    });
+
+    $('#goalRaceSelect').on('change', function () {
+        var $opt = $(this).find('option:selected');
+        var rName = $opt.attr('data-name') || '';
+        var rDate = $opt.attr('data-date') || '';
+        if (rName) $('#goalRaceName').val(rName);
+        if (rDate) $('#goalRaceDate').val(rDate);
+    });
+
+    $('#saveGoalsBtn').on('click', saveRunnerGoals);
+    $('#saveCoachPlanBtn').on('click', saveCoachRacePlan);
+
+    $('.rl_c_pill').on('click', function () {
+        $('.rl_c_pill').removeClass('active');
+        $(this).addClass('active');
+        loadCoachCommentsRange(parseInt($(this).attr('data-cdays'), 10) || 7);
+    });
+
+    $(window).on('resize', function () {
+        if (gDashState.chartsReady && gDashState.lastData) {
+            renderGoogleCharts(gDashState.lastData);
+        }
+    });
+});
+</script>
+</body>
+</html>
