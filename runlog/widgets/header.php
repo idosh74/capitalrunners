@@ -310,6 +310,119 @@
     </div>
 </section>
 <?php } ?>
+<?php if (!empty($runner_id)) { ?>
+<div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
+<script>
+(function () {
+    window.gGarminPendingCache = { items: [], defaultShoeId: 0 };
+
+    function fmtDurationHeb(sec) {
+        sec = parseInt(sec, 10) || 0;
+        if (sec <= 0) return '';
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        var mm = (m < 10 ? '0' : '') + m;
+        var ss = (s < 10 ? '0' : '') + s;
+        return h > 0 ? (h + ':' + mm + ':' + ss) : (m + ':' + ss);
+    }
+
+    function fmtShortDate(isoDay) {
+        if (!isoDay) return '';
+        var p = String(isoDay).split('-');
+        return p.length === 3 ? (p[2] + '/' + p[1]) : isoDay;
+    }
+
+    window.openGarminPendingItem = function (pendingId) {
+        var found = null;
+        $.each(window.gGarminPendingCache.items, function (_, it) {
+            if (Number(it.id) === Number(pendingId)) found = it;
+        });
+        if (!found) return;
+
+        // אם אנחנו ביומן הריצה ויש חלון אימון בדף - פתח אותו מיד במקום! אחרת עבור ליומן ופתח אותו אוטומטית
+        if ($('#create_update_event_dialog').length && typeof Calendar !== 'undefined' && Calendar.openGarminPendingDialog) {
+            Calendar.openGarminPendingDialog(found, window.gGarminPendingCache.defaultShoeId);
+        } else {
+            window.location.href = 'runlog.php?approveGarmin=' + encodeURIComponent(found.id);
+        }
+    };
+
+    window.dismissGarminPendingItem = function (pendingId, ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (!confirm('להתעלם מאימון זה מהשעון ולא להציג אותו שוב?')) return;
+        $.post('php/garmin_pending_api.php', { action: 'dismiss', pending_id: pendingId }, function () {
+            window.refreshGarminPendingBanner();
+        });
+    };
+
+    window.refreshGarminPendingBanner = function () {
+        $.ajax({
+            url: 'php/garmin_pending_api.php',
+            dataType: 'json',
+            data: { action: 'list_pending' },
+            success: function (res) {
+                if (!res || !res.data) return;
+                var list = res.data.pending || [];
+                window.gGarminPendingCache.items = list;
+                window.gGarminPendingCache.defaultShoeId = Number(res.data.default_shoe_id || 0);
+                window.gGarminPendingCache.status = res.data;
+                $(document).trigger('garminStatusLoaded', [res.data]);
+
+                var $tray = $('#garmin_pending_tray').empty();
+                if (!list.length) {
+                    $tray.hide();
+                    return;
+                }
+
+                $.each(list, function (_, item) {
+                    var distTxt = Number(item.distance_km || 0) > 0 ? (Number(item.distance_km).toFixed(1) + ' ק״מ') : 'אימון';
+                    var durTxt = fmtDurationHeb(item.duration_sec);
+                    var dateTxt = fmtShortDate(item.run_day);
+                    var summary = distTxt + (durTxt ? (' ב-' + durTxt) : '') + (dateTxt ? (' • ' + dateTxt) : '');
+
+                    var $pill = $('<div class="rl_garmin_bubble" role="button" tabindex="0"></div>');
+                    $pill.append('<span class="rl_garmin_badge">GARMIN</span>');
+                    $pill.append(
+                        $('<span class="rl_garmin_text"></span>').html(
+                            'נמצאה ריצה חדשה מהשעון (<strong>' + summary + '</strong>) — לחץ להשלמת סוג אימון והערות'
+                        )
+                    );
+                    var $dismiss = $('<button type="button" class="rl_garmin_dismiss" title="התעלם מאימון זה">✕</button>');
+                    $dismiss.on('click', function (e) { window.dismissGarminPendingItem(item.id, e); });
+                    $pill.append($dismiss);
+
+                    $pill.on('click', function () { window.openGarminPendingItem(item.id); });
+                    $tray.append($pill);
+                });
+
+                $tray.show();
+
+                // אם הגענו מדף אחר עם ?approveGarmin=ID - נפתח את החלון אוטומטית ברגע שהיומן מוכן
+                if (window.location.search.indexOf('approveGarmin=') !== -1 && $('#create_update_event_dialog').length) {
+                    var m = window.location.search.match(/[?&]approveGarmin=(\d+)/);
+                    if (m && m[1]) {
+                        var targetId = parseInt(m[1], 10);
+                        if (window.history && window.history.replaceState) {
+                            var clean = window.location.pathname + window.location.search.replace(/[?&]approveGarmin=\d+/, '').replace(/^&/, '?');
+                            window.history.replaceState({}, document.title, clean);
+                        }
+                        setTimeout(function () { window.openGarminPendingItem(targetId); }, 350);
+                    }
+                }
+            }
+        });
+    };
+
+    $(function () {
+        var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        if (page === 'runlog.php' || page === 'dashboard.php' || page === 'feed.php') {
+            window.refreshGarminPendingBanner();
+        }
+    });
+})();
+</script>
+<?php } ?>
 
 <script>
 $(function() {
