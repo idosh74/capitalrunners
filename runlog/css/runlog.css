@@ -907,7 +907,7 @@ body #calendar .fc-event strong {
 }
 
 /* =========================================================
-   6. Feed Page ("מה עשו החבר'ה"): Day Dividers, Today & Comments
+   6. Feed Page ("מה עשו החבר'ה"): Sticky Day Headers & Comments
    ========================================================= */
 .feed_actions {
     display: flex;
@@ -1573,7 +1573,6 @@ body:has(#feed) > div.content {
         display: none;
     }
 
-    /* שורת הכותרת + כפתור הוספת אימון להיום גם בנייד */
     #header_title_bar {
         position: static;
         padding: 4px 14px 12px;
@@ -1679,7 +1678,7 @@ body:has(#feed) > div.content {
         text-overflow: ellipsis;
     }
 
-    /* תצוגת לוח השנה המלא במובייל עם גלילה רוחבית חלקה */
+    /* Mobile Full Calendar with Equal Columns (1015px = ~145px per day) */
     #mobileAgenda {
         display: none !important;
     }
@@ -1697,17 +1696,30 @@ body:has(#feed) > div.content {
 
     #calendar {
         display: block !important;
-        width: calc(100% - 20px);
-        margin: 14px auto 34px;
-        padding: 12px 10px;
+        width: calc(100% - 16px) !important;
+        max-width: none !important;
+        margin: 14px auto 34px !important;
+        padding: 12px 8px !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        direction: rtl;
     }
 
-    /* כותרת החודש וכפתורי הניווט נשארים מול העיניים ברוחב המסך */
-    #calendar .fc-header,
+    #calendar .fc-header {
+        position: -webkit-sticky;
+        position: sticky;
+        right: 0;
+        display: block !important;
+        width: calc(100vw - 36px) !important;
+        max-width: 100%;
+        margin-bottom: 10px !important;
+        z-index: 10;
+    }
+
     #calendar .fc-header tbody,
     #calendar .fc-header tr {
-        display: flex;
-        width: 100%;
+        display: flex !important;
+        width: 100% !important;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
@@ -1715,18 +1727,18 @@ body:has(#feed) > div.content {
     }
 
     #calendar .fc-header td {
-        display: inline-flex;
-        width: auto;
+        display: inline-flex !important;
+        width: auto !important;
         align-items: center;
     }
 
     #calendar .fc-header td.fc-header-center {
-        display: none;
+        display: none !important;
     }
 
     #calendar .fc-header-title h2 {
         font-size: 18.5px !important;
-        margin: 0;
+        margin: 0 !important;
     }
 
     #calendar .fc-button,
@@ -1743,16 +1755,22 @@ body:has(#feed) > div.content {
         padding: 0 !important;
     }
 
-    /* רק רשת 7 הימים נגללת הצידה בנוחות */
-    #calendar .fc-content {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 6px;
+    #calendar .fc-content,
+    #calendar .fc-view {
+        width: 1015px !important;
+        min-width: 1015px !important;
+        overflow: visible !important;
     }
 
-    #calendar .fc-view {
-        min-width: 780px;
-        overflow: visible;
+    #calendar .fc-view > table.fc-border-separate {
+        width: 1015px !important;
+        table-layout: fixed !important;
+    }
+
+    #calendar .fc-view > table.fc-border-separate th.fc-widget-header,
+    #calendar .fc-view > table.fc-border-separate td.fc-widget-content {
+        width: 14.2857% !important;
+        box-sizing: border-box !important;
     }
 
     body #calendar a.fc-event,
@@ -1763,8 +1781,8 @@ body:has(#feed) > div.content {
     body #calendar .fc-event-inner,
     body #calendar .fc-event-title,
     body #calendar .fc-event-title *:not(.runlogEventTitle):not(b):not(strong) {
-        font-size: 15.5px !important;
-        line-height: 1.42 !important;
+        font-size: 15px !important;
+        line-height: 1.4 !important;
     }
 
     body #calendar .runlogEventTitle,
