@@ -1702,29 +1702,32 @@ body:has(#feed) > div.content {
         padding: 12px 8px !important;
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
-        direction: rtl;
+        direction: ltr !important; /* קריטי: שומר על סדר הימים של FullCalendar (ראשון בימין -> שבת בשמאל) */
     }
 
     #calendar .fc-header {
         position: -webkit-sticky;
         position: sticky;
-        right: 0;
+        left: 0;
         display: block !important;
         width: calc(100vw - 36px) !important;
         max-width: 100%;
         margin-bottom: 10px !important;
+        direction: ltr !important;
         z-index: 10;
     }
 
     #calendar .fc-header tbody,
     #calendar .fc-header tr {
         display: flex !important;
+        flex-direction: row !important;
         width: 100% !important;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 8px;
     }
+
 
     #calendar .fc-header td {
         display: inline-flex !important;
