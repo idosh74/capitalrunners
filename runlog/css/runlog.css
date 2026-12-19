@@ -2250,6 +2250,12 @@ table.tablesorter tbody tr.inactive td,
     direction: ltr;
 }
 
+.rl_dash_time {
+    width: 96px;
+    text-align: center;
+    direction: ltr;
+}
+
 .rl_dash_pace {
     width: 72px;
     text-align: center;
