@@ -98,11 +98,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                 <input type="text" id="goalTargetPace" class="rl_dash_input rl_dash_pace" maxlength="5" placeholder="4:09">
                 <span class="rl_unit">דק׳/ק״מ</span>
             </div>
-            <div class="rl_dash_control_group">
-                <label for="goalTargetPace">קצב מטרה:</label>
-                <input type="text" id="goalTargetPace" class="rl_dash_input rl_dash_pace" maxlength="5" placeholder="4:09">
-                <span class="rl_unit">דק׳/ק״מ</span>
-            </div>
 
             <div class="rl_dash_control_group">
                 <label for="goalTargetTime">זמן מטרה:</label>
@@ -704,9 +699,10 @@ function renderGoogleCharts(d) {
 }
 
 function saveRunnerGoals() {
+    syncPaceFromTimeIfPaceInvalid();
     var paceVal = $.trim($('#goalTargetPace').val());
     if (!/^\d{1,2}:[0-5]\d$/.test(paceVal)) {
-        alert('נא להזין קצב מטרה בפורמט דק׳:שנ׳ (למשל 4:09)');
+        alert('נא להזין קצב מטרה תקין (למשל 4:09) או זמן מטרה תקין (למשל 02:55:00)');
         return;
     }
     $('#goalsSaveMsg').text('שומר...');
@@ -778,7 +774,7 @@ function loadCoachCommentsRange(days) {
     });
 }
 
-    function parsePaceInputToSec(str) {
+function parsePaceInputToSec(str) {
     var m = $.trim(str || '').match(/^(\d{1,2}):([0-5]\d)$/);
     if (!m) return 0;
     var sec = (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
@@ -813,7 +809,6 @@ function parseTimeInputToSec(str, distKm) {
     if (m2) {
         var a = parseInt(m2[1], 10);
         var b = parseInt(m2[2], 10);
-        // במרתון או חצי מרתון (מעל 15 ק"מ), קיצור כמו 2:55 או 1:24 משמעותו שעות:דקות
         if (distKm > 15 && a <= 9) {
             return (a * 3600) + (b * 60);
         }
@@ -838,6 +833,12 @@ function syncPaceFromTime() {
         if (paceSec >= 140 && paceSec <= 720) {
             $('#goalTargetPace').val(formatSecToPaceStr(paceSec));
         }
+    }
+}
+
+function syncPaceFromTimeIfPaceInvalid() {
+    if (!parsePaceInputToSec($('#goalTargetPace').val())) {
+        syncPaceFromTime();
     }
 }
 
@@ -871,6 +872,7 @@ $(document).ready(function () {
         if (rName) $('#goalRaceName').val(rName);
         if (rDate) $('#goalRaceDate').val(rDate);
     });
+
     $('#goalTargetPace').on('input change', function () {
         syncTimeFromPace();
     });
