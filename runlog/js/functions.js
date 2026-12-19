@@ -53,9 +53,18 @@ var SaveHelper = {
 
 var Calendar = {
 
-      // initialize the calendar
+    // initialize the calendar
     init:function () {
-        $('#calendar').fullCalendar({
+        var isMobileView = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+        var $cal = $('#calendar');
+
+        // במובייל מאתחלים את FullCalendar על רוחב הלוח המלא (1015px) כדי שכרטיסיות האימון יקבלו רוחב ומיקום שווים
+        if (isMobileView) {
+            $cal.addClass('fc-mobile-measuring');
+            $cal[0].style.setProperty('width', '1015px', 'important');
+        }
+
+        $cal.fullCalendar({
             header:{
                 left:'next,prev today customDate',
                 center:'',
@@ -73,11 +82,31 @@ var Calendar = {
                 Calendar.handleClickDay(date, allDay, jsEvent, view);
             },
             viewDisplay:function () {
+                Calendar.syncMobileGridLayout();
                 Calendar.scrollMobileToToday();
+            },
+            eventAfterAllRender:function () {
+                Calendar.syncMobileGridLayout();
             }
         });
 
+        if (isMobileView) {
+            $cal[0].style.removeProperty('width');
+            $cal.removeClass('fc-mobile-measuring');
+        }
+
+        // מניעת חישוב מחדש לרוחב צר בעת גלילה בנייד (כשסרגל הכתובת של הדפדפן מתכווץ)
+        $(window).off('resize.fc');
+
         EventDialog.init();
+    },
+
+    syncMobileGridLayout:function () {
+        if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
+            return;
+        }
+        // ניקוי רוחב קשיח מתאי הימים כדי שכולם יתחלקו שווה ב-14.2857%
+        $('#calendar .fc-border-separate th, #calendar .fc-border-separate td').css('width', '');
     },
 
     scrollMobileToToday:function () {
@@ -85,13 +114,17 @@ var Calendar = {
             return;
         }
         setTimeout(function () {
-            var $scroller =$('#calendar .fc-content');
-            var $today =$scroller.find('.fc-today').first();
-            if ($scroller.length &&$today.length) {
-                var targetLeft = $today.position().left + $scroller.scrollLeft() - (($scroller.innerWidth() - $today.outerWidth()) / 2);$scroller.scrollLeft(targetLeft);
+            var $scroller = $('#calendar');
+            var $today = $scroller.find('.fc-today').first();
+            if ($scroller.length && $today.length) {
+                var scrollerRect = $scroller[0].getBoundingClientRect();
+                var todayRect = $today[0].getBoundingClientRect();
+                var delta = (todayRect.left - scrollerRect.left) - ((scrollerRect.width - todayRect.width) / 2);
+                $scroller[0].scrollLeft += delta;
             }
-        }, 60);
+        }, 80);
     },
+
 
     initMobileAgenda:function () {
         if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
