@@ -51,6 +51,7 @@ try {
             'status' => array('ecode' => 1, 'emessage' => ''), // STATUS_OK = 1 in constants.js
             'data' => array(
                 'is_connected' => ($gConn && (int)$gConn['is_active'] === 1),
+                'garmin_user_id' => $gConn ? $gConn['garmin_user_id'] : '',
                 'api_configured' => (GARMIN_CLIENT_ID !== ''),
                 'is_admin' => $isAdmin,
                 'default_shoe_id' => $defaultShoeId,
