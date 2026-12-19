@@ -40,6 +40,28 @@ try {
     ));
 }
 
+function getTableColumnsMap($conn, $tableName) {
+    $cols = array();
+    try {
+        $stmt = $conn->query("SHOW COLUMNS FROM `" . str_replace('`', '', $tableName) . "`");
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $cols[strtolower($row['Field'])] = $row['Field'];
+        }
+    } catch (Exception $e) {}
+    return $cols;
+}
+
+function pickColumnExpr($colsMap, $alias, $candidates, $defaultSql = '0') {
+    foreach ($candidates as $cand) {
+        $key = strtolower($cand);
+        if (isset($colsMap[$key])) {
+            $col = $colsMap[$key];
+            return ($alias ? ($alias . '.`' . $col . '`') : ('`' . $col . '`'));
+        }
+    }
+    return $defaultSql;
+}
+
 function ensureGoalsTable($conn) {
     $sql = "CREATE TABLE IF NOT EXISTS tl_runner_dashboard_goals (
         runner_id INT NOT NULL PRIMARY KEY,
@@ -63,7 +85,7 @@ function parsePaceToSeconds($paceStr) {
             return $sec;
         }
     }
-    return 270; // 4:30 default
+    return 270;
 }
 
 function formatSecondsToPace($sec) {
@@ -153,7 +175,8 @@ function handleSaveCoachPlan($conn, $loggedMemberId, $isCoach, $isAdmin) {
 function handleCoachCommentsOnly($conn, $loggedMemberId) {
     $runnerId = isset($_GET['runner_id']) ? (int)$_GET['runner_id'] : $loggedMemberId;
     $days = isset($_GET['days']) ? max(7, min(365, (int)$_GET['days'])) : 7;
-    $payload = fetchCoachCommentsAndInsights($conn, $runnerId, $days);
+    $eventCols = getTableColumnsMap($conn, 'tl_events');
+    $payload = fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols);
     echo json_encode(array('status' => array('ecode' => 0, 'emessage' => ''), 'data' => $payload));
 }
 
@@ -172,13 +195,20 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     $commentDays = isset($_GET['comment_days']) ? max(7, min(365, (int)$_GET['comment_days'])) : 7;
 
+    // Auto-detect exact column names on tl_events
+    $eventCols = getTableColumnsMap($conn, 'tl_events');
+    $rpeExprE   = pickColumnExpr($eventCols, 'e', array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
+    $rpeExprRaw = pickColumnExpr($eventCols, '',  array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
+    $pulseExprE = pickColumnExpr($eventCols, 'e', array('pulse', 'avg_pulse', 'heart_rate'), '0');
+    $elevExprE  = pickColumnExpr($eventCols, 'e', array('elevation', 'elev', 'climb'), '0');
+
     // 1. Runner info
     $stmtRunner = $conn->prepare("SELECT id, member_name FROM tl_runners WHERE id = :id LIMIT 1");
     $stmtRunner->execute(array(':id' => $runnerId));
     $runnerRow = $stmtRunner->fetch(PDO::FETCH_ASSOC);
     $runnerName = $runnerRow ? $runnerRow['member_name'] : 'מתאמן';
 
-    // 2. Saved goals (with sensible defaults)
+    // 2. Saved goals
     $stmtGoals = $conn->prepare("SELECT * FROM tl_runner_dashboard_goals WHERE runner_id = :id LIMIT 1");
     $stmtGoals->execute(array(':id' => $runnerId));
     $goalsRow = $stmtGoals->fetch(PDO::FETCH_ASSOC);
@@ -186,7 +216,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     if (!$goalsRow) {
         $goalsRow = array(
             'weekly_km_goal' => 90.0,
-            'target_pace_sec' => 255, // 4:15
+            'target_pace_sec' => 255,
             'target_race_id' => null,
             'target_race_name' => '',
             'target_race_date' => null,
@@ -195,7 +225,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         );
     }
 
-    // 3. Available races list (safe fallback if table columns vary)
+    // 3. Available races list
     $racesList = array();
     try {
         $stmtRaces = $conn->query("SELECT id, race_name, DATE(race_date) AS race_date FROM tl_races ORDER BY race_date DESC LIMIT 80");
@@ -228,14 +258,16 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             COALESCE(SUM(CASE WHEN DATE(run_date) BETWEEN :ws AND :we THEN (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) ELSE 0 END), 0) AS curr_week_km,
             COALESCE(SUM(CASE WHEN DATE(run_date) BETWEEN :pws AND :pwe THEN (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) ELSE 0 END), 0) AS prev_week_km
         FROM tl_events
-        WHERE runner_id = :rid AND DATE(run_date) BETWEEN :pws AND :we
+        WHERE runner_id = :rid AND DATE(run_date) BETWEEN :pws2 AND :we2
     ");
     $stmtWeek->execute(array(
-        ':rid' => $runnerId,
-        ':ws' => $weekSun,
-        ':we' => $weekSat,
-        ':pws' => $prevWeekSun,
-        ':pwe' => $prevWeekSat
+        ':rid'  => $runnerId,
+        ':ws'   => $weekSun,
+        ':we'   => $weekSat,
+        ':pws'  => $prevWeekSun,
+        ':pwe'  => $prevWeekSat,
+        ':pws2' => $prevWeekSun,
+        ':we2'  => $weekSat
     ));
     $weekStats = $stmtWeek->fetch(PDO::FETCH_ASSOC);
     $currWeekKm = round((float)$weekStats['curr_week_km'], 1);
@@ -252,9 +284,9 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             COALESCE(e.warmup_distance, 0) AS warmup_distance,
             COALESCE(e.cooldown_distance, 0) AS cooldown_distance,
             COALESCE(e.run_time, 0) AS run_time,
-            COALESCE(e.pulse, 0) AS pulse,
-            COALESCE(e.elevation, 0) AS elevation,
-            COALESCE(e.rpe, 0) AS rpe,
+            COALESCE(" . $pulseExprE . ", 0) AS pulse,
+            COALESCE(" . $elevExprE . ", 0) AS elevation,
+            COALESCE(" . $rpeExprE . ", 0) AS rpe,
             COALESCE(e.notes, '') AS notes
         FROM tl_events e
         LEFT JOIN tl_run_types rt ON e.run_type_id = rt.id
@@ -285,10 +317,10 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     $targetPaceSec = (int)$goalsRow['target_pace_sec'];
     $zonesKm = array(
-        'z12' => 0.0, // Easy / Aerobic (> target + 22s)
-        'z3'  => 0.0, // Goal / Marathon pace (target - 6s to target + 22s)
-        'z4'  => 0.0, // Threshold / Tempo (target - 22s to target - 6s)
-        'z5'  => 0.0  // Interval / VO2Max (< target - 22s)
+        'z12' => 0.0,
+        'z3'  => 0.0,
+        'z4'  => 0.0,
+        'z5'  => 0.0
     );
     $qualitySamples = array();
 
@@ -315,8 +347,9 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         }
         $elevationPoints[] = array('date' => $day, 'elev' => $elev, 'km' => round($totalDist, 1));
 
-        if ((int)$ev['rpe'] > 0) {
-            $rpeSum += (int)$ev['rpe'];
+        $rpeVal = (int)$ev['rpe'];
+        if ($rpeVal > 0 && $rpeVal <= 10) {
+            $rpeSum += $rpeVal;
             $rpeCount++;
         }
         if ((int)$ev['pulse'] > 0) {
@@ -332,7 +365,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             $typeBreakdown[$typeName]['count']++;
         }
 
-        // Weekly bucket (Sunday-Saturday)
         $evTs = strtotime($day);
         $bSunTs = (date('w', $evTs) == 0) ? $evTs : strtotime('last sunday', $evTs);
         $bKey = date('Y-m-d', $bSunTs);
@@ -359,7 +391,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         }
         $weeklyBuckets[$bKey]['total_km'] += $totalDist;
 
-        // Pace zones & prediction samples
         if ($mainDist >= 1.0 && $runSec > 0) {
             $paceSec = $runSec / $mainDist;
             if ($paceSec >= 150 && $paceSec <= 650) {
@@ -376,7 +407,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
                     $zonesKm['z5'] += $mainDist;
                 }
 
-                // Riegel projection to target distance from meaningful efforts (>= 5 km)
                 if ($mainDist >= 5.0) {
                     $targetDist = max(5.0, (float)$goalsRow['target_race_distance']);
                     $projectedTime = $runSec * pow($targetDist / $mainDist, 1.06);
@@ -390,7 +420,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $avgRpe = ($rpeCount > 0) ? round($rpeSum / $rpeCount, 1) : 0;
     $avgPulse = ($pulseCount > 0) ? (int)round($pulseSum / $pulseCount) : 0;
 
-    // Predicted race pace (best 25% of Riegel projections from >=5km runs, blended sensibly)
     $targetDist = max(5.0, (float)$goalsRow['target_race_distance']);
     $predictedPaceSec = 0;
     if (!empty($qualitySamples)) {
@@ -402,7 +431,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         $predictedPaceSec = (int)round($avgPaceSec * 0.94);
     }
 
-    // Readiness score (0-100): blends weekly volume consistency vs goal + target pace proximity
     $weeklyGoal = max(10.0, (float)$goalsRow['weekly_km_goal']);
     $avgWeeklyInPeriod = $periodTotalKm / $periodWeeks;
     $volScore = min(100, round(($avgWeeklyInPeriod / $weeklyGoal) * 100));
@@ -413,14 +441,18 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     }
     $readinessPct = (int)round(($volScore * 0.55) + ($paceScore * 0.45));
 
-    // 6. Team active averages (Period KM, Current Week KM, Avg Pace, Avg RPE)
+    // 6. Team active averages
+    $teamRpeAvgSql = ($rpeExprRaw !== '0')
+        ? "AVG(CASE WHEN " . $rpeExprRaw . " BETWEEN 1 AND 10 THEN " . $rpeExprRaw . " ELSE NULL END)"
+        : "0";
+
     $stmtTeamPeriod = $conn->prepare("
         SELECT
             COUNT(DISTINCT runner_id) AS active_runners,
             COALESCE(SUM(COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)), 0) AS team_km,
             COALESCE(SUM(CASE WHEN run_distance >= 1 AND run_time > 0 THEN run_distance ELSE 0 END), 0) AS timed_km,
             COALESCE(SUM(CASE WHEN run_distance >= 1 AND run_time > 0 THEN run_time ELSE 0 END), 0) AS timed_sec,
-            AVG(NULLIF(rpe, 0)) AS team_rpe
+            " . $teamRpeAvgSql . " AS team_rpe
         FROM tl_events
         WHERE DATE(run_date) BETWEEN :sd AND :ed
           AND (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) > 0
@@ -445,30 +477,37 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $teamActiveWeek = max(1, (int)$tw['active_runners']);
     $teamAvgWeekKm = round(((float)$tw['team_week_km']) / $teamActiveWeek, 1);
 
-    // 7. Runner active shoes (wear & tear)
+    // 7. Runner active shoes (uses existing user_shoes logic / dynamic fallback)
     $shoesOut = array();
     try {
-        $stmtShoes = $conn->prepare("
-            SELECT s.id, s.name, COALESCE(s.active, 1) AS active,
-                   ROUND(
-                       COALESCE((SELECT SUM(run_distance) FROM tl_events WHERE shoe_id = s.id), 0) +
-                       COALESCE((SELECT SUM(warmup_distance + cooldown_distance) FROM tl_events WHERE extra_shoe_id = s.id), 0),
-                   1) AS distance
-            FROM tl_shoes s
-            WHERE s.runner_id = :rid AND COALESCE(s.active, 1) = 1
-            ORDER BY distance DESC
-            LIMIT 3
-        ");
-        $stmtShoes->execute(array(':rid' => $runnerId));
-        $shoesOut = $stmtShoes->fetchAll(PDO::FETCH_ASSOC);
+        $shoeCols = getTableColumnsMap($conn, 'tl_shoes');
+        if (!empty($shoeCols)) {
+            $shoeOwnerCol = isset($shoeCols['member_id']) ? 'member_id' : (isset($shoeCols['runner_id']) ? 'runner_id' : 'user_id');
+            $extraShoeSub = isset($eventCols['extra_shoe_id'])
+                ? "COALESCE((SELECT SUM(COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) FROM tl_events WHERE extra_shoe_id = s.id), 0)"
+                : "0";
+            $mainShoeSub = isset($eventCols['shoe_id'])
+                ? "COALESCE((SELECT SUM(COALESCE(run_distance,0)) FROM tl_events WHERE shoe_id = s.id), 0)"
+                : "0";
+
+            $stmtShoes = $conn->prepare("
+                SELECT s.id, s.name, COALESCE(s.active, 1) AS active,
+                       ROUND(" . $mainShoeSub . " + " . $extraShoeSub . ", 1) AS distance
+                FROM tl_shoes s
+                WHERE s.`" . $shoeOwnerCol . "` = :rid AND COALESCE(s.active, 1) = 1
+                ORDER BY distance DESC
+                LIMIT 3
+            ");
+            $stmtShoes->execute(array(':rid' => $runnerId));
+            $shoesOut = $stmtShoes->fetchAll(PDO::FETCH_ASSOC);
+        }
     } catch (Exception $eShoe) {
         $shoesOut = array();
     }
 
     // 8. Coach comments & automated insights
-    $coachCommentsData = fetchCoachCommentsAndInsights($conn, $runnerId, $commentDays);
+    $coachCommentsData = fetchCoachCommentsAndInsights($conn, $runnerId, $commentDays, $eventCols);
 
-    // Sort type breakdown
     usort($typeBreakdown, function($a, $b) {
         return ($b['km'] > $a['km']) ? 1 : -1;
     });
@@ -484,7 +523,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         $wb['total_km'] = round($wb['total_km'], 1);
     }
 
-    // Zone percentages
     $zonesTotal = max(0.001, $zonesKm['z12'] + $zonesKm['z3'] + $zonesKm['z4'] + $zonesKm['z5']);
     $zonesPct = array(
         'z12' => (int)round(($zonesKm['z12'] / $zonesTotal) * 100),
@@ -494,7 +532,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         'has_data' => ($timedDistKm > 0)
     );
 
-    // Splits for target race card
     $baseSplitPace = $predictedPaceSec > 0 ? $predictedPaceSec : $targetPaceSec;
     $splits = buildRaceSplits($targetDist, $baseSplitPace);
 
@@ -599,7 +636,11 @@ function buildRaceSplits($dist, $paceSec) {
     );
 }
 
-function fetchCoachCommentsAndInsights($conn, $runnerId, $days) {
+function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = null) {
+    if ($eventCols === null) {
+        $eventCols = getTableColumnsMap($conn, 'tl_events');
+    }
+    $rpeExprE = pickColumnExpr($eventCols, 'e', array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
     $sinceDate = date('Y-m-d', strtotime('-' . max(1, ($days - 1)) . ' days'));
 
     $sql = "
@@ -612,7 +653,7 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days) {
             (COALESCE(e.run_distance,0) + COALESCE(e.warmup_distance,0) + COALESCE(e.cooldown_distance,0)) AS total_km,
             COALESCE(e.run_distance,0) AS main_km,
             COALESCE(e.run_time,0) AS run_time,
-            COALESCE(e.rpe,0) AS rpe
+            COALESCE(" . $rpeExprE . ", 0) AS rpe
         FROM tl_comments c
         JOIN tl_events e ON c.event_id = e.id
         JOIN tl_runners r ON c.runner_id = r.id
@@ -636,7 +677,7 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days) {
         if ((float)$row['main_km'] >= 0.5 && (int)$row['run_time'] > 0) {
             $paceStr = formatSecondsToPace((int)$row['run_time'] / (float)$row['main_km']);
         }
-        if ((int)$row['rpe'] >= 8) {
+        if ((int)$row['rpe'] >= 8 && (int)$row['rpe'] <= 10) {
             $highRpeCount++;
         }
         $allText .= ' ' . $row['comment'];
