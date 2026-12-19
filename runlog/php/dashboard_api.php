@@ -20,6 +20,7 @@ try {
     $conn = getConnection();
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     ensureGoalsTable($conn);
+    ensureSecondaryRacesTable($conn);
 
     $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : 'load';
 
@@ -27,6 +28,12 @@ try {
         handleSaveGoals($conn, $loggedMemberId, $isCoach, $isAdmin);
     } elseif ($action === 'save_coach_plan') {
         handleSaveCoachPlan($conn, $loggedMemberId, $isCoach, $isAdmin);
+    } elseif ($action === 'add_secondary_race') {
+        handleAddSecondaryRace($conn, $loggedMemberId, $isCoach, $isAdmin);
+    } elseif ($action === 'delete_secondary_race') {
+        handleDeleteSecondaryRace($conn, $loggedMemberId, $isCoach, $isAdmin);
+    } elseif ($action === 'save_secondary_coach_notes') {
+        handleSaveSecondaryCoachNotes($conn, $loggedMemberId, $isCoach, $isAdmin);
     } elseif ($action === 'coach_comments') {
         handleCoachCommentsOnly($conn, $loggedMemberId);
     } else {
@@ -77,7 +84,22 @@ function ensureGoalsTable($conn) {
     $conn->exec($sql);
 }
 
-function parsePaceToSeconds($paceStr) {
+function ensureSecondaryRacesTable($conn) {
+    $sql = "CREATE TABLE IF NOT EXISTS tl_runner_secondary_races (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        runner_id INT NOT NULL,
+        race_name VARCHAR(255) NOT NULL,
+        race_date DATE NULL,
+        race_distance DECIMAL(6,3) NOT NULL DEFAULT 21.097,
+        target_pace_sec INT NOT NULL DEFAULT 0,
+        coach_notes TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sec_runner (runner_id, race_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8";
+    $conn->exec($sql);
+}
+
+function parsePaceToSeconds($paceStr, $defaultSec = 270) {
     $paceStr = trim((string)$paceStr);
     if (preg_match('/^(\d{1,2}):([0-5]\d)$/', $paceStr, $m)) {
         $sec = ((int)$m[1] * 60) + (int)$m[2];
@@ -85,7 +107,7 @@ function parsePaceToSeconds($paceStr) {
             return $sec;
         }
     }
-    return 270;
+    return $defaultSec;
 }
 
 function formatSecondsToPace($sec) {
@@ -109,6 +131,114 @@ function formatSecondsToHMS($sec) {
     }
     return str_pad((string)$m, 2, '0', STR_PAD_LEFT) . ':' .
            str_pad((string)$s, 2, '0', STR_PAD_LEFT);
+}
+
+function fetchSecondaryRaces($conn, $runnerId) {
+    $stmt = $conn->prepare("
+        SELECT id, runner_id, race_name, race_date, race_distance, target_pace_sec, COALESCE(coach_notes, '') AS coach_notes
+        FROM tl_runner_secondary_races
+        WHERE runner_id = :rid
+        ORDER BY (race_date IS NULL) ASC, race_date ASC, id ASC
+    ");
+    $stmt->execute(array(':rid' => $runnerId));
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $out = array();
+    foreach ($rows as $r) {
+        $dist = (float)$r['race_distance'];
+        $pSec = (int)$r['target_pace_sec'];
+        $out[] = array(
+            'id' => (int)$r['id'],
+            'race_name' => $r['race_name'],
+            'race_date' => $r['race_date'],
+            'race_distance' => $dist,
+            'target_pace_sec' => $pSec,
+            'target_pace_str' => $pSec > 0 ? formatSecondsToPace($pSec) : '',
+            'target_time_str' => ($pSec > 0 && $dist > 0) ? formatSecondsToHMS($pSec * $dist) : '',
+            'coach_notes' => (string)$r['coach_notes']
+        );
+    }
+    return $out;
+}
+
+function handleAddSecondaryRace($conn, $loggedMemberId, $isCoach, $isAdmin) {
+    $runnerId = isset($_POST['runner_id']) ? (int)$_POST['runner_id'] : $loggedMemberId;
+    if ($runnerId !== $loggedMemberId && !$isCoach && !$isAdmin) {
+        throw new Exception('אין הרשאה להוסיף מרוץ ביניים למתאמן אחר');
+    }
+
+    $raceName = isset($_POST['race_name']) ? trim($_POST['race_name']) : '';
+    if ($raceName === '') {
+        throw new Exception('יש להזין את שם המרוץ');
+    }
+    $raceDate = !empty($_POST['race_date']) ? trim($_POST['race_date']) : null;
+    if ($raceDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $raceDate)) {
+        $raceDate = null;
+    }
+    $raceDist = isset($_POST['race_distance']) ? (float)$_POST['race_distance'] : 21.097;
+    if ($raceDist <= 0) $raceDist = 21.097;
+
+    $targetPaceSec = !empty($_POST['target_pace']) ? parsePaceToSeconds($_POST['target_pace'], 0) : 0;
+    $coachNotes = ($isCoach || $isAdmin) && isset($_POST['coach_notes']) ? trim($_POST['coach_notes']) : '';
+
+    $stmt = $conn->prepare("
+        INSERT INTO tl_runner_secondary_races (runner_id, race_name, race_date, race_distance, target_pace_sec, coach_notes)
+        VALUES (:rid, :rname, :rdate, :rdist, :psec, :cnotes)
+    ");
+    $stmt->execute(array(
+        ':rid' => $runnerId,
+        ':rname' => $raceName,
+        ':rdate' => $raceDate,
+        ':rdist' => $raceDist,
+        ':psec' => $targetPaceSec,
+        ':cnotes' => $coachNotes
+    ));
+
+    echo json_encode(array(
+        'status' => array('ecode' => 0, 'emessage' => ''),
+        'data' => array('secondary_races' => fetchSecondaryRaces($conn, $runnerId))
+    ));
+}
+
+function handleDeleteSecondaryRace($conn, $loggedMemberId, $isCoach, $isAdmin) {
+    $raceRowId = isset($_POST['sec_race_id']) ? (int)$_POST['sec_race_id'] : 0;
+    if ($raceRowId <= 0) {
+        throw new Exception('מזהה מרוץ לא תקין');
+    }
+    $stmtCheck = $conn->prepare("SELECT runner_id FROM tl_runner_secondary_races WHERE id = :id LIMIT 1");
+    $stmtCheck->execute(array(':id' => $raceRowId));
+    $row = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        throw new Exception('המרוץ לא נמצא');
+    }
+    $runnerId = (int)$row['runner_id'];
+    if ($runnerId !== $loggedMemberId && !$isCoach && !$isAdmin) {
+        throw new Exception('אין הרשאה למחוק מרוץ זה');
+    }
+
+    $stmtDel = $conn->prepare("DELETE FROM tl_runner_secondary_races WHERE id = :id");
+    $stmtDel->execute(array(':id' => $raceRowId));
+
+    echo json_encode(array(
+        'status' => array('ecode' => 0, 'emessage' => ''),
+        'data' => array('secondary_races' => fetchSecondaryRaces($conn, $runnerId))
+    ));
+}
+
+function handleSaveSecondaryCoachNotes($conn, $loggedMemberId, $isCoach, $isAdmin) {
+    if (!$isCoach && !$isAdmin) {
+        throw new Exception('רק מאמן או מנהל יכולים לשמור הערות מאמן למרוץ');
+    }
+    $raceRowId = isset($_POST['sec_race_id']) ? (int)$_POST['sec_race_id'] : 0;
+    $notes = isset($_POST['coach_notes']) ? trim($_POST['coach_notes']) : '';
+    if ($raceRowId <= 0) {
+        throw new Exception('מזהה מרוץ לא תקין');
+    }
+
+    $stmt = $conn->prepare("UPDATE tl_runner_secondary_races SET coach_notes = :notes WHERE id = :id");
+    $stmt->execute(array(':notes' => $notes, ':id' => $raceRowId));
+
+    echo json_encode(array('status' => array('ecode' => 0, 'emessage' => ''), 'data' => array('saved' => true)));
 }
 
 function handleSaveGoals($conn, $loggedMemberId, $isCoach, $isAdmin) {
@@ -195,7 +325,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     $commentDays = isset($_GET['comment_days']) ? max(7, min(365, (int)$_GET['comment_days'])) : 7;
 
-    // Auto-detect exact column names on tl_events
     $eventCols = getTableColumnsMap($conn, 'tl_events');
     $rpeExprE   = pickColumnExpr($eventCols, 'e', array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
     $rpeExprRaw = pickColumnExpr($eventCols, '',  array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
@@ -208,7 +337,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $runnerRow = $stmtRunner->fetch(PDO::FETCH_ASSOC);
     $runnerName = $runnerRow ? $runnerRow['member_name'] : 'מתאמן';
 
-    // 2. Saved goals
+    // 2. Saved goals + Secondary races
     $stmtGoals = $conn->prepare("SELECT * FROM tl_runner_dashboard_goals WHERE runner_id = :id LIMIT 1");
     $stmtGoals->execute(array(':id' => $runnerId));
     $goalsRow = $stmtGoals->fetch(PDO::FETCH_ASSOC);
@@ -224,6 +353,8 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             'coach_race_plan' => ''
         );
     }
+
+    $secondaryRaces = fetchSecondaryRaces($conn, $runnerId);
 
     // 3. Available races list
     $racesList = array();
@@ -245,7 +376,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         } catch (Exception $ignore2) {}
     }
 
-    // 4. Current week (Sunday -> Saturday) strictly for Weekly KM Goal KPI & Weekly Profile Bar
+    // 4. Current week (Sunday -> Saturday)
     $tsNow = strtotime($today);
     $weekSunTs = (date('w', $tsNow) == 0) ? $tsNow : strtotime('last sunday', $tsNow);
     $weekSun = date('Y-m-d', $weekSunTs);
@@ -316,12 +447,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $weeklyBuckets = array();
 
     $targetPaceSec = (int)$goalsRow['target_pace_sec'];
-    $zonesKm = array(
-        'z12' => 0.0,
-        'z3'  => 0.0,
-        'z4'  => 0.0,
-        'z5'  => 0.0
-    );
+    $zonesKm = array('z12' => 0.0, 'z3' => 0.0, 'z4' => 0.0, 'z5' => 0.0);
     $qualitySamples = array();
 
     foreach ($events as $ev) {
@@ -477,7 +603,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $teamActiveWeek = max(1, (int)$tw['active_runners']);
     $teamAvgWeekKm = round(((float)$tw['team_week_km']) / $teamActiveWeek, 1);
 
-    // 7. Runner active shoes (uses existing user_shoes logic / dynamic fallback)
+    // 7. Runner active shoes
     $shoesOut = array();
     try {
         $shoeCols = getTableColumnsMap($conn, 'tl_shoes');
@@ -565,6 +691,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             'target_race_distance' => (float)$goalsRow['target_race_distance'],
             'coach_race_plan' => (string)$goalsRow['coach_race_plan']
         ),
+        'secondary_races' => $secondaryRaces,
         'races_list' => $racesList,
         'kpis' => array(
             'curr_week_km' => $currWeekKm,
