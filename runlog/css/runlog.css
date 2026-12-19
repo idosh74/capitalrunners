@@ -2911,3 +2911,41 @@ table.tablesorter tbody tr.inactive td,
     padding: 0 14px;
     font-size: 12.5px;
 }
+
+/* מניעת גלילה אופקית בדשבורד ובכל המערכת בדסקטופ (תיקון באג Google Charts ב-RTL) */
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+@supports not (overflow-x: clip) {
+    body:has(.rl_dash_wrap) {
+        overflow-x: hidden;
+    }
+}
+
+/* אילוץ תאי ה-Grid והכרטיסים בדשבורד להתכווץ לרוחב המסך ולא להימתח בגלל SVG */
+.rl_dash_row_charts {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) !important;
+}
+
+.rl_dash_row_two {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) !important;
+}
+
+.rl_dash_card,
+.rl_gchart_box,
+.rl_gchart_donut {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+@media screen and (max-width: 960px) {
+    .rl_dash_row_charts,
+    .rl_dash_row_two {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
