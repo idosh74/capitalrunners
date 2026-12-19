@@ -488,14 +488,23 @@ function renderDashboard(d) {
     $('#kpiPeriodTotalFoot').text('סה״כ בתקופה שנבחרה: ' + Number(d.kpis.period_total_km).toFixed(1) + ' ק״מ');
     renderConsistencyDots(d.period.start_date, d.period.end_date, d.kpis.active_days_map || {});
 
-    // KPI 3: Pace & RPE
+        // KPI 3: Pace & RPE (aligned with tl_rpe & constants.js 1-10 scale)
     $('#kpiAvgPace').text(d.kpis.avg_pace_str || '--:--');
     var rpeVal = Number(d.kpis.avg_rpe || 0);
-    var rpeDesc = rpeVal === 0 ? 'לא הוזן דירוג מאמץ' : (rpeVal <= 4 ? 'קל–נוח' : (rpeVal <= 7 ? 'בינוני–מאוזן' : 'עצים–גבוה'));
-    $('#kpiRpeSub').text(rpeVal > 0 ? ('עומס ממוצע: RPE ' + rpeVal + ' (' + rpeDesc + ')') : rpeDesc);
-    var rpePos = rpeVal > 0 ? Math.min(96, Math.max(4, (rpeVal / 10) * 100)) : 50;
-    $('#kpiRpeMarker').css('right', rpePos + '%');
+    if (rpeVal > 0) {
+        var rpeLabel = d.kpis.avg_rpe_label || (rpeVal < 3.5 ? 'קל' : (rpeVal < 6.5 ? 'בינוני' : (rpeVal < 9.5 ? 'קשה' : 'מאמץ מקסימלי')));
+        $('#kpiRpeSub').text('מאמץ ממוצע: ' + rpeVal + ' - ' + rpeLabel + ' (' + d.kpis.rpe_rated_count + ' אימונים מדורגים)');
+        var rpePos = Math.min(96, Math.max(4, ((rpeVal - 1) / 9) * 100));
+        $('#kpiRpeMarker').css('right', rpePos + '%').show();
+    } else if (d.kpis.rpe_default_only) {
+        $('#kpiRpeSub').text('מאמץ: לא דורג ידנית בתקופה (ברירת מחדל 1)');
+        $('#kpiRpeMarker').hide();
+    } else {
+        $('#kpiRpeSub').text('לא הוזן דירוג מאמץ בתקופה');
+        $('#kpiRpeMarker').hide();
+    }
     $('#kpiPulseFoot').text(d.kpis.avg_pulse > 0 ? ('דופק ממוצע בתקופה: ' + d.kpis.avg_pulse + ' bpm') : 'אין נתוני דופק בתקופה');
+
 
     // KPI 4: Longest Run & Elevation Sparkline
     $('#kpiLongestRun').text(Number(d.kpis.longest_run_km || 0).toFixed(1));
