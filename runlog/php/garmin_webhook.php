@@ -6,9 +6,17 @@ require_once 'garmin_config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $rawBody = file_get_contents('php://input');
+
+// לוג בדיקה זמני כדי לראות כל פנייה שמגיעה משרתי Garmin
+@file_put_contents(
+    __DIR__ . '/garmin_debug.log',
+    date('Y-m-d H:i:s') . " | METHOD=" . $_SERVER['REQUEST_METHOD'] . " | LEN=" . strlen((string)$rawBody) . "\n" . $rawBody . "\n---\n",
+    FILE_APPEND
+);
+
 if (!$rawBody) {
     http_response_code(200);
-    echo json_encode(array('received' => true));
+    echo json_encode(array('received' => true, 'note' => 'empty body'));
     exit;
 }
 
@@ -18,10 +26,6 @@ if (!is_array($payload)) {
     echo json_encode(array('error' => 'Invalid JSON'));
     exit;
 }
-
-try {
-    require_once 'db_connection.php';
-} catch (Exception $ignore) {}
 
 if (!function_exists('getConnection')) {
     function getConnection() {
@@ -51,19 +55,17 @@ try {
 
     $stmtFindRunner = $conn->prepare("SELECT runner_id, access_token FROM tl_garmin_connections WHERE garmin_user_id = :guid AND is_active = 1 LIMIT 1");
 
-    // 2. איסוף פעילויות - תומך אוטומטית גם ב-Push ישיר וגם ב-Ping (callbackURL)
+    // 2. איסוף פעילויות - תומך אוטומטית גם ב-Push וגם ב-Ping (callbackURL)
     $incomingList = array();
 
     if (!empty($payload['activities']) && is_array($payload['activities'])) {
         foreach ($payload['activities'] as $act) {
             if (!empty($act['callbackURL']) && empty($act['distanceInMeters']) && empty($act['durationInSeconds'])) {
-                // Ping mode: fetch actual activities JSON from callbackURL
                 $fetched = fetchGarminPingCallback($conn, $stmtFindRunner, $act);
                 foreach ($fetched as $fAct) {
                     $incomingList[] = array('summary' => $fAct, 'laps' => array(), 'raw' => $fAct);
                 }
             } else {
-                // Push mode: activity summary is already inside payload
                 $incomingList[] = array('summary' => $act, 'laps' => array(), 'raw' => $act);
             }
         }
@@ -72,7 +74,6 @@ try {
     if (!empty($payload['activityDetails']) && is_array($payload['activityDetails'])) {
         foreach ($payload['activityDetails'] as $detail) {
             if (!empty($detail['callbackURL']) && empty($detail['summary'])) {
-                // Ping mode for Activity Details
                 $fetchedDetails = fetchGarminPingCallback($conn, $stmtFindRunner, $detail);
                 foreach ($fetchedDetails as $fDet) {
                     $sum = isset($fDet['summary']) ? $fDet['summary'] : $fDet;
@@ -83,7 +84,6 @@ try {
                     $incomingList[] = array('summary' => $sum, 'laps' => $laps, 'raw' => $fDet);
                 }
             } else {
-                // Push mode for Activity Details
                 $sum = isset($detail['summary']) ? $detail['summary'] : $detail;
                 if (empty($sum['userId']) && !empty($detail['userId'])) {
                     $sum['userId'] = $detail['userId'];
@@ -110,6 +110,7 @@ try {
             laps_summary = IF(status = 'pending' AND VALUES(laps_summary) != '', VALUES(laps_summary), laps_summary)
     ");
 
+    $savedCount = 0;
     foreach ($incomingList as $entry) {
         $s = $entry['summary'];
         $garminUserId = isset($s['userId']) ? trim((string)$s['userId']) : '';
@@ -156,11 +157,13 @@ try {
             ':laps'  => $lapsText,
             ':raw'   => json_encode($entry['raw'])
         ));
+        $savedCount++;
     }
 
     http_response_code(200);
-    echo json_encode(array('received' => true));
+    echo json_encode(array('received' => true, 'saved' => $savedCount));
 } catch (Exception $e) {
+    @file_put_contents(__DIR__ . '/garmin_debug.log', "ERROR: " . $e->getMessage() . "\n", FILE_APPEND);
     http_response_code(200);
     echo json_encode(array('received' => true));
 }
@@ -193,11 +196,12 @@ function fetchGarminPingCallback($conn, $stmtFindRunner, $pingItem) {
     $resp = curl_exec($ch);
     curl_close($ch);
 
+    @file_put_contents(__DIR__ . '/garmin_debug.log', "PING FETCH (" . $url . "):\n" . $resp . "\n---\n", FILE_APPEND);
+
     $decoded = json_decode($resp, true);
     if (!is_array($decoded)) {
         return array();
     }
-    // Garmin callback returns a JSON array of summaries/details
     foreach ($decoded as &$item) {
         if (is_array($item) && empty($item['userId']) && $guid !== '') {
             $item['userId'] = $guid;
