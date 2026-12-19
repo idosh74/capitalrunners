@@ -37,6 +37,14 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <span id="dashCountdownBadge" class="rl_dash_countdown_pill" style="display:none;"></span>
         </div>
         <div id="dashPeriodLabel" class="rl_dash_period_sub">ניתוח 30 ימים אחורה</div>
+                <div class="rl_dash_header_left">
+            <div id="garminConnectWidget" class="rl_garmin_connect_box">
+                <button type="button" id="garminConnectBtn" class="rl_garmin_btn" onclick="handleGarminConnectClick();">⌚ חיבור שעון Garmin</button>
+                <button type="button" id="garminSimBtn" class="rl_garmin_sim_btn" style="display:none;" onclick="simulateGarminSync();" title="בדיקת בועת אימון ממתין לאישור">⚡ בדיקת סנכרון</button>
+            </div>
+            <div id="dashPeriodLabel" class="rl_dash_period_sub">ניתוח 30 ימים אחורה</div>
+        </div>
+
     </header>
 
     <!-- סרגל שליטה: בחירת רץ, תאריכים לניתוח (ברירת מחדל 30 יום אחורה) ויעדים ניתנים לעריכה -->
@@ -1125,6 +1133,48 @@ $(document).ready(function () {
         }
     });
 });
+    $(document).on('garminStatusLoaded', function (_, gStatus) {
+    if (!gStatus) return;
+    if (gStatus.is_connected) {
+        $('#garminConnectBtn').text('⌚ Garmin מחובר ✓ (ניתוק)').addClass('connected').attr('data-connected', '1');
+    } else {
+        $('#garminConnectBtn').text('⌚ חיבור שעון Garmin').removeClass('connected').attr('data-connected', '0');
+    }
+    if (gStatus.is_admin) {
+        $('#garminSimBtn').show();
+    }
+});
+
+function handleGarminConnectClick() {
+    if ($('#garminConnectBtn').attr('data-connected') === '1') {
+        if (!confirm('לנתק את הסנכרון האוטומטי משעון Garmin?')) return;
+        $.post('php/garmin_pending_api.php', { action: 'disconnect' }, function () {
+            window.refreshGarminPendingBanner();
+        });
+        return;
+    }
+    $.ajax({
+        url: 'php/garmin_pending_api.php',
+        dataType: 'json',
+        data: { action: 'start_oauth' },
+        success: function (res) {
+            if (!res || res.status.ecode === 0) {
+                alert((res && res.status ? res.status.emessage : 'חיבור Garmin יופעל ברגע שיוזנו מפתחות ה-API מגרמין.') + '\nבינתיים ניתן ללחוץ על "⚡ בדיקת סנכרון" כדי לבדוק את תהליך אישור האימון!');
+                return;
+            }
+            window.location.href = res.data.auth_url;
+        }
+    });
+}
+
+function simulateGarminSync() {
+    $.post('php/garmin_pending_api.php', { action: 'simulate_workout' }, function () {
+        if (typeof window.refreshGarminPendingBanner === 'function') {
+            window.refreshGarminPendingBanner();
+        }
+    });
+}
+
 </script>
 </body>
 </html>
