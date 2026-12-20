@@ -413,7 +413,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     $secondaryRaces = fetchSecondaryRaces($conn, $runnerId);
 
-    // 3. Available races list
+        // 3. Available races list (future/today races only for Dashboard goal selection)
     $racesList = array();
     try {
         $stmtRaces = $conn->query("
@@ -422,17 +422,23 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
                    DATE(tl_races.race_date) AS race_date
             FROM tl_races
             LEFT JOIN tl_race_type ON tl_races.type_id = tl_race_type.id
-            ORDER BY tl_races.race_date DESC
+            WHERE DATE(tl_races.race_date) >= CURDATE()
+            ORDER BY tl_races.race_date ASC
             LIMIT 100
         ");
         $racesList = $stmtRaces->fetchAll(PDO::FETCH_ASSOC);
     } catch (Exception $ignore) {
         try {
-            $stmtRaces = $conn->query("SELECT id, race_name, DATE(race_date) AS race_date FROM tl_races ORDER BY race_date DESC LIMIT 80");
+            $stmtRaces = $conn->query("
+                SELECT id, race_name, DATE(race_date) AS race_date
+                FROM tl_races
+                WHERE DATE(race_date) >= CURDATE()
+                ORDER BY race_date ASC
+                LIMIT 80
+            ");
             $racesList = $stmtRaces->fetchAll(PDO::FETCH_ASSOC);
         } catch (Exception $ignore2) {}
     }
-
     // 4. Current week running KM (Sunday -> Saturday), excluding Swimming (14) ONLY — CrossFit (15) run KM IS included
     $tsNow = strtotime($today);
     $weekSunTs = (date('w', $tsNow) == 0) ? $tsNow : strtotime('last sunday', $tsNow);
