@@ -27,7 +27,7 @@ require_once 'php/html_page_init.php';
 <style>
 .statistics_page {
     width: 94% !important;
-    max-width: 1060px !important;
+    max-width: 1100px !important;
     margin: 22px auto 48px !important;
     font-family: "Assistant", sans-serif;
     color: #1e1b4b;
@@ -102,6 +102,7 @@ require_once 'php/html_page_init.php';
 .statistics_page input[type="text"],
 .statistics_page input[type="number"],
 .statistics_page input[type="search"],
+.statistics_page input[type="date"],
 .statistics_page select {
     min-height: 36px;
     padding: 4px 12px;
@@ -126,7 +127,7 @@ require_once 'php/html_page_init.php';
 .statistics_page #datepicker,
 .statistics_page #datepicker1,
 .statistics_page #datepicker2 {
-    width: 128px;
+    width: 124px;
     text-align: center;
 }
 
@@ -134,7 +135,6 @@ require_once 'php/html_page_init.php';
     min-width: 170px;
 }
 
-/* כפתורי טווח מהיר להיסטוריה */
 .stats_quick_ranges {
     display: inline-flex;
     align-items: center;
@@ -187,7 +187,7 @@ require_once 'php/html_page_init.php';
     margin-top: 16px;
 }
 
-/* פס סינון וסיכום מעל טבלת האימונים ההיסטוריים */
+/* אזור היסטוריית האימונים והסינון המתקדם */
 .history_section_wrap {
     margin-top: 26px;
     padding-top: 20px;
@@ -217,7 +217,7 @@ require_once 'php/html_page_init.php';
 }
 
 .history_pill {
-    padding: 4px 12px;
+    padding: 5px 12px;
     border-radius: 999px;
     background: #f3e8ff;
     border: 1px solid #ddd6fe;
@@ -231,40 +231,153 @@ require_once 'php/html_page_init.php';
     font-weight: 800;
 }
 
-.history_filters_bar {
+/* צ'יפים של סינון מהיר לפי קטגוריה ומרחק */
+.history_quick_chips_row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.history_chip_group_label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #6b21a8;
+    margin-left: 4px;
+}
+
+.hist_quick_chip {
+    min-height: 30px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.hist_quick_chip:hover {
+    border-color: #c084fc;
+    background: #faf5ff;
+}
+
+.hist_quick_chip.is-active {
+    background: #5b21b6;
+    border-color: #5b21b6;
+    color: #ffffff;
+}
+
+.hist_quick_chip.is-dist.is-active {
+    background: #be185d;
+    border-color: #be185d;
+    color: #ffffff;
+}
+
+/* תיבת הסינון המרכזית */
+.history_filters_panel {
     margin-bottom: 14px;
-    padding: 10px 14px;
-    border-radius: 14px;
+    padding: 14px 16px;
+    border-radius: 16px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
-.history_filters_bar input[type="number"] {
-    width: 115px;
+.history_filters_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    align-items: end;
 }
 
-.history_filters_bar input[type="search"] {
-    min-width: 190px;
-    flex: 1;
+.hist_filter_item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hist_filter_item label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    padding-right: 4px;
+}
+
+.hist_filter_item select,
+.hist_filter_item input {
+    width: 100%;
+}
+
+.hist_inline_pair {
+    display: flex;
+    gap: 6px;
+}
+
+.hist_inline_pair input {
+    width: 50%;
+    min-width: 0;
+    padding: 4px 10px;
+}
+
+.history_filters_bottom_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 6px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.history_toggle_more_filters {
+    background: none;
+    border: none;
+    color: #6d28d9;
+    font-family: "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 4px 2px;
+}
+
+.history_extra_filters {
+    display: none;
+    padding-top: 8px;
+}
+
+.history_extra_filters.is-open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    align-items: end;
 }
 
 .history_reset_btn {
     min-height: 34px;
-    padding: 4px 12px;
+    padding: 4px 14px;
     border-radius: 999px;
     border: 1px solid #cbd5e1;
     background: #ffffff;
-    color: #475569;
+    color: #334155;
     font-size: 12.5px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
 }
 
-/* טבלת ההיסטוריה המודרנית בדסקטופ */
+.history_reset_btn:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+}
+
+/* טבלת ההיסטוריה בדסקטופ */
 .history_table_scroll {
     width: 100%;
     overflow-x: auto;
@@ -287,7 +400,7 @@ require_once 'php/html_page_init.php';
     font-size: 12.5px;
     font-weight: 700;
     text-align: right;
-    padding: 11px 12px;
+    padding: 11px 10px;
     border-bottom: 1px solid #e9d5ff;
     white-space: nowrap;
 }
@@ -306,7 +419,7 @@ require_once 'php/html_page_init.php';
 }
 
 .history_table tbody td {
-    padding: 10px 12px;
+    padding: 10px 10px;
     vertical-align: top;
     color: #1e293b;
     line-height: 1.42;
@@ -360,6 +473,25 @@ require_once 'php/html_page_init.php';
     border-color: #fed7aa;
 }
 
+.hist_race_subtag {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fdf2f8;
+    border: 1px solid #fbcfe8;
+    color: #9d174d;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.hist_meta_sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: #64748b;
+}
+
 .hist_col_dist {
     white-space: nowrap;
     font-weight: 800;
@@ -372,7 +504,7 @@ require_once 'php/html_page_init.php';
 }
 
 .hist_notes_cell {
-    max-width: 340px;
+    max-width: 330px;
     word-break: break-word;
     color: #334155;
 }
@@ -575,27 +707,6 @@ require_once 'php/html_page_init.php';
         line-height: 1;
     }
 
-    .history_filters_bar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .history_filters_bar select,
-    .history_filters_bar input[type="number"],
-    .history_filters_bar input[type="search"] {
-        width: 100%;
-    }
-
-    .history_dist_pair {
-        display: flex;
-        gap: 8px;
-        width: 100%;
-    }
-
-    .history_dist_pair input {
-        flex: 1;
-    }
-
     .mobile_runner_card {
         margin: 0 0 10px;
         padding: 13px 14px;
@@ -645,18 +756,34 @@ require_once 'php/html_page_init.php';
 <script type="text/javascript">
 var memberId = <?php echo $memberId; ?>;
 window.allRunnerReportRows = [];
-window.historyVisibleLimit = 100;
+window.historyVisibleLimit = 200;
+window.activeQuickCategory = 'all';
 
 function statisticsChartWidth(containerId) {
     var el = document.getElementById(containerId);
     if (el && el.clientWidth > 260) {
         return el.clientWidth;
     }
-    return window.innerWidth <= 767 ? Math.max(300, window.innerWidth - 48) : 980;
+    return window.innerWidth <= 767 ? Math.max(300, window.innerWidth - 48) : 1020;
 }
 
 function formatDateHebSlash(d) {
     return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+}
+
+function parsePaceInputToSec(str) {
+    str = $.trim(String(str || ''));
+    var m = str.match(/^(\d{1,2}):([0-5]\d)$/);
+    if (!m) return 0;
+    return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+}
+
+function formatSecToPace(sec) {
+    sec = Math.round(Number(sec) || 0);
+    if (sec <= 0) return '—';
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
 function setQuickHistoryRange(monthsBack, btnEl) {
@@ -667,15 +794,45 @@ function setQuickHistoryRange(monthsBack, btnEl) {
     var now = new Date();
     var start = new Date();
     if (monthsBack === 0) {
-        // כל ההיסטוריה
         start = new Date(2011, 0, 1);
     } else {
         start.setMonth(now.getMonth() - monthsBack);
     }
     $('#datepicker1').val(formatDateHebSlash(start));
     $('#datepicker2').val(formatDateHebSlash(now));
-    window.historyVisibleLimit = 150;
+    // ניקוי סינון תת-תאריך פנימי כדי לא לסתור את הטווח הראשי החדש
+    $('#historySubDateFrom').val('');
+    $('#historySubDateTo').val('');
+    window.historyVisibleLimit = 200;
     drawRunnerCharts();
+}
+
+function setQuickCategoryChip(cat, btnEl) {
+    window.activeQuickCategory = cat;
+    $('.hist_quick_chip.is-cat').removeClass('is-active');
+    if (btnEl) $(btnEl).addClass('is-active');
+    // אם המשתמש בחר קטגוריית-על, נאפס את ה-select הספציפי כדי שלא יתנגשו
+    if (cat !== 'all') {
+        $('#historyTypeFilter').val('');
+    }
+    window.historyVisibleLimit = 200;
+    renderHistoryViews();
+}
+
+function setQuickDistancePreset(minKm, maxKm, btnEl) {
+    var $btn = $(btnEl);
+    if ($btn.hasClass('is-active')) {
+        $btn.removeClass('is-active');
+        $('#historyMinDistance').val('');
+        $('#historyMaxDistance').val('');
+    } else {
+        $('.hist_quick_chip.is-dist').removeClass('is-active');
+        $btn.addClass('is-active');
+        $('#historyMinDistance').val(minKm !== null ? minKm : '');
+        $('#historyMaxDistance').val(maxKm !== null ? maxKm : '');
+    }
+    window.historyVisibleLimit = 200;
+    renderHistoryViews();
 }
 
 function getTypeBadgeClass(typeName) {
@@ -772,61 +929,214 @@ function renderMobileRunnerWeeks(rows) {
     });
 }
 
-function setupHistoryTypeFilter(rows) {
-    var select = $('#historyTypeFilter');
-    var currentValue = select.val() || '';
-    var types = {};
-    (rows || []).forEach(function (row) {
-        if (row && row[2]) types[row[2]] = true;
+function populateDynamicDropdowns(rows) {
+    var typesMap = {};
+    var racesMap = {};
+    var shoesMap = {};
+    var coursesMap = {};
+    var hasAnyRaceEvent = false;
+
+    (rows || []).forEach(function (r) {
+        if (!r) return;
+        if (r[2]) typesMap[r[2]] = true;
+        if (Number(r[12]) === 8 || r[2] === 'תחרות' || r[14]) hasAnyRaceEvent = true;
+        if (r[14]) racesMap[r[14]] = true;
+        if (r[15]) shoesMap[r[15]] = true;
+        if (r[16]) coursesMap[r[16]] = true;
     });
-    select.empty().append('<option value="">כל סוגי האימונים</option>');
-    Object.keys(types).sort().forEach(function (type) {
-        select.append($('<option></option>').val(type).text(type));
-    });
-    select.val(types[currentValue] ? currentValue : '');
+
+    function fillSelect(selId, defaultLabel, mapObj, extraTopOption) {
+        var $sel = $(selId);
+        var prev = $sel.val() || '';
+        $sel.empty().append($('<option value=""></option>').text(defaultLabel));
+        if (extraTopOption) {
+            $sel.append($('<option></option>').val(extraTopOption.val).text(extraTopOption.label));
+        }
+        Object.keys(mapObj).sort().forEach(function (k) {
+            $sel.append($('<option></option>').val(k).text(k));
+        });
+        if (prev && ($sel.find('option[value="' + prev.replace(/"/g, '\\"') + '"]').length)) {
+            $sel.val(prev);
+        }
+    }
+
+    fillSelect('#historyTypeFilter', 'כל סוגי האימונים', typesMap, null);
+    fillSelect(
+        '#historyRaceFilter',
+        'הכל (אימונים ותחרויות)',
+        racesMap,
+        hasAnyRaceEvent ? { val: '__ALL_RACES__', label: '🏆 כל התחרויות בלבד' } : null
+    );
+    fillSelect('#historyShoeFilter', 'כל הנעליים', shoesMap, null);
+    fillSelect('#historyCourseFilter', 'כל המסלולים', coursesMap, null);
 }
 
-function getFilteredHistoryRows() {
-    var rows = window.allRunnerReportRows || [];
-    var typeFilter = $('#historyTypeFilter').val() || '';
-    var minD = parseFloat($('#historyMinDistance').val());
-    var maxD = parseFloat($('#historyMaxDistance').val());
-    var q = $.trim($('#historySearchText').val() || '').toLowerCase();
+function getFilteredAndSortedHistoryRows() {
+    var rows = (window.allRunnerReportRows || []).slice();
 
-    return rows.filter(function (row) {
+    var typeFilter   = $('#historyTypeFilter').val() || '';
+    var raceFilter   = $('#historyRaceFilter').val() || '';
+    var shoeFilter   = $('#historyShoeFilter').val() || '';
+    var courseFilter = $('#historyCourseFilter').val() || '';
+    var rpeMin       = parseInt($('#historyMinRpe').val(), 10) || 0;
+
+    var rawMinD = $.trim($('#historyMinDistance').val());
+    var rawMaxD = $.trim($('#historyMaxDistance').val());
+    var minD = (rawMinD !== '') ? parseFloat(rawMinD) : NaN;
+    var maxD = (rawMaxD !== '') ? parseFloat(rawMaxD) : NaN;
+    // הגנה מערך 0 בשדה "עד מרחק" כדי שלא יסתיר בטעות את כל הריצות
+    if (!isNaN(maxD) && maxD <= 0 && (isNaN(minD) || minD <= 0)) {
+        maxD = NaN;
+    }
+
+    var subDateFrom = $('#historySubDateFrom').val() || '';
+    var subDateTo   = $('#historySubDateTo').val() || '';
+
+    var fastestPaceSec = parsePaceInputToSec($('#historyPaceFastest').val()); // למשל 3:40
+    var slowestPaceSec = parsePaceInputToSec($('#historyPaceSlowest').val()); // למשל 4:30
+    var minPulse       = parseInt($('#historyMinPulse').val(), 10) || 0;
+    var minElev        = parseInt($('#historyMinElevation').val(), 10) || 0;
+
+    var q = $.trim($('#historySearchText').val() || '').toLowerCase();
+    var quickCat = window.activeQuickCategory || 'all';
+
+    var filtered = rows.filter(function (row) {
         if (!row || !row[0]) return false;
-        var dist = Number(row[3]) || 0;
-        if (typeFilter && row[2] !== typeFilter) return false;
-        if (!isNaN(minD) && dist < minD) return false;
-        if (!isNaN(maxD) && dist > maxD) return false;
+
+        var wType   = String(row[2] || '');
+        var dist    = Number(row[3]) || 0;
+        var pulse   = parseInt(row[6], 10) || 0;
+        var elev    = parseInt(row[8], 10) || 0;
+        var rpe     = parseInt(row[10], 10) || 0;
+        var isoDate = String(row[11] || '');
+        var rTypeId = Number(row[12]) || 0;
+        var paceSec = Number(row[13]) || 0;
+        var raceNm  = String(row[14] || '');
+        var shoeNm  = String(row[15] || '');
+        var crsNm   = String(row[16] || '');
+
+        // 1. צ'יפ קטגוריה מהירה
+        if (quickCat === 'races') {
+            if (rTypeId !== 8 && wType !== 'תחרות' && !raceNm) return false;
+        } else if (quickCat === 'quality') {
+            if ($.inArray(rTypeId, [3, 4, 5, 7]) === -1 &&
+                $.inArray(wType, ['הפוגות', 'ריצת קצב', 'פארטלק', 'אימון עליות']) === -1) return false;
+        } else if (quickCat === 'long') {
+            if (rTypeId !== 6 && wType !== 'ריצה ארוכה' && dist < 20) return false;
+        } else if (quickCat === 'easy') {
+            if ($.inArray(rTypeId, [1, 2]) === -1 && $.inArray(wType, ['ריצה קלה', 'ריצת קצב בינוני']) === -1) return false;
+        } else if (quickCat === 'cross') {
+            if ($.inArray(rTypeId, [13, 14, 15, 9]) === -1 &&
+                $.inArray(wType, ['שחייה', 'קרוספיט', 'אימון כח', 'ספורט אחר']) === -1) return false;
+        }
+
+        // 2. סוג אימון מדויק
+        if (typeFilter && wType !== typeFilter) return false;
+
+        // 3. סינון תחרויות
+        if (raceFilter === '__ALL_RACES__') {
+            if (rTypeId !== 8 && wType !== 'תחרות' && !raceNm) return false;
+        } else if (raceFilter && raceNm !== raceFilter) {
+            return false;
+        }
+
+        // 4. סינון מרחק
+        if (!isNaN(minD) && minD > 0 && dist < minD) return false;
+        if (!isNaN(maxD) && maxD > 0 && dist > maxD) return false;
+
+        // 5. תת-טווח תאריכים בתוך התוצאות
+        if (subDateFrom && isoDate && isoDate < subDateFrom) return false;
+        if (subDateTo && isoDate && isoDate > subDateTo) return false;
+
+        // 6. נעל ומסלול
+        if (shoeFilter && shoeNm !== shoeFilter) return false;
+        if (courseFilter && crsNm !== courseFilter) return false;
+
+        // 7. טווח קצב (בשניות לק״מ: מספר קטן יותר = מהיר יותר)
+        if (fastestPaceSec > 0 && (paceSec <= 0 || paceSec < fastestPaceSec)) return false;
+        if (slowestPaceSec > 0 && (paceSec <= 0 || paceSec > slowestPaceSec)) return false;
+
+        // 8. דופק, טיפוס ו-RPE
+        if (minPulse > 0 && pulse < minPulse) return false;
+        if (minElev > 0 && elev < minElev) return false;
+        if (rpeMin > 0 && rpe < rpeMin) return false;
+
+        // 9. חיפוש טקסט חופשי (כולל תיאור, תאריך, סוג, שם תחרות, נעל ומסלול)
         if (q) {
-            var hay = (String(row[0]) + ' ' + String(row[1] || '') + ' ' + String(row[2] || '')).toLowerCase();
+            var hay = (row[0] + ' ' + (row[1] || '') + ' ' + wType + ' ' + raceNm + ' ' + shoeNm + ' ' + crsNm).toLowerCase();
             if (hay.indexOf(q) === -1) return false;
         }
+
         return true;
     });
+
+    // מיון
+    var sortBy = $('#historySortBy').val() || 'date_desc';
+    filtered.sort(function (a, b) {
+        if (sortBy === 'date_asc') {
+            return String(a[11]).localeCompare(String(b[11]));
+        }
+        if (sortBy === 'dist_desc') {
+            return (Number(b[3]) || 0) - (Number(a[3]) || 0);
+        }
+        if (sortBy === 'dist_asc') {
+            return (Number(a[3]) || 0) - (Number(b[3]) || 0);
+        }
+        if (sortBy === 'pace_fast') {
+            var pa = Number(a[13]) || 99999;
+            var pb = Number(b[13]) || 99999;
+            return pa - pb;
+        }
+        if (sortBy === 'elev_desc') {
+            return (parseInt(b[8], 10) || 0) - (parseInt(a[8], 10) || 0);
+        }
+        // ברירת מחדל: מהחדש לישן
+        return String(b[11]).localeCompare(String(a[11]));
+    });
+
+    return filtered;
 }
 
 function renderHistoryViews() {
-    var filtered = getFilteredHistoryRows();
+    var filtered = getFilteredAndSortedHistoryRows();
     var totalCount = filtered.length;
     var totalWorkoutKm = 0;
+    var timedKm = 0;
+    var timedSec = 0;
+    var racesCount = 0;
 
     filtered.forEach(function (r) {
-        if (r[2] !== 'שחייה') {
-            totalWorkoutKm += (Number(r[3]) || 0);
+        var rTypeId = Number(r[12]) || 0;
+        var dist = Number(r[3]) || 0;
+        var sec = Number(r[17]) || 0;
+        if (r[2] !== 'שחייה' && rTypeId !== 14) {
+            totalWorkoutKm += dist;
+        }
+        if (rTypeId !== 14 && rTypeId !== 15 && dist >= 1 && sec > 0) {
+            timedKm += dist;
+            timedSec += sec;
+        }
+        if (rTypeId === 8 || r[2] === 'תחרות' || r[14]) {
+            racesCount++;
         }
     });
 
+    var avgPaceTxt = (timedKm > 0) ? formatSecToPace(timedSec / timedKm) : '—';
+
     $('#histSummaryCount').text(totalCount);
     $('#histSummaryKm').text(totalWorkoutKm.toFixed(1));
+    $('#histSummaryAvgPace').text(avgPaceTxt);
+    $('#histSummaryRaces').text(racesCount);
 
     var visibleRows = filtered.slice(0, window.historyVisibleLimit);
 
-    // 1. טבלת דסקטופ מודרנית
+    // 1. טבלת דסקטופ
     var $tbody = $('#historyTableBody').empty();
     if (!visibleRows.length) {
-        $tbody.append('<tr><td colspan="11" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">לא נמצאו אימונים התואמים לסינון בטווח התאריכים שנבחר</td></tr>');
+        var emptyHint = (window.allRunnerReportRows && window.allRunnerReportRows.length > 0)
+            ? 'לא נמצאו אימונים התואמים למסננים הפעילים — לחץ על "ניקוי כל הסינונים" כדי להציג שוב את כל ' + window.allRunnerReportRows.length + ' האימונים בטווח'
+            : 'לא נמצאו אימונים בטווח התאריכים שנבחר — ניתן ללחוץ למעלה על "כל ההיסטוריה"';
+        $tbody.append('<tr><td colspan="11" style="text-align:center; padding:26px; color:#64748b; font-weight:700;">' + Utils.htmlEscape(emptyHint) + '</td></tr>');
     } else {
         visibleRows.forEach(function (row) {
             var wType = row[2] || 'אימון';
@@ -840,10 +1150,26 @@ function renderHistoryViews() {
             var weightTxt = (Number(row[9]) > 0) ? Number(row[9]).toFixed(1) : '—';
             var rpeTxt = (Number(row[10]) > 0) ? row[10] : '—';
             var notesRaw = String(row[1] || '');
+            var raceName = String(row[14] || '');
+            var shoeName = String(row[15] || '');
+            var courseName = String(row[16] || '');
 
             var $tr = $('<tr></tr>');
             $tr.append($('<td class="hist_col_date"></td>').text(row[0]));
-            $tr.append($('<td></td>').append($('<span class="hist_type_badge ' + badgeCls + '"></span>').text(wType)));
+
+            var $typeTd = $('<td></td>');
+            $typeTd.append($('<span class="hist_type_badge ' + badgeCls + '"></span>').text(wType));
+            if (raceName) {
+                $typeTd.append($('<div></div>').append($('<span class="hist_race_subtag"></span>').text('🏆 ' + raceName)));
+            }
+            if (shoeName) {
+                $typeTd.append($('<span class="hist_meta_sub"></span>').text('👟 ' + shoeName));
+            }
+            if (courseName) {
+                $typeTd.append($('<span class="hist_meta_sub"></span>').text('📍 ' + courseName));
+            }
+            $tr.append($typeTd);
+
             $tr.append($('<td class="hist_col_dist"></td>').text(distLabel));
             $tr.append($('<td class="hist_col_num"></td>').text(durTxt));
             $tr.append($('<td class="hist_col_num"></td>').text(paceTxt));
@@ -875,7 +1201,7 @@ function renderHistoryViews() {
     // 2. כרטיסיות מובייל
     var $mobileReport = $('#mobileRunnerReport').empty();
     if (!visibleRows.length) {
-        $mobileReport.append('<p class="statistics_mobile_empty">לא נמצאו אימונים להצגה בטווח זה</p>');
+        $mobileReport.append('<p class="statistics_mobile_empty">לא נמצאו אימונים התואמים לסינון בטווח זה</p>');
     } else {
         visibleRows.forEach(function (row) {
             var wType = row[2] || 'אימון';
@@ -895,11 +1221,16 @@ function renderHistoryViews() {
             header.append($('<span class="mobile_runner_card_date"></span>').text(row[0]));
             card.append(header);
 
+            if (row[14]) {
+                card.append($('<div></div>').append($('<span class="hist_race_subtag"></span>').text('🏆 ' + row[14])));
+            }
             if (mainParts.length) {
                 card.append($('<div class="mobile_runner_card_main"></div>').text(mainParts.join('  ·  ')));
             }
 
             var details = [];
+            if (row[15]) details.push('👟 ' + row[15]);
+            if (row[16]) details.push('📍 ' + row[16]);
             if (row[6] && row[6] !== '0') details.push('דופק ' + row[6]);
             if (row[8] && row[8] !== '0') details.push('טיפוס ' + row[8] + ' מ׳');
             if (Number(row[10]) > 0) details.push('RPE ' + row[10]);
@@ -911,7 +1242,6 @@ function renderHistoryViews() {
         });
     }
 
-    // כפתור טעינת עוד שורות אם יש מעל המכסה הראשונית
     var $moreBar = $('#historyPaginationBar');
     if (totalCount > visibleRows.length) {
         $('#historyLoadMoreBtn').text('הצג עוד אימונים (' + visibleRows.length + ' מתוך ' + totalCount + ')');
@@ -919,6 +1249,30 @@ function renderHistoryViews() {
     } else {
         $moreBar.hide();
     }
+}
+
+function resetAllHistoryFilters() {
+    window.activeQuickCategory = 'all';
+    $('.hist_quick_chip').removeClass('is-active');
+    $('.hist_quick_chip.is-cat[data-cat="all"]').addClass('is-active');
+
+    $('#historyTypeFilter').val('');
+    $('#historyRaceFilter').val('');
+    $('#historyShoeFilter').val('');
+    $('#historyCourseFilter').val('');
+    $('#historyMinDistance').val('');
+    $('#historyMaxDistance').val('');
+    $('#historySubDateFrom').val('');
+    $('#historySubDateTo').val('');
+    $('#historyPaceFastest').val('');
+    $('#historyPaceSlowest').val('');
+    $('#historyMinPulse').val('');
+    $('#historyMinElevation').val('');
+    $('#historyMinRpe').val('');
+    $('#historySearchText').val('');
+    $('#historySortBy').val('date_desc');
+    window.historyVisibleLimit = 200;
+    renderHistoryViews();
 }
 
 function drawRunnersWeek() {
@@ -1008,7 +1362,7 @@ function drawRunnerDataCallback(jsonData) {
     if (!jsonData || !jsonData.data || jsonData.data === "") {
         var msg = (jsonData && jsonData.status && jsonData.status.ecode == STATUS_ERR)
             ? jsonData.status.emessage
-            : "לא נמצאו אימונים בטווח התאריכים הזה — ניתן ללחוץ על 'שנה' או 'כל ההיסטוריה'";
+            : "לא נמצאו אימונים בטווח התאריכים הזה — ניתן ללחוץ על 'כל ההיסטוריה'";
         $("#errMsg1").text(msg).show();
         $("#runnerweeks").hide();
         return;
@@ -1078,7 +1432,7 @@ function drawRunnerTable() {
         success: function (jsonData) {
             var rows = (jsonData && Array.isArray(jsonData.data)) ? jsonData.data : [];
             window.allRunnerReportRows = rows;
-            setupHistoryTypeFilter(rows);
+            populateDynamicDropdowns(rows);
             renderHistoryViews();
         },
         error: function () {
@@ -1114,30 +1468,39 @@ $(document).ready(function () {
     });
     $.datepicker.regional['he'];
 
+    // ברירת מחדל: כל האימונים מהשנה האחרונה (12 חודשים)
     var currentDate = new Date();
-    var prevQuarterDate = new Date();
-    prevQuarterDate.setMonth(currentDate.getMonth() - 3);
+    var prevYearDate = new Date();
+    prevYearDate.setFullYear(currentDate.getFullYear() - 1);
 
     $("#datepicker").val(formatDateHebSlash(currentDate));
     $("#datepicker2").val(formatDateHebSlash(currentDate));
-    $("#datepicker1").val(formatDateHebSlash(prevQuarterDate));
+    $("#datepicker1").val(formatDateHebSlash(prevYearDate));
 
-    $('#historyTypeFilter, #historyMinDistance, #historyMaxDistance, #historySearchText').on('input change', function () {
-        window.historyVisibleLimit = 100;
+    $(document).on('input change', '.js-hist-filter', function () {
+        if (this.id === 'historyTypeFilter' && $(this).val() !== '') {
+            window.activeQuickCategory = 'all';
+            $('.hist_quick_chip.is-cat').removeClass('is-active');
+            $('.hist_quick_chip.is-cat[data-cat="all"]').addClass('is-active');
+        }
+        if (this.id === 'historyMinDistance' || this.id === 'historyMaxDistance') {
+            $('.hist_quick_chip.is-dist').removeClass('is-active');
+        }
+        window.historyVisibleLimit = 200;
         renderHistoryViews();
     });
 
-    $('#historyResetFilters').on('click', function () {
-        $('#historyTypeFilter').val('');
-        $('#historyMinDistance').val('');
-        $('#historyMaxDistance').val('');
-        $('#historySearchText').val('');
-        window.historyVisibleLimit = 100;
-        renderHistoryViews();
+    $('#historyToggleMoreBtn').on('click', function () {
+        var $extra = $('#historyExtraFilters');
+        var open = !$extra.hasClass('is-open');
+        $extra.toggleClass('is-open', open);
+        $(this).text(open ? '▲ הסתר מסננים נוספים (נעל, מסלול, קצב, דופק, מאמץ)' : '▼ עוד מסננים (נעל, מסלול, קצב, דופק, טיפוס, RPE)');
     });
+
+    $('#historyResetFilters').on('click', resetAllHistoryFilters);
 
     $('#historyLoadMoreBtn').on('click', function () {
-        window.historyVisibleLimit += 150;
+        window.historyVisibleLimit += 200;
         renderHistoryViews();
     });
 
@@ -1187,7 +1550,7 @@ $(document).ready(function () {
         <div class="stats_card_header">
             <div class="stats_card_title_wrap">
                 <h2 class="stats_card_title">נתונים תקופתיים והיסטוריית אימונים לרץ</h2>
-                <span class="stats_card_subtitle">מגמת קילומטראז׳ שבועית וטבלת אימונים היסטורית מלאה (עמודת המרחק בטבלה מציגה את מרחק האימון המרכזי ללא חימום/שחרור)</span>
+                <span class="stats_card_subtitle">ברירת מחדל: כל האימונים מהשנה האחרונה • עמודת המרחק בטבלה מציגה את מרחק האימון המרכזי בלבד (ללא חימום ושחרור)</span>
             </div>
         </div>
 
@@ -1206,9 +1569,10 @@ $(document).ready(function () {
             </div>
 
             <div class="stats_quick_ranges" aria-label="טווח תאריכים מהיר">
-                <button type="button" class="stats_range_btn is-active" onclick="setQuickHistoryRange(3, this);">3 חודשים</button>
+                <button type="button" class="stats_range_btn" onclick="setQuickHistoryRange(3, this);">3 חודשים</button>
                 <button type="button" class="stats_range_btn" onclick="setQuickHistoryRange(6, this);">חצי שנה</button>
-                <button type="button" class="stats_range_btn" onclick="setQuickHistoryRange(12, this);">שנה</button>
+                <button type="button" class="stats_range_btn is-active" onclick="setQuickHistoryRange(12, this);">שנה אחרונה</button>
+                <button type="button" class="stats_range_btn" onclick="setQuickHistoryRange(24, this);">שנתיים</button>
                 <button type="button" class="stats_range_btn" onclick="setQuickHistoryRange(0, this);">כל ההיסטוריה</button>
             </div>
         </div>
@@ -1217,26 +1581,137 @@ $(document).ready(function () {
         <div id="runnerweeks" class="stats_chart_box"></div>
         <div id="mobileRunnerWeeks" aria-label="סיכום שבועי לרץ"></div>
 
-        <!-- טבלת היסטוריית האימונים המלאה -->
+        <!-- טבלת היסטוריית האימונים המלאה עם סינון רב-ממדי -->
         <div class="history_section_wrap">
             <div class="history_header_row">
                 <h3 class="history_title">היסטוריית אימונים מפורטת</h3>
                 <div class="history_summary_pills">
                     <span class="history_pill">אימונים מוצגים: <strong id="histSummaryCount">0</strong></span>
-                    <span class="history_pill">סה״כ מרחק אימון (ללא חימום/שחרור): <strong id="histSummaryKm">0.0</strong> ק״מ</span>
+                    <span class="history_pill">סה״כ מרחק אימון: <strong id="histSummaryKm">0.0</strong> ק״מ</span>
+                    <span class="history_pill">קצב אימון ממוצע: <strong id="histSummaryAvgPace">—</strong></span>
+                    <span class="history_pill">תחרויות: <strong id="histSummaryRaces">0</strong></span>
                 </div>
             </div>
 
-            <div class="history_filters_bar">
-                <select id="historyTypeFilter" aria-label="סנן לפי סוג אימון">
-                    <option value="">כל סוגי האימונים</option>
-                </select>
-                <div class="history_dist_pair">
-                    <input type="number" id="historyMinDistance" min="0" step="0.1" placeholder="ממרחק (ק״מ)" aria-label="מרחק מינימלי">
-                    <input type="number" id="historyMaxDistance" min="0" step="0.1" placeholder="עד מרחק" aria-label="מרחק מרבי">
+            <!-- שורת צ'יפים מהירים: קטגוריות + מרחקים נפוצים -->
+            <div class="history_quick_chips_row">
+                <span class="history_chip_group_label">סוג מהיר:</span>
+                <button type="button" class="hist_quick_chip is-cat is-active" data-cat="all" onclick="setQuickCategoryChip('all', this);">הכל</button>
+                <button type="button" class="hist_quick_chip is-cat" data-cat="races" onclick="setQuickCategoryChip('races', this);">🏆 תחרויות</button>
+                <button type="button" class="hist_quick_chip is-cat" data-cat="quality" onclick="setQuickCategoryChip('quality', this);">⚡ אימוני איכות</button>
+                <button type="button" class="hist_quick_chip is-cat" data-cat="long" onclick="setQuickCategoryChip('long', this);">🏃 ריצות ארוכות</button>
+                <button type="button" class="hist_quick_chip is-cat" data-cat="easy" onclick="setQuickCategoryChip('easy', this);">ריצות קלות</button>
+                <button type="button" class="hist_quick_chip is-cat" data-cat="cross" onclick="setQuickCategoryChip('cross', this);">🏊 שחייה / קרוספיט / כח</button>
+            </div>
+
+            <div class="history_quick_chips_row" style="margin-bottom:14px;">
+                <span class="history_chip_group_label">מרחק מהיר:</span>
+                <button type="button" class="hist_quick_chip is-dist" onclick="setQuickDistancePreset(5, null, this);">5+ ק״מ</button>
+                <button type="button" class="hist_quick_chip is-dist" onclick="setQuickDistancePreset(10, null, this);">10+ ק״מ</button>
+                <button type="button" class="hist_quick_chip is-dist" onclick="setQuickDistancePreset(15, null, this);">15+ ק״מ</button>
+                <button type="button" class="hist_quick_chip is-dist" onclick="setQuickDistancePreset(20, 23, this);">חצי מרתון (20–23)</button>
+                <button type="button" class="hist_quick_chip is-dist" onclick="setQuickDistancePreset(30, null, this);">30+ ק״מ</button>
+                <button type="button" class="hist_quick_chip is-dist" onclick="setQuickDistancePreset(40, null, this);">מרתון (40+)</button>
+            </div>
+
+            <!-- פאנל סינון ראשי + מסננים מתקדמים -->
+            <div class="history_filters_panel">
+                <div class="history_filters_grid">
+                    <div class="hist_filter_item">
+                        <label for="historyTypeFilter">סוג אימון ספציפי</label>
+                        <select id="historyTypeFilter" class="js-hist-filter">
+                            <option value="">כל סוגי האימונים</option>
+                        </select>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label for="historyRaceFilter">תחרות</label>
+                        <select id="historyRaceFilter" class="js-hist-filter">
+                            <option value="">הכל (אימונים ותחרויות)</option>
+                        </select>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label>טווח מרחק אימון (ק״מ)</label>
+                        <div class="hist_inline_pair">
+                            <input type="number" id="historyMinDistance" class="js-hist-filter" min="0" step="0.1" placeholder="ממרחק" autocomplete="off">
+                            <input type="number" id="historyMaxDistance" class="js-hist-filter" min="0" step="0.1" placeholder="עד מרחק" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label>סינון תאריכים בטבלה</label>
+                        <div class="hist_inline_pair">
+                            <input type="date" id="historySubDateFrom" class="js-hist-filter" title="מתאריך">
+                            <input type="date" id="historySubDateTo" class="js-hist-filter" title="עד תאריך">
+                        </div>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label for="historySearchText">חיפוש בתיאור / הערות / תחרות</label>
+                        <input type="search" id="historySearchText" class="js-hist-filter" placeholder="למשל: אצטדיון, מרתון, פארטלק..." autocomplete="off">
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label for="historySortBy">מיון תוצאות</label>
+                        <select id="historySortBy" class="js-hist-filter">
+                            <option value="date_desc">תאריך (מהחדש לישן)</option>
+                            <option value="date_asc">תאריך (מהישן לחדש)</option>
+                            <option value="dist_desc">מרחק (מהארוך לקצר)</option>
+                            <option value="dist_asc">מרחק (מהקצר לארוך)</option>
+                            <option value="pace_fast">קצב (מהמהיר לאיטי)</option>
+                            <option value="elev_desc">טיפוס (מהגבוה לנמוך)</option>
+                        </select>
+                    </div>
                 </div>
-                <input type="search" id="historySearchText" placeholder="חיפוש חופשי בתיאור האימון או בתאריך..." aria-label="חיפוש בתיאור">
-                <button type="button" id="historyResetFilters" class="history_reset_btn">ניקוי סינון</button>
+
+                <!-- מסננים נוספים (נעל, מסלול, קצב, דופק, טיפוס, מאמץ) -->
+                <div id="historyExtraFilters" class="history_extra_filters">
+                    <div class="hist_filter_item">
+                        <label for="historyShoeFilter">נעל אימון</label>
+                        <select id="historyShoeFilter" class="js-hist-filter">
+                            <option value="">כל הנעליים</option>
+                        </select>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label for="historyCourseFilter">מסלול</label>
+                        <select id="historyCourseFilter" class="js-hist-filter">
+                            <option value="">כל המסלולים</option>
+                        </select>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label>טווח קצב (דק׳:שנ׳ לק״מ)</label>
+                        <div class="hist_inline_pair">
+                            <input type="text" id="historyPaceFastest" class="js-hist-filter" placeholder="מהיר מ- (3:45)" autocomplete="off">
+                            <input type="text" id="historyPaceSlowest" class="js-hist-filter" placeholder="איטי עד (4:30)" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label>דופק / טיפוס מינימלי</label>
+                        <div class="hist_inline_pair">
+                            <input type="number" id="historyMinPulse" class="js-hist-filter" min="0" placeholder="דופק מ-" autocomplete="off">
+                            <input type="number" id="historyMinElevation" class="js-hist-filter" min="0" placeholder="טיפוס מ- (מ׳)" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="hist_filter_item">
+                        <label for="historyMinRpe">רמת מאמץ מינימלית (RPE)</label>
+                        <select id="historyMinRpe" class="js-hist-filter">
+                            <option value="">כל רמות המאמץ</option>
+                            <option value="4">בינוני ומעלה (4+)</option>
+                            <option value="7">קשה ומעלה (7+)</option>
+                            <option value="9">קצה / תחרות (9–10)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="history_filters_bottom_bar">
+                    <button type="button" id="historyToggleMoreBtn" class="history_toggle_more_filters">▼ עוד מסננים (נעל, מסלול, קצב, דופק, טיפוס, RPE)</button>
+                    <button type="button" id="historyResetFilters" class="history_reset_btn">ניקוי כל הסינונים</button>
+                </div>
             </div>
 
             <div id="desktopHistoryTableWrap" class="history_table_scroll">
@@ -1244,7 +1719,7 @@ $(document).ready(function () {
                     <thead>
                         <tr>
                             <th>תאריך</th>
-                            <th>סוג אימון</th>
+                            <th>סוג אימון / תחרות</th>
                             <th>מרחק אימון</th>
                             <th>זמן</th>
                             <th>קצב</th>
