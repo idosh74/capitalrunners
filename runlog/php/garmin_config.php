@@ -45,6 +45,13 @@ function ensureGarminTables($conn) {
         UNIQUE KEY uniq_runner_activity (runner_id, garmin_activity_id),
         INDEX idx_runner_status (runner_id, status, start_time_local)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+        $conn->exec("CREATE TABLE IF NOT EXISTS tl_garmin_oauth_states (
+        state_token VARCHAR(64) NOT NULL PRIMARY KEY,
+        runner_id INT NOT NULL,
+        code_verifier VARCHAR(128) NOT NULL,
+        created_at DATETIME NOT NULL,
+        INDEX idx_created (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
 }
 
 /**
