@@ -14,6 +14,7 @@
 <![endif]-->
 <?php
     error_reporting(0);
+    date_default_timezone_set('Asia/Jerusalem');
     $ts = strtotime(date('Y-m-d'));
     $start = (date('w', $ts) == 0) ? $ts : strtotime('last sunday', $ts);
     $start_date = date('Y-m-d', $start);
@@ -309,49 +310,107 @@
 
 <?php if (!empty($runner_id)) { ?>
 <style>
-.rl_garmin_tray,
-.rl_refreshment_tray,
-.rl_garmin_flash {
-   width: 94% !important;
-    max-width: 1080px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    box-sizing: border-box !important;
+/* מיכל מאוחד לכל הבאנרים בראש הדף - רוחב ומרווחים אחידים לגמרי */
+#rl_top_banners_stack {
+    width: 94%;
+    max-width: 1140px;
+    margin: 14px auto 0;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
 }
-.rl_garmin_tray {
-    margin-top: 14px;
-    margin-bottom: 6px;
+#rl_top_banners_stack.has-banners {
+    display: flex;
+    margin-bottom: 10px;
+}
+
+/* כאשר מופיעים באנרים בראש הדף, נצמצם את הרווח העליון הכפול של עטיפת הדשבורד/העמוד כך שהרווח לבאנר הבא יהיה בדיוק 10px */
+body.rl-has-top-banners .rl_dash_wrap,
+body.rl-has-top-banners .ue_wrap,
+body.rl-has-top-banners .rf_wrap,
+body.rl-has-top-banners .statistics_page {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+body.rl-has-top-banners .rl_club_event_alert_tray {
+    margin-top: 0 !important;
+    margin-bottom: 14px !important;
+    gap: 10px !important;
+}
+
+.rl_garmin_tray,
+.rl_refreshment_tray {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    box-sizing: border-box !important;
 }
-.rl_garmin_bubble {
+
+.rl_garmin_flash {
+    width: 94%;
+    max-width: 1140px;
+    margin: 10px auto 6px;
+    padding: 13px 18px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: "Assistant", sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    box-sizing: border-box;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.rl_garmin_bubble,
+.rl_refreshment_banner {
+    width: 100%;
     display: flex !important;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 13px 18px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #3b0764 0%, #6d28d9 50%, #d91b82 100%) !important;
     color: #ffffff !important;
-    box-shadow: 0 8px 20px rgba(109, 40, 217, 0.32);
-    border: 1px solid rgba(253, 224, 71, 0.35);
-    cursor: pointer;
     box-sizing: border-box;
 }
-.rl_garmin_badge {
+
+.rl_garmin_bubble {
+    background: linear-gradient(135deg, #3b0764 0%, #6d28d9 50%, #d91b82 100%) !important;
+    box-shadow: 0 8px 22px rgba(109, 40, 217, 0.26);
+    border: 1px solid rgba(253, 224, 71, 0.42);
+    cursor: pointer;
+}
+
+.rl_refreshment_banner {
+    background: linear-gradient(135deg, #4c1d95 0%, #be185d 100%);
+    box-shadow: 0 8px 22px rgba(190, 24, 93, 0.25);
+    border: 1px solid rgba(253, 224, 71, 0.45);
+}
+
+.rl_garmin_badge,
+.rl_refreshment_badge {
     flex-shrink: 0;
     padding: 3px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.2) !important;
-    border: 1px solid rgba(253, 224, 71, 0.75);
+    background: rgba(253, 224, 71, 0.2) !important;
+    border: 1px solid #fde047;
     color: #fde047 !important;
     font-family: "Rubik", "Assistant", sans-serif;
     font-size: 11.5px;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.03em;
 }
-.rl_garmin_text {
+
+.rl_garmin_text,
+.rl_refreshment_msg {
     flex: 1;
     font-family: "Assistant", sans-serif;
     font-size: 15.5px;
@@ -360,10 +419,26 @@
     line-height: 1.4;
     text-align: right;
 }
-.rl_garmin_text strong {
+
+.rl_garmin_text strong,
+.rl_refreshment_msg strong {
     color: #fde047 !important;
     font-weight: 800;
 }
+
+.rl_refreshment_link {
+    flex-shrink: 0;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #4c1d95 !important;
+    text-decoration: none;
+    font-family: "Rubik", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
 .rl_garmin_dismiss {
     flex-shrink: 0;
     width: 28px;
@@ -379,6 +454,7 @@
     line-height: 26px;
     text-align: center;
 }
+
 .rl_garmin_connect_box {
     display: inline-flex;
     align-items: center;
@@ -409,22 +485,6 @@
     color: #a21caf !important;
 }
 
-/* באנר חיווי לאחר חזרה מחיבור Garmin */
-.rl_garmin_flash {
-    margin-top: 12px;
-    margin-bottom: 4px;
-    padding: 12px 18px;
-    border-radius: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-family: "Assistant", sans-serif;
-    font-size: 15.5px;
-    font-weight: 700;
-    line-height: 1.4;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
-}
 .rl_garmin_flash.is-success {
     background: #ecfdf5;
     border: 1px solid #6ee7b7;
@@ -455,70 +515,49 @@
     text-align: center;
     padding: 0;
 }
-
-/* באנר התראה למביאי הכיבוד ולאדמין */
-.rl_refreshment_tray {
-    margin-top: 8px;
-    margin-bottom: 4px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.rl_refreshment_banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 13px 18px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #4c1d95 0%, #be185d 100%);
-    color: #ffffff;
-    box-shadow: 0 8px 22px rgba(190, 24, 93, 0.25);
-    border: 1px solid rgba(253, 224, 71, 0.45);
-    box-sizing: border-box;
-}
-.rl_refreshment_badge {
-    flex-shrink: 0;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(253, 224, 71, 0.2);
-    border: 1px solid #fde047;
-    color: #fde047;
-    font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 11.5px;
-    font-weight: 800;
-}
-.rl_refreshment_msg {
-    flex: 1;
-    font-family: "Assistant", sans-serif;
-    font-size: 15.5px;
-    font-weight: 700;
-    color: #ffffff;
-    text-align: right;
-    line-height: 1.4;
-}
-.rl_refreshment_msg strong {
-    color: #fde047;
-    font-weight: 800;
-}
-.rl_refreshment_link {
-    flex-shrink: 0;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #4c1d95 !important;
-    text-decoration: none;
-    font-family: "Rubik", sans-serif;
-    font-size: 12.5px;
-    font-weight: 800;
-    white-space: nowrap;
-}
 </style>
 
-<!-- 1. מגש אימונים ממתינים משעון Garmin -->
-<div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
+<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + כיבוד קבוצתי) -->
+<div id="rl_top_banners_stack">
+    <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
+    <div id="refreshment_alert_tray" class="rl_refreshment_tray" style="display:none;" role="status" aria-live="polite"></div>
+</div>
+
 <script>
+// פונקציית סנכרון שמיישרת את רוחב הבאנרים פיקסל-לפיקסל לרוחב התוכן של העמוד הפעיל ומסדרת מרווחים אחידים
+window.syncTopBannersLayout = function () {
+    var $stack = $('#rl_top_banners_stack');
+    if (!$stack.length) return;
+
+    var hasGarmin = $('#garmin_pending_tray').children().length > 0 && $('#garmin_pending_tray').css('display') !== 'none';
+    var hasRefresh = $('#refreshment_alert_tray').children().length > 0 && $('#refreshment_alert_tray').css('display') !== 'none';
+    var anyVisible = (hasGarmin || hasRefresh);
+
+    $stack.toggleClass('has-banners', anyVisible);
+    $('body').toggleClass('rl-has-top-banners', anyVisible);
+
+    // איתור מיכל התוכן הראשי של העמוד (למשל באנר אירוע מתקרב בדשבורד או עטיפת העמוד) כדי לנעול רוחב זהה על הפיקסל
+    var $ref = $('#clubEventWeekAlertTray:visible, .rl_dash_wrap:visible, .ue_wrap:visible, .rf_wrap:visible, .statistics_page:visible').first();
+    if ($ref.length) {
+        var refEl = $ref[0];
+        var cs = window.getComputedStyle ? window.getComputedStyle(refEl) : null;
+        var padL = cs ? (parseFloat(cs.paddingLeft) || 0) : 0;
+        var padR = cs ? (parseFloat(cs.paddingRight) || 0) : 0;
+        var innerWidth = Math.round(refEl.getBoundingClientRect().width - padL - padR);
+        if (innerWidth > 260) {
+            $stack.css({ width: innerWidth + 'px', maxWidth: innerWidth + 'px' });
+            $('.rl_garmin_flash').css({ width: innerWidth + 'px', maxWidth: innerWidth + 'px' });
+        }
+    }
+};
+
+$(window).on('resize', function () {
+    if (typeof window.syncTopBannersLayout === 'function') {
+        window.syncTopBannersLayout();
+    }
+});
+
+// 1. לוגיקת אימונים ממתינים משעון Garmin
 (function () {
     window.gGarminPendingCache = { items: [], defaultShoeId: 0 };
     var autoApproveHandled = false;
@@ -714,6 +753,7 @@
                 var $tray = $('#garmin_pending_tray').empty();
                 if (!list.length) {
                     $tray.hide();
+                    window.syncTopBannersLayout();
                     return;
                 }
 
@@ -744,6 +784,7 @@
                 });
 
                 $tray.show();
+                window.syncTopBannersLayout();
 
                 if (!autoApproveHandled && window.location.search.indexOf('approveGarmin=') !== -1) {
                     autoApproveHandled = true;
@@ -779,11 +820,8 @@
         }
     });
 })();
-</script>
 
-<!-- 2. מגש התראה למביאי הכיבוד ולאדמין (פעיל החל מיום שני שבוע קודם) -->
-<div id="refreshment_alert_tray" class="rl_refreshment_tray" style="display:none;" role="status" aria-live="polite"></div>
-<script>
+// 2. לוגיקת התראה למביאי הכיבוד ולאדמין (פעיל החל מיום שני שבוע קודם)
 (function () {
     function fmtHebDateShort(iso) {
         var p = String(iso || '').split('-');
@@ -806,6 +844,7 @@
                 var list = (res && res.data && res.data.alerts) ? res.data.alerts : [];
                 if (!list.length) {
                     $tray.hide();
+                    window.syncTopBannersLayout();
                     return;
                 }
 
@@ -844,7 +883,13 @@
                         try {
                             if (window.localStorage) localStorage.setItem(dismissKey, '1');
                         } catch (e) {}
-                        $bar.slideUp(150);
+                        $bar.slideUp(150, function () {
+                            $bar.remove();
+                            if (!$tray.children().length) {
+                                $tray.hide();
+                            }
+                            window.syncTopBannersLayout();
+                        });
                     });
                     $bar.append($close);
 
@@ -857,6 +902,7 @@
                 } else {
                     $tray.hide();
                 }
+                window.syncTopBannersLayout();
             }
         });
     };
@@ -865,6 +911,7 @@
         var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
         if (page !== 'login.php') {
             window.refreshRefreshmentAlertBanner();
+            setTimeout(window.syncTopBannersLayout, 250);
         }
     });
 })();
