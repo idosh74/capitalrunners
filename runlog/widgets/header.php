@@ -312,8 +312,8 @@
 .rl_garmin_tray,
 .rl_refreshment_tray,
 .rl_garmin_flash {
-    width: calc(100% - 36px) !important;
-    max-width: 1180px !important;
+   width: 94% !important;
+    max-width: 1080px !important;
     margin-left: auto !important;
     margin-right: auto !important;
     box-sizing: border-box !important;
