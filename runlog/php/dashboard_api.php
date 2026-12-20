@@ -138,6 +138,7 @@ function ensureGoalsTable($conn) {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8";
     $conn->exec($sql);
+        $conn->exec("INSERT IGNORE INTO tl_run_types (id, type) VALUES (14, 'שחייה'), (15, 'קרוספיט')");
 }
 
 function ensureSecondaryRacesTable($conn) {
