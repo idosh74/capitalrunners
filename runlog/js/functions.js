@@ -470,7 +470,9 @@ var Calendar = {
                                     $eventDialog.dialog("close");
                                     $('#calendar').fullCalendar('refetchEvents');
                                     Calendar.refreshMobileAgenda();
-                                    refreshDashboardMetrics();
+                                    if (typeof refreshDashboardMetrics === 'function') {
+                                        refreshDashboardMetrics();
+                                    }
                                 }
                             },
                             error:function (xhr) {
@@ -499,7 +501,9 @@ var Calendar = {
                                         } else {
                                             $('#calendar').fullCalendar('refetchEvents');
                                             Calendar.refreshMobileAgenda();
-                                            refreshDashboardMetrics();
+                                            if (typeof refreshDashboardMetrics === 'function') {
+                                                refreshDashboardMetrics();
+                                            }
                                         }
                                     },
                                     error:function (xhr) {
@@ -526,6 +530,7 @@ var Calendar = {
         EventDialog.setData(calEvent);
         $("#create_update_event_dialog").dialog("open").parent('.ui-dialog').addClass('mobileWorkoutDialog');
     },
+
     // פתיחת חלון האימון הקיים ממולא מראש בנתוני הריצה מהשעון (Garmin Pending Approval)
     openGarminPendingDialog:function (pendingItem, defaultShoeId) {
         if ($('#users').length && $('#users').val() != memberId) {
@@ -537,6 +542,7 @@ var Calendar = {
             ? new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10))
             : new Date();
         var the_date = Time.hebDateToSqlDate(Time.jsDateToHebDate(jsDate));
+        var isSubmittingGarmin = false;
 
         EventDialog.reset();
         $('#create_update_event_dialog').dialog({
@@ -549,8 +555,12 @@ var Calendar = {
             show: { effect: 'drop', direction: 'rtl' },
             buttons: {
                 "אשר": function () {
+                    if (isSubmittingGarmin) {
+                        return;
+                    }
                     var event_fields_data = EventDialog.getData();
                     if (event_fields_data != null) {
+                        isSubmittingGarmin = true;
                         var $eventDialog = $(this);
                         event_fields_data.date = the_date;
                         event_fields_data.runner_id = memberId;
@@ -562,28 +572,41 @@ var Calendar = {
                             success: function (txt) {
                                 var doc = Utils.parseJSON(txt);
                                 if (doc.status.ecode == STATUS_ERR) {
+                                    isSubmittingGarmin = false;
                                     alert("Create failed: " + doc.status.emessage);
                                 } else {
-                                    // סימון האימון כמאושר כדי שהבועה הסגולה תיעלם
+                                    // העלמה מיידית של הבועה מהזיכרון וסגירת החלון לפני ההמתנה לרשת
+                                    if (window.gGarminPendingCache && window.gGarminPendingCache.items) {
+                                        window.gGarminPendingCache.items = $.grep(window.gGarminPendingCache.items, function (it) {
+                                            return Number(it.id) !== Number(pendingItem.id);
+                                        });
+                                    }
+                                    $eventDialog.dialog("close");
+
                                     $.post('php/garmin_pending_api.php', {
                                         action: 'mark_approved',
                                         pending_id: pendingItem.id
-                                    }, function () {
+                                    }).always(function () {
                                         if (typeof window.refreshGarminPendingBanner === 'function') {
                                             window.refreshGarminPendingBanner();
                                         }
                                     });
-                                    $eventDialog.dialog("close");
+
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
                                         $('#calendar').fullCalendar('refetchEvents');
                                     }
+                                    if (Calendar.mobileMonth) {
+                                        Calendar.mobileMonth = new Date(jsDate.getFullYear(), jsDate.getMonth(), 1);
+                                    }
+                                    Calendar.refreshMobileAgenda();
                                     if (typeof refreshDashboardMetrics === 'function') {
                                         refreshDashboardMetrics();
                                     }
                                 }
                             },
                             error: function (xhr) {
+                                isSubmittingGarmin = false;
                                 alert(SaveHelper.failMessage('היצירה נכשלה', xhr));
                             }
                         });
@@ -617,6 +640,7 @@ var Calendar = {
         $('#notes').val(noteLines.join('\n')).trigger('input');
 
         EventDialog.calculatePace();
+        $('#create_update_event_dialog').css('background-color', '#feffe5');
         $("#create_update_event_dialog").dialog("open").parent('.ui-dialog').addClass('mobileWorkoutDialog');
     },
 
@@ -667,7 +691,9 @@ var Calendar = {
                                         $eventDialog.dialog("close");
                                         $('#calendar').fullCalendar('refetchEvents');
                                         Calendar.refreshMobileAgenda();
-                                        refreshDashboardMetrics();
+                                        if (typeof refreshDashboardMetrics === 'function') {
+                                            refreshDashboardMetrics();
+                                        }
                                     }
                                 },
                                 error:function (xhr) {
@@ -694,7 +720,7 @@ var Calendar = {
     getEventTitle:function (event) {
         var eventType = event.type;
         var eventTotalDistance = EventFormatter.getTotalDistance(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_type_id);
-        var runDistanceAndPace = EventFormatter.getRunDistanceAndPace(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_time, event.run_type_id)
+        var runDistanceAndPace = EventFormatter.getRunDistanceAndPace(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_time, event.run_type_id);
         var notes = event.notes;
 
         var eventTitle = '<span class="runlogEventTitle">' + eventType + '</span>';
@@ -743,7 +769,7 @@ var Calendar = {
 		var run_time = event.HourAndMinutes;
         var eventTypeName = event.type;
         var eventTotalDistance = EventFormatter.getTotalDistance(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_type_id);
-        var runDistanceAndPace = EventFormatter.getRunDistanceAndPace(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_time, event.run_type_id)
+        var runDistanceAndPace = EventFormatter.getRunDistanceAndPace(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_time, event.run_type_id);
         var notes = event.notes;
 
         var html = '';
@@ -795,7 +821,7 @@ var Calendar = {
         html += "</div>";
         return html;
     }
-}
+};
 
 var EventFormatter = {
     getTotalDistance:function (warmupDistance, runDistance, cooldownDistance, runTypeId) {
@@ -822,12 +848,12 @@ var EventFormatter = {
         }
 
         var warmupDistance = parseFloat(warmupDistance);
-        if (warmupDistance == NaN) {
+        if (isNaN(warmupDistance)) {
             warmupDistance = 0;
         }
 
         var cooldownDistance = parseFloat(cooldownDistance);
-        if (cooldownDistance == NaN) {
+        if (isNaN(cooldownDistance)) {
             cooldownDistance = 0;
         }
 
@@ -841,10 +867,9 @@ var EventFormatter = {
 
         var runPace = Time.calculatePace(runDistance, runTime);
         var warmupOrCooldown = (warmupDistance > 0 || cooldownDistance > 0);
+        var totalRunDistanceFormatted = '';
         if (warmupOrCooldown) {
             totalRunDistanceFormatted = (warmupDistance + runDistance + cooldownDistance).toFixed(1) + ' ק"מ';
-        } else {
-            totalRunDistanceFormatted = '';
         }
 
         var runDistanceAndPace = '';
@@ -864,7 +889,7 @@ var EventFormatter = {
 
         return runDistanceAndPace;
     }
-}
+};
 
 var EventDialog = {
 
@@ -984,19 +1009,19 @@ var EventDialog = {
         $('#run_types').change(this.runTypeChanged);
     },
 
-        // populate the RPE <select>
-        initRPE:function () {
-            var select = document.getElementById("rpe");
-            for (var key in RPE) {
-                var value = RPE[key];
-                var label = RPE_ATTRIBUTES[value].getLabel();
-                var option = new Option(label, value);
-                select.options[select.options.length] = option;
-            }
-    
-            // handler for the run types combo box change
-            $('#rpe').val();
-        },
+    // populate the RPE <select>
+    initRPE:function () {
+        var select = document.getElementById("rpe");
+        for (var key in RPE) {
+            var value = RPE[key];
+            var label = RPE_ATTRIBUTES[value].getLabel();
+            var option = new Option(label, value);
+            select.options[select.options.length] = option;
+        }
+
+        // handler for the run types combo box change
+        $('#rpe').val();
+    },
 
     // populate a <select> with values + a pre defined select prompt (applies for shoes and courses)
     initSelect:function (controlId, data, selectPrompt, controlContainer, extraDataFieldName) {
@@ -1324,7 +1349,7 @@ var Comments = {
         var commentHtml =
             '<div class="' + commentCssClass + '" id="event_comment_' + comment.comment_id + '">' +
                 Comments.getCommentHtml(comment.event_id, comment.comment_id, comment.commenter_name, comment.comment)  +
-                '</div>'
+                '</div>';
         $eventComments.append(commentHtml);
     },
 
@@ -1445,7 +1470,7 @@ var Comments = {
                     var $comment = $eventComments.find('#event_comment_' + commentId);
                     var $separator = $comment.prev('.separator');
                     if ($separator.length == 0) {
-                        var separator = $comment.next('.separator');
+                        $separator = $comment.next('.separator');
                     }
                     Comments.hideMenu();
                     $comment.remove();
@@ -1540,7 +1565,7 @@ var Comments = {
         var comment = $commentTextarea.attr('data-original-comment');
         Comments.closeCommentEdit(eventId, commentId, comment);
     }
-}
+};
 
 // A namespace for our functions
 var Functions = {
@@ -1606,7 +1631,7 @@ var Functions = {
             success:function (txt) {
                 var doc = Utils.parseJSON(txt);
                 if (doc.status.ecode == STATUS_ERR) {
-                    alert("Fetch users failed - " + json.status.emessage);
+                    alert("Fetch users failed - " + doc.status.emessage);
                     responseCallback(new Array());
                 } else {
                     responseCallback(doc.data);
@@ -1615,7 +1640,7 @@ var Functions = {
         });
     },
 
-     userChanged:function () {
+    userChanged:function () {
         $('#calendar').fullCalendar('refetchEvents');
         EventDialog.initShoesAndCourses();
     }
@@ -1635,7 +1660,7 @@ var Utils = {
     },
 
     parseJSON:function (jsonStr) {
-        return $.browser.msie ? jsonParse($.trim(jsonStr)) : JSON.parse($.trim(jsonStr));
+        return ($.browser && $.browser.msie) ? jsonParse($.trim(jsonStr)) : JSON.parse($.trim(jsonStr));
     },
 
     htmlEscape:function (s) {
@@ -1811,7 +1836,6 @@ var Time = {
         hebString[hebString.length] = 'יום ';
         hebString[hebString.length] = Time.dayNamesH[date.getDay()];
         hebString[hebString.length] = ', ';
-//        hebString[hebString.length] = Time.jsDateToHebDate(date);
         hebString[hebString.length] = date.getDate();
         hebString[hebString.length] = ' ב';
         hebString[hebString.length] = Time.monthNamesH[date.getMonth()];
@@ -1876,7 +1900,7 @@ var Time = {
         if (arguments.length != 1) {
             return null;
         }
-        if (isNaN(parseInt(seconds))) {
+        if (isNaN(parseInt(seconds, 10))) {
             return null;
         }
 
@@ -1891,7 +1915,7 @@ var Time = {
         if (arguments.length != 1) {
             return null;
         }
-        if (isNaN(parseInt(seconds))) {
+        if (isNaN(parseInt(seconds, 10))) {
             return null;
         }
 
@@ -1925,8 +1949,8 @@ var Time = {
             var secStr = value.substring(minutesToSecondsColonIndex + 1,
                 value.length);
 
-            var minutes = parseInt(minutesStr);
-            var seconds = parseInt(secStr);
+            var minutes = parseInt(minutesStr, 10);
+            var seconds = parseInt(secStr, 10);
 
             if (minutes < 0 || minutes > 59) {
                 return false;
@@ -1964,9 +1988,9 @@ var Time = {
             var secStr = value.substring(minutesToSecondsColonIndex + 1,
                 value.length);
 
-            var hour = parseInt(hourStr);
-            var minutes = parseInt(minutesStr);
-            var seconds = parseInt(secStr);
+            var hour = parseInt(hourStr, 10);
+            var minutes = parseInt(minutesStr, 10);
+            var seconds = parseInt(secStr, 10);
 
             if (hour < 0 || hour > 9) {
                 return false;
@@ -1979,7 +2003,7 @@ var Time = {
             }
 
         } else {
-            return;
+            return false;
         }
         return true;
     },
@@ -2012,7 +2036,7 @@ var Time = {
             return null;
         }
         var timeValueArray = timeValue.split(':');
-        if (timeValueArray < 2) {
+        if (timeValueArray.length < 2) {
             return null;
         }
 
@@ -2039,7 +2063,7 @@ var Time = {
         var year = sqlDateArray[0];
         var month = sqlDateArray[1];
         var day = sqlDateArray[2];
-        if (isNaN(parseInt(year)) || isNaN(parseInt(month)) || isNaN(parseInt(day))) {
+        if (isNaN(parseInt(year, 10)) || isNaN(parseInt(month, 10)) || isNaN(parseInt(day, 10))) {
             return null;
         }
 
@@ -2066,7 +2090,7 @@ var Time = {
         var hour = sqlTimeArray[0];
         var minute = sqlTimeArray[1];
         var second = sqlTimeArray[2];
-        if (isNaN(parseInt(hour)) || isNaN(parseInt(minute)) || isNaN(parseInt(second))) {
+        if (isNaN(parseInt(hour, 10)) || isNaN(parseInt(minute, 10)) || isNaN(parseInt(second, 10))) {
             return null;
         }
 
@@ -2102,7 +2126,7 @@ var Time = {
         var year = hebDateArray[2];
         var month = hebDateArray[1];
         var day = hebDateArray[0];
-        if (isNaN(parseInt(year)) || isNaN(parseInt(month)) || isNaN(parseInt(day))) {
+        if (isNaN(parseInt(year, 10)) || isNaN(parseInt(month, 10)) || isNaN(parseInt(day, 10))) {
             return null;
         }
 
