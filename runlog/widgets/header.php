@@ -309,22 +309,29 @@
 
 <?php if (!empty($runner_id)) { ?>
 <style>
+.rl_garmin_tray,
+.rl_refreshment_tray,
+.rl_garmin_flash {
+    width: calc(100% - 36px) !important;
+    max-width: 1180px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+}
 .rl_garmin_tray {
-    width: 94%;
-    max-width: 1060px;
-    margin: 14px auto 6px;
+    margin-top: 14px;
+    margin-bottom: 6px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    box-sizing: border-box;
 }
 .rl_garmin_bubble {
     display: flex !important;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 12px 16px;
-    border-radius: 18px;
+    padding: 13px 18px;
+    border-radius: 16px;
     background: linear-gradient(135deg, #3b0764 0%, #6d28d9 50%, #d91b82 100%) !important;
     color: #ffffff !important;
     box-shadow: 0 8px 20px rgba(109, 40, 217, 0.32);
@@ -334,23 +341,23 @@
 }
 .rl_garmin_badge {
     flex-shrink: 0;
-    padding: 3px 9px;
+    padding: 3px 10px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.2) !important;
     border: 1px solid rgba(253, 224, 71, 0.75);
     color: #fde047 !important;
     font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.05em;
 }
 .rl_garmin_text {
     flex: 1;
     font-family: "Assistant", sans-serif;
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 700;
     color: #ffffff !important;
-    line-height: 1.38;
+    line-height: 1.4;
     text-align: right;
 }
 .rl_garmin_text strong {
@@ -404,11 +411,10 @@
 
 /* באנר חיווי לאחר חזרה מחיבור Garmin */
 .rl_garmin_flash {
-    width: 94%;
-    max-width: 1060px;
-    margin: 12px auto 4px;
-    padding: 12px 16px;
-    border-radius: 14px;
+    margin-top: 12px;
+    margin-bottom: 4px;
+    padding: 12px 18px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -417,7 +423,6 @@
     font-size: 15.5px;
     font-weight: 700;
     line-height: 1.4;
-    box-sizing: border-box;
     box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
 .rl_garmin_flash.is-success {
@@ -451,15 +456,13 @@
     padding: 0;
 }
 
-/* באנר התראה למביאי הכיבוד ולאדמין החל מיום שני שבוע קודם */
+/* באנר התראה למביאי הכיבוד ולאדמין */
 .rl_refreshment_tray {
-    width: 94%;
-    max-width: 1060px;
-    margin: 10px auto 4px;
+    margin-top: 8px;
+    margin-bottom: 4px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    box-sizing: border-box;
+    gap: 10px;
 }
 .rl_refreshment_banner {
     display: flex;
@@ -486,6 +489,19 @@
     font-size: 11.5px;
     font-weight: 800;
 }
+.rl_refreshment_msg {
+    flex: 1;
+    font-family: "Assistant", sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #ffffff;
+    text-align: right;
+    line-height: 1.4;
+}
+.rl_refreshment_msg strong {
+    color: #fde047;
+    font-weight: 800;
+}
 .rl_refreshment_link {
     flex-shrink: 0;
     padding: 5px 14px;
@@ -497,19 +513,6 @@
     font-size: 12.5px;
     font-weight: 800;
     white-space: nowrap;
-}
-.rl_refreshment_msg {
-    flex: 1;
-    font-family: "Assistant", sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    color: #ffffff;
-    text-align: right;
-    line-height: 1.4;
-}
-.rl_refreshment_msg strong {
-    color: #fef08a;
-    font-weight: 800;
 }
 </style>
 
