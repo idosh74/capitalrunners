@@ -78,7 +78,7 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
     white-space: nowrap;
 }
 
-/* קוביית גרף 3 האירועים הקרובים בדשבורד */
+/* קוביית גרף האירועים הקרובים בדשבורד */
 .rl_upcoming_dash_card {
     margin-top: 18px;
 }
@@ -299,10 +299,10 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
     </section>
 
     <!-- קוביית גרף חדשה: האירועים הקרובים במועדון -->
-    <section class="rl_dash_card rl_upcoming_dash_card" aria-label="3 האירועים הקרובים במועדון">
+    <section class="rl_dash_card rl_upcoming_dash_card" aria-label="האירועים הקרובים במועדון">
         <div class="rl_card_head rl_card_head_flex">
             <div>
-                <h2 class="rl_card_title">3 האירועים הקרובים במועדון</h2>
+                <h2 class="rl_card_title">האירועים הקרובים במועדון</h2>
                 <p class="rl_card_subtitle">ספירה לאחור למרוצים ולמפגשים הקרובים של רצי הבירה</p>
             </div>
             <a href="upcoming_events.php" class="rl_up_all_link"><?php echo $isAdmin ? 'ניהול וכל האירועים ←' : 'ללוח האירועים המלא ←'; ?></a>
@@ -597,7 +597,7 @@ function renderClubEventsAlertsAndCube(clubEventsData) {
         $tray.hide();
     }
 
-    // 2. קוביית הגרף של 3 האירועים הקרובים
+    // 2. קוביית הגרף של האירועים הקרובים
     renderUpcomingEventsCube(clubEventsData);
 }
 
@@ -670,7 +670,7 @@ function renderUpcomingEventsCube(clubEventsData) {
 }
 
 function renderDashboard(d) {
-    // באנר התרעת שבוע + קוביית 3 האירועים הקרובים
+    // באנר התרעת שבוע + קוביית האירועים הקרובים
     renderClubEventsAlertsAndCube(d.upcoming_club_events || {});
 
     var $raceSel = $('#goalRaceSelect');
