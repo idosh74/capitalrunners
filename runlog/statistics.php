@@ -11,7 +11,7 @@ Pragma: no-cache
 Expires: 0>
 <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
 
-<title>הרוח השניה - סטטיסטיקה</title>
+<title>רצי הבירה - סטטיסטיקה</title>
 <link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
 <link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8/themes/base/jquery-ui.css" rel="stylesheet"
       type="text/css"/>
@@ -113,12 +113,32 @@ function renderMobileRunnerReport(rows) {
         if (!row || !row[0]) {
             return;
         }
+        var wType = row[2] || 'אימון';
+        var distVal = Number(row[3]) || 0;
+        var durTxt = (row[4] && row[4] !== '00:00:00') ? row[4].replace(/^00:/, '') : '';
+        var paceTxt = (row[5] && row[5] !== '--') ? row[5] : '';
+        var mainParts = [];
+
+        if (wType === 'שחייה') {
+            if (distVal > 0) mainParts.push(Math.round(distVal * 1000) + ' מ׳');
+            if (durTxt) mainParts.push(durTxt);
+            if (paceTxt) mainParts.push(paceTxt);
+        } else if (wType === 'קרוספיט') {
+            if (distVal > 0) mainParts.push(distVal.toFixed(1) + ' ק״מ ריצה');
+            if (durTxt) mainParts.push(durTxt);
+        } else {
+            mainParts.push(distVal + ' ק״מ');
+            if (paceTxt) mainParts.push(paceTxt);
+        }
+
         var card = $('<article class="mobile_runner_card"></article>');
         var header = $('<div class="mobile_runner_card_header"></div>');
-        header.append($('<strong></strong>').text(row[2] || 'אימון'));
+        header.append($('<strong></strong>').text(wType));
         header.append($('<span></span>').text(row[0]));
         card.append(header);
-        card.append($('<div class="mobile_runner_card_main"></div>').text((row[3] || 0) + ' ק״מ  ·  ' + (row[5] || '--')));
+        if (mainParts.length) {
+            card.append($('<div class="mobile_runner_card_main"></div>').text(mainParts.join('  ·  ')));
+        }
         var details = [];
         if (row[6] && row[6] !== '0') details.push('דופק ' + row[6]);
         if (row[8] && row[8] !== '0') details.push('טיפוס ' + row[8]);
@@ -246,7 +266,6 @@ function drawRunnerDataCallback(jsonData) {
 
     var data = new google.visualization.arrayToDataTable(jsonData.data, false);
 
-    // Create and draw the visualization.
     new google.visualization.ComboChart(document.getElementById('runnerweeks')).
         draw(data,
         {
@@ -359,10 +378,7 @@ function drawRunnerTableCallback(jsonData) {
         }
     });
     new google.visualization.Dashboard(document.getElementById('dashboard')).
-        // Establish bindings, declaring the both the slider and the category
-        // picker will drive both charts.
         bind([slider, categoryPicker], [table, table]).
-        // Draw the entire dashboard.
         draw(data);
 }
 
@@ -749,12 +765,9 @@ $(document).ready(function () {
 <?php require 'widgets/header.php'; ?>
 
 <script type="text/javascript">
-      google.charts.load('current', {
+    google.charts.load('current', {
         packages: ['controls', 'corechart', 'table']
-	});
-    //google.load('visualization', '1.0', {packages:['corechart']});
-    //google.load('visualization', '1.0', {packages:['controls']});
-    //google.load('visualization', '1.0', {packages:['table']});
+    });
 </script>
 
 <div class="RunLog statistics_page ui-widget" style="width:920px; margin-left:auto; margin-right:auto; padding-bottom:40px;">
