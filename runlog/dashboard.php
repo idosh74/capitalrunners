@@ -1174,6 +1174,74 @@ function simulateGarminSync() {
         }
     });
 }
+$(function () {
+    var search = window.location.search || '';
+    var match = search.match(/[?&]garmin=([a-zA-Z0-9_]+)/);
+    if (!match || !match[1]) {
+        return;
+    }
+
+    var code = match[1];
+    var messages = {
+        connected: {
+            type: 'is-success',
+            text: '✓ שעון ה-Garmin חובר בהצלחה! מעכשיו כל ריצה חדשה שתסתנכרן לשעון תמתין לך בראש היומן לאישור בלחיצה.'
+        },
+        cancelled: {
+            type: 'is-warn',
+            text: 'חיבור השעון בוטל במסך של Garmin. ניתן ללחוץ שוב על "⌚ חיבור שעון Garmin" בכל עת.'
+        },
+        state_expired: {
+            type: 'is-warn',
+            text: 'פג תוקף בקשת האימות (או שבוצעה לחיצה כפולה). לחץ שוב על "⌚ חיבור שעון Garmin" ונסה שנית.'
+        },
+        token_failed: {
+            type: 'is-error',
+            text: 'לא התקבל אישור גישה משרתי Garmin. מומלץ לפתוח את הדשבורד בדפדפן רגיל (Safari / Chrome ולא מתוך וואטסאפ) ולנסות שוב.'
+        },
+        userid_failed: {
+            type: 'is-error',
+            text: 'החיבור ל-Garmin אושר אך לא התקבל מזהה משתמש. נסה ללחוץ שוב על "⌚ חיבור שעון Garmin".'
+        },
+        missing_params: {
+            type: 'is-warn',
+            text: 'החזרה מ-Garmin הייתה חסרה פרטי אימות. נסה לחבר את השעון מתוך דפדפן רגיל.'
+        },
+        server_error: {
+            type: 'is-error',
+            text: 'אירעה שגיאה זמנית בשמירת החיבור מול השרת. נסה שוב בעוד דקה.'
+        },
+        error: {
+            type: 'is-error',
+            text: 'החיבור ל-Garmin לא הושלם. ודא שאתה מחובר לחשבון שלך באתר ונסה שוב.'
+        }
+    };
+
+    var cfg = messages[code] || messages.error;
+    var $box = $('#garminFlashNotice');
+    if ($box.length) {
+        $box.removeClass('is-success is-warn is-error').addClass(cfg.type).empty();
+        $box.append($('<span></span>').text(cfg.text));
+        var $closeBtn = $('<button type="button" class="rl_garmin_flash_close" title="סגור הודעה">✕</button>');
+        $closeBtn.on('click', function () {
+            $box.slideUp(180);
+        });
+        $box.append($closeBtn).slideDown(200);
+
+        // בהצלחה או בביטול - הסתרה אוטומטית אחרי 10 שניות (בשגיאה ההודעה נשארת עד שהמשתמש סוגר)
+        if (cfg.type === 'is-success') {
+            setTimeout(function () { $box.slideUp(250); }, 10000);
+        }
+    }
+
+    // ניקוי הפרמטר ?garmin=... משורת הכתובת כדי שרענון הדף לא יקפיץ שוב את ההודעה
+    if (window.history && window.history.replaceState) {
+        var cleanSearch = search
+            .replace(/([?&])garmin=[a-zA-Z0-9_]+&?/, '$1')
+            .replace(/[?&]$/, '');
+        window.history.replaceState({}, document.title, window.location.pathname + cleanSearch + window.location.hash);
+    }
+});
 
 </script>
 </body>
