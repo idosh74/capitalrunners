@@ -276,11 +276,6 @@
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
                     <li><a id="admin" href="users.php">משתמשים</a></li>
-                    <?php
-                    $stravaId = $memberAuthentication->getStravaId();
-                    if ($stravaId != null) { ?>
-                        <li><a id="strava_tab" href="strava.php">Strava</a></li>
-                    <?php } ?>
                     <?php if ($admin) { ?>
                         <li><a id="races_tab" href="races.php">מרוצים</a></li>
                     <?php } ?>
