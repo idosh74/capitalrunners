@@ -170,7 +170,7 @@ require_once 'php/html_page_init.php';
                 </table>
 
                 <div class="user_shoes">
-                    <label id="shoesSelectLabel" class="label" for="shoesSelect">נעל</label>
+                    <label id="shoesSelectLabel" class="label" for="shoeSelect">נעל אימון</label>
                     <span id='inactive_shoe'></span>
                     <select id="shoeSelect"></select>
                 </div>
@@ -189,7 +189,7 @@ require_once 'php/html_page_init.php';
                 </table>
 
                 <div class="user_shoes">
-                    <label class="label" for="extraShoeSelect">נעל</label>
+                    <label class="label" for="extraShoeSelect">נעל לחימום / שחרור</label>
                     <span id='inactive_extra_shoe'></span>
                     <select id="extraShoeSelect"></select>
                 </div>
