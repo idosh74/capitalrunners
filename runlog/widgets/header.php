@@ -25,14 +25,14 @@
     mysqli_set_charset($link, "utf8");
     mysqli_select_db($link, "u574399506_tlog") or die("Could not select database");
 
-    $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where date(run_date) = '" . date('Y-m-d') . "'";
+    $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id NOT IN (14, 15) and date(run_date) = '" . date('Y-m-d') . "'";
     $result_d = mysqli_query($link, $query_d) or die("Query failed");
     $row_d = mysqli_fetch_array($result_d, MYSQLI_ASSOC);
     if ($row_d['daily'] == "" or $row_d['daily'] == null) {
         $row_d['daily'] = 0;
     }
 
-    $query_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as weekly from tl_events where date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "'";
+    $query_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as weekly from tl_events where run_type_id NOT IN (14, 15) and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "'";
     $result_w = mysqli_query($link, $query_w) or die("Query failed");
     $row_w = mysqli_fetch_array($result_w, MYSQLI_ASSOC);
     if ($row_w['weekly'] == "" or $row_w['weekly'] == null) {
@@ -49,7 +49,7 @@
 
     $row_r_w = array('runner_weekly' => 0);
     if (!empty($runner_id)) {
-        $query_r_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as runner_weekly from tl_events where date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "' and tl_events.runner_id = '" . $runner_id . "'";
+        $query_r_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as runner_weekly from tl_events where run_type_id NOT IN (14, 15) and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "' and tl_events.runner_id = '" . $runner_id . "'";
         $result_r_w = mysqli_query($link, $query_r_w) or die("Query failed");
         $row_r_w = mysqli_fetch_array($result_r_w, MYSQLI_ASSOC);
         if ($row_r_w['runner_weekly'] == "" or $row_r_w['runner_weekly'] == null) {
@@ -267,18 +267,17 @@
                 <?php } ?>
                 <a id="logout" href="logout.php">התנתק</a>
             </div>
-         <div id="tabs">
+            <div id="tabs">
                 <ul class="tabrow">
                     <li><a id="dashboard_tab" href="dashboard.php">דשבורד</a></li>
                     <li><a id="runlog" href="runlog.php">יומן ריצה</a></li>
                     <li><a id="fedd" href="feed.php">מה עשו החבר'ה</a></li>
                     <li><a id="shoes" href="shoes.php">הנעליים שלי</a></li>
-                    <li><a id="courses" href="courses.php">המסלולים שלי</a></li>
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
                     <li><a id="admin" href="users.php">משתמשים</a></li>
                     <?php
-                    $stravaId =$memberAuthentication->getStravaId();
+                    $stravaId = $memberAuthentication->getStravaId();
                     if ($stravaId != null) { ?>
                         <li><a id="strava_tab" href="strava.php">Strava</a></li>
                     <?php } ?>
@@ -311,7 +310,7 @@
 </section>
 <?php } ?>
 <?php if (!empty($runner_id)) { ?>
-        <style>
+<style>
 .rl_garmin_tray {
     width: 94%;
     max-width: 1060px;
@@ -478,7 +477,6 @@
         return p.length === 3 ? (p[2] + '/' + p[1]) : isoDay;
     }
 
-    // פתיחה ישירה של חלון האימון מתוך הדף (אינה תלויה ב-Cache של functions.js במובייל)
     function openGarminDialogInline(pendingItem, defaultShoeId) {
         if (typeof Calendar !== 'undefined' && typeof Calendar.openGarminPendingDialog === 'function') {
             Calendar.openGarminPendingDialog(pendingItem, defaultShoeId);
@@ -570,7 +568,8 @@
             }
         });
 
-        SelectUtils.makeSelection('run_types', pendingItem.suggested_run_type_id || EventTypes.RECOVERY_RUN);
+        var suggestedType = pendingItem.suggested_run_type_id || EventTypes.RECOVERY_RUN;
+        SelectUtils.makeSelection('run_types', suggestedType);
         $('#run_types').trigger('change');
 
         if (defaultShoeId && defaultShoeId > 0) {
@@ -579,7 +578,11 @@
         }
 
         var distNum = parseFloat(pendingItem.distance_km) || 0;
-        $('#run_distance').val(Time.paddWithZero(distNum.toFixed(1)));
+        if (Number(suggestedType) === 14) {
+            $('#run_distance').val(String(Math.round(distNum * 1000)));
+        } else {
+            $('#run_distance').val(Time.paddWithZero(distNum.toFixed(1)));
+        }
         $('#run_time').val(Time.convertSecondsToHMMSS(parseInt(pendingItem.duration_sec, 10) || 0));
         $('#pulse').val(parseInt(pendingItem.avg_hr, 10) || 0);
         $('#max_pulse').val(parseInt(pendingItem.max_hr, 10) || 0);
@@ -602,7 +605,6 @@
         });
         if (!found) return;
 
-        // אם אנחנו ב-runlog.php והדיאלוג קיים בדף - פתח אותו מיד (גם אם functions.js ישן ב-Cache!)
         if ($('#create_update_event_dialog').length && typeof EventDialog !== 'undefined') {
             openGarminDialogInline(found, window.gGarminPendingCache.defaultShoeId);
             return;
@@ -648,16 +650,21 @@
                 }
 
                 $.each(list, function (_, item) {
-                    var distTxt = Number(item.distance_km || 0) > 0 ? (Number(item.distance_km).toFixed(1) + ' ק״מ') : 'אימון';
+                    var isSwimItem = (Number(item.suggested_run_type_id) === 14 || String(item.activity_type || '').indexOf('SWIM') !== -1);
+                    var distVal = Number(item.distance_km || 0);
+                    var distTxt = distVal > 0
+                        ? (isSwimItem ? (Math.round(distVal * 1000) + ' מ׳ שחייה') : (distVal.toFixed(1) + ' ק״מ'))
+                        : 'אימון';
                     var durTxt = fmtDurationHeb(item.duration_sec);
                     var dateTxt = fmtShortDate(item.run_day);
                     var summary = distTxt + (durTxt ? (' ב-' + durTxt) : '') + (dateTxt ? (' • ' + dateTxt) : '');
+                    var noun = isSwimItem ? 'נמצאה שחייה חדשה מהשעון' : (distVal > 0 ? 'נמצאה ריצה חדשה מהשעון' : 'נמצא אימון חדש מהשעון');
 
                     var $pill = $('<div class="rl_garmin_bubble" role="button" tabindex="0"></div>');
                     $pill.append('<span class="rl_garmin_badge">GARMIN</span>');
                     $pill.append(
                         $('<span class="rl_garmin_text"></span>').html(
-                            'נמצאה ריצה חדשה מהשעון (<strong>' + summary + '</strong>) — לחץ להשלמת סוג אימון והערות'
+                            noun + ' (<strong>' + summary + '</strong>) — לחץ להשלמת סוג אימון והערות'
                         )
                     );
                     var $dismiss = $('<button type="button" class="rl_garmin_dismiss" title="התעלם מאימון זה">✕</button>');
