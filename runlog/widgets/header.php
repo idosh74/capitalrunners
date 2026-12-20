@@ -465,25 +465,38 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
-    padding: 11px 16px;
+    padding: 13px 18px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #7c2d12 0%, #c2410c 55%, #db2777 100%);
+    background: linear-gradient(135deg, #4c1d95 0%, #be185d 100%);
     color: #ffffff;
-    box-shadow: 0 7px 18px rgba(194, 65, 12, 0.24);
-    border: 1px solid rgba(254, 240, 138, 0.45);
+    box-shadow: 0 8px 22px rgba(190, 24, 93, 0.25);
+    border: 1px solid rgba(253, 224, 71, 0.45);
     box-sizing: border-box;
 }
 .rl_refreshment_badge {
     flex-shrink: 0;
     padding: 3px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid #fef08a;
-    color: #fef08a;
+    background: rgba(253, 224, 71, 0.2);
+    border: 1px solid #fde047;
+    color: #fde047;
     font-family: "Rubik", "Assistant", sans-serif;
     font-size: 11.5px;
     font-weight: 800;
+}
+.rl_refreshment_link {
+    flex-shrink: 0;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #4c1d95 !important;
+    text-decoration: none;
+    font-family: "Rubik", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
 }
 .rl_refreshment_msg {
     flex: 1;
@@ -497,18 +510,6 @@
 .rl_refreshment_msg strong {
     color: #fef08a;
     font-weight: 800;
-}
-.rl_refreshment_link {
-    flex-shrink: 0;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #9a3412 !important;
-    text-decoration: none;
-    font-family: "Rubik", sans-serif;
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
 }
 </style>
 
