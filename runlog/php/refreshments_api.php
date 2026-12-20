@@ -1,6 +1,6 @@
 <?php
 require_once 'ajax_page_init.php';
-
+date_default_timezone_set('Asia/Jerusalem');
 header('Content-Type: application/json; charset=utf-8');
 
 $loggedMemberId = (int)$memberAuthentication->getMemberId();
@@ -124,10 +124,9 @@ try {
     ensureRefreshmentsSchema($conn);
 
     $action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : 'load';
-
-    // שליפה מהירה לבאנר ההתראה העליון בכל דפי האתר (לאדמין ול-2 מביאי הכיבוד החל מיום שני שבוע קודם)
     if ($action === 'my_alerts') {
         $todayIso = date('Y-m-d');
+        $maxDateIso = date('Y-m-d', strtotime('+21 days'));
         $stmt = $conn->prepare("
             SELECT s.id,
                    DATE_FORMAT(s.event_date, '%Y-%m-%d') AS event_date,
@@ -139,12 +138,11 @@ try {
             FROM tl_refreshment_schedule s
             LEFT JOIN tl_runners r1 ON r1.id = s.runner1_id
             LEFT JOIN tl_runners r2 ON r2.id = s.runner2_id
-            WHERE s.event_date >= CURDATE()
-              AND s.event_date <= DATE_ADD(CURDATE(), INTERVAL 14 DAY)
+            WHERE s.event_date >= :today
+              AND s.event_date <= :max_date
             ORDER BY s.event_date ASC, s.id ASC
         ");
-        $stmt->execute();
-        $alerts = array();
+        $stmt->execute(array(':today' => $todayIso, ':max_date' => $maxDateIso));
 
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $r1Id = (int)$row['runner1_id'];
