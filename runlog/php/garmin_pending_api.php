@@ -75,27 +75,37 @@ try {
         $stmt->execute(array(':rid' => $loggedRunnerId));
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('ok' => true)));
 
-    } elseif ($action === 'start_oauth') {
+        } elseif ($action === 'start_oauth') {
         if (GARMIN_CLIENT_ID === '') {
-            throw new Exception('מפתחות Garmin API טרם הוגדרו ב-garmin_config.php (ממתין לאישור מגרמין)');
+            throw new Exception('מפתחות Garmin API טרם הוגדרו ב-garmin_config.php');
         }
-        if (session_status() === PHP_SESSION_NONE) session_start();
+
+        // ניקוי טוקני אימות ישנים בני יותר משעה
+        $conn->exec("DELETE FROM tl_garmin_oauth_states WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 HOUR)");
+
         $verifier = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         $state = bin2hex(random_bytes(16));
-        $_SESSION['garmin_pkce_verifier'] = $verifier;
-        $_SESSION['garmin_oauth_state'] = $state;
+
+        $stmtState = $conn->prepare("
+            INSERT INTO tl_garmin_oauth_states (state_token, runner_id, code_verifier, created_at)
+            VALUES (:st, :rid, :cv, NOW())
+        ");
+        $stmtState->execute(array(
+            ':st'  => $state,
+            ':rid' => $loggedRunnerId,
+            ':cv'  => $verifier
+        ));
 
         $authUrl = GARMIN_AUTH_URL . '?' . http_build_query(array(
-            'client_id' => GARMIN_CLIENT_ID,
-            'response_type' => 'code',
-            'state' => $state,
-            'redirect_uri' => GARMIN_REDIRECT_URI,
-            'code_challenge' => $challenge,
+            'client_id'             => GARMIN_CLIENT_ID,
+            'response_type'         => 'code',
+            'state'                 => $state,
+            'redirect_uri'          => GARMIN_REDIRECT_URI,
+            'code_challenge'        => $challenge,
             'code_challenge_method' => 'S256'
         ));
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('auth_url' => $authUrl)));
-
     } elseif ($action === 'simulate_workout') {
         // סימולציה לבדיקת הבועה הסגולה וחלון האישור עוד לפני הגעת המפתחות מגרמין
         $fakeActId = 'sim_' . time();
