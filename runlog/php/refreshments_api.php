@@ -69,6 +69,54 @@ function resolveRunnerNameById($conn, $runnerId, $fallbackName = '') {
     return $row ? trim((string)$row['member_name']) : trim((string)$fallbackName);
 }
 
+/**
+ * מחזיר רשימת מתאמנים פעילים בלבד עבור תיבות הבחירה של מביאי הכיבוד
+ */
+function fetchActiveRunnersForRefreshments($conn) {
+    $cols = array();
+    try {
+        $stCols = $conn->query("SHOW COLUMNS FROM tl_runners");
+        while ($c = $stCols->fetch(PDO::FETCH_ASSOC)) {
+            $cols[strtolower($c['Field'])] = $c['Field'];
+        }
+    } catch (Exception $ignore) {}
+
+    $conditions = array("r.id <> 18600162", "TRIM(COALESCE(r.member_name, '')) <> ''");
+
+    // סינון לפי כל עמודות הסטטוס/תצוגה הפעילה שקיימות ב-tl_runners
+    if (isset($cols['m_show_profile'])) {
+        $conditions[] = "COALESCE(r.`" . $cols['m_show_profile'] . "`, 1) = 1";
+    }
+    if (isset($cols['active'])) {
+        $conditions[] = "COALESCE(r.`" . $cols['active'] . "`, 1) = 1";
+    }
+    if (isset($cols['m_is_active'])) {
+        $conditions[] = "COALESCE(r.`" . $cols['m_is_active'] . "`, 1) = 1";
+    }
+    if (isset($cols['is_active'])) {
+        $conditions[] = "COALESCE(r.`" . $cols['is_active'] . "`, 1) = 1";
+    }
+    if (isset($cols['deleted'])) {
+        $conditions[] = "COALESCE(r.`" . $cols['deleted'] . "`, 0) = 0";
+    }
+
+    $whereClause = implode(' AND ', $conditions);
+    $sql = "SELECT r.id, r.member_name
+            FROM tl_runners r
+            WHERE $whereClause
+            ORDER BY r.member_name ASC";
+
+    $list = array();
+    $stRunners = $conn->query($sql);
+    while ($ru = $stRunners->fetch(PDO::FETCH_ASSOC)) {
+        $list[] = array(
+            'id' => (int)$ru['id'],
+            'name' => $ru['member_name']
+        );
+    }
+    return $list;
+}
+
 try {
     $conn = getConnection();
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -208,7 +256,7 @@ try {
         exit;
     }
 
-    // Default: load full schedule + runners list for admin form
+    // Default: load full schedule + active runners list for admin form
     $showPast = (!empty($_GET['show_past']));
     $whereSql = $showPast ? "1=1" : "s.event_date >= CURDATE()";
     $orderSql = $showPast ? "s.event_date DESC, s.id DESC" : "s.event_date ASC, s.id ASC";
@@ -251,13 +299,7 @@ try {
 
     $runnersList = array();
     if ($isAdmin) {
-        $stRunners = $conn->query("SELECT id, member_name FROM tl_runners WHERE id <> 18600162 ORDER BY member_name ASC");
-        while ($ru = $stRunners->fetch(PDO::FETCH_ASSOC)) {
-            $runnersList[] = array(
-                'id' => (int)$ru['id'],
-                'name' => $ru['member_name']
-            );
-        }
+        $runnersList = fetchActiveRunnersForRefreshments($conn);
     }
 
     echo json_encode(array(
