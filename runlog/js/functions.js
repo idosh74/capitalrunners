@@ -120,6 +120,56 @@ var Calendar = {
         }, 80);
     },
 
+	    refreshWeeklyTotals:function () {
+        if (!$.fn.fullCalendar || !$('#calendar').length) {
+            return;
+        }
+        var view = $('#calendar').fullCalendar('getView');
+        if (!view || !view.visStart || !view.visEnd) {
+            return;
+        }
+        var the_member_id = $('#users').val();
+        if (!the_member_id) {
+            return;
+        }
+        var weekends = [];
+        var cursor = new Date(view.visStart.getTime());
+        cursor.setHours(12, 0, 0, 0);
+        var endLimit = new Date(view.visEnd.getTime());
+        endLimit.setHours(12, 0, 0, 0);
+
+        while (cursor < endLimit) {
+            if (cursor.getDay() === 6) {
+                weekends.push(cursor.getFullYear() + '-' + (cursor.getMonth() + 1) + '-' + cursor.getDate());
+            }
+            cursor.setDate(cursor.getDate() + 1);
+        }
+        if (!weekends.length) {
+            return;
+        }
+
+        $.ajax({
+            url: 'php/get_weekly_totals.php',
+            dataType: 'text',
+            cache: false,
+            data: {
+                request: JSON.stringify({
+                    member_id: the_member_id,
+                    weekends: weekends
+                })
+            },
+            success: function (txt) {
+                var doc = Utils.parseJSON(txt);
+                if (doc.status.ecode != STATUS_ERR && doc.data) {
+                    $('#calendar span.week-total-distance').each(function (i, el) {
+                        el.innerHTML = (doc.data[i] == null) ? '' : doc.data[i];
+                    });
+                }
+            }
+        });
+    },
+
+
     initMobileAgenda:function () {
         if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
             return;
@@ -458,6 +508,7 @@ var Calendar = {
                                 } else {
                                     $eventDialog.dialog("close");
                                     $('#calendar').fullCalendar('refetchEvents');
+									Calendar.refreshWeeklyTotals();
                                     Calendar.refreshMobileAgenda();
                                     if (typeof refreshDashboardMetrics === 'function') {
                                         refreshDashboardMetrics();
@@ -489,6 +540,7 @@ var Calendar = {
                                                 + doc.status.emessage);
                                         } else {
                                             $('#calendar').fullCalendar('refetchEvents');
+											Calendar.refreshWeeklyTotals();
                                             Calendar.refreshMobileAgenda();
                                             if (typeof refreshDashboardMetrics === 'function') {
                                                 refreshDashboardMetrics();
@@ -585,6 +637,7 @@ var Calendar = {
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
                                         $('#calendar').fullCalendar('refetchEvents');
+										Calendar.refreshWeeklyTotals();
                                     }
                                     if (Calendar.mobileMonth) {
                                         Calendar.mobileMonth = new Date(jsDate.getFullYear(), jsDate.getMonth(), 1);
@@ -680,7 +733,8 @@ var Calendar = {
                                     } else {
                                         $eventDialog.dialog("close");
                                         $('#calendar').fullCalendar('refetchEvents');
-                                        Calendar.refreshMobileAgenda();
+                                        Calendar.refreshWeeklyTotals();
+										Calendar.refreshMobileAgenda();
                                         if (typeof refreshDashboardMetrics === 'function') {
                                             refreshDashboardMetrics();
                                         }
@@ -1830,6 +1884,7 @@ var Functions = {
 
     userChanged:function () {
         $('#calendar').fullCalendar('refetchEvents');
+		Calendar.refreshWeeklyTotals();
         EventDialog.initShoesAndCourses();
     }
 };
