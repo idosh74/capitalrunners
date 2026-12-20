@@ -298,7 +298,7 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
         </article>
     </section>
 
-    <!-- קוביית גרף חדשה: 3 האירועים הקרובים במועדון -->
+    <!-- קוביית גרף חדשה: האירועים הקרובים במועדון -->
     <section class="rl_dash_card rl_upcoming_dash_card" aria-label="3 האירועים הקרובים במועדון">
         <div class="rl_card_head rl_card_head_flex">
             <div>
