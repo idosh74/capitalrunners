@@ -62,6 +62,12 @@ function mapGarminTypeToRunLogType($garminType, $distanceKm) {
     if (strpos($t, 'TRAIL') !== false) {
         return 12; // TRAIL_RUN
     }
+        if (strpos($t, 'SWIM') !== false) {
+        return 14; // שחייה
+    }
+    if (strpos($t, 'HIIT') !== false || strpos($t, 'CROSSFIT') !== false || strpos($t, 'CARDIO') !== false) {
+        return 15; // קרוספיט
+    }
     if (strpos($t, 'STRENGTH') !== false || strpos($t, 'FITNESS') !== false || strpos($t, 'WEIGHT') !== false) {
         return 13; // POWER (אימון כח)
     }
