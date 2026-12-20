@@ -474,7 +474,7 @@ var Calendar = {
             return;
         }
 
-        EventDialog.reset();
+        EventDialog.reset(true);
         $('#create_update_event_dialog').dialog({
             height:550,
             width:500,
@@ -664,9 +664,12 @@ var Calendar = {
         SelectUtils.makeSelection('run_types', suggestedType);
         $('#run_types').trigger('change');
 
-        if (defaultShoeId && defaultShoeId > 0) {
+        // אם לא נמצאה נעל משויכת לסוג האימון המוצע, נשתמש בנעל ברירת המחדל מהשרת
+        if (Number($('#shoeSelect').val()) === NOT_SELECTED && defaultShoeId && defaultShoeId > 0) {
             SelectUtils.makeSelection('shoeSelect', defaultShoeId);
-            SelectUtils.makeSelection('extraShoeSelect', defaultShoeId);
+            if (Number($('#extraShoeSelect').val()) === NOT_SELECTED) {
+                SelectUtils.makeSelection('extraShoeSelect', defaultShoeId);
+            }
         }
 
         var distNum = parseFloat(pendingItem.distance_km) || 0;
@@ -974,6 +977,11 @@ var EventFormatter = {
 
 var EventDialog = {
 
+    userShoesMeta: [],
+    isEditingExisting: false,
+    isLoadingExistingData: false,
+    shoesDetached: false,
+
     init:function () {
         this.initRunTypes();
         this.initRPE();
@@ -992,6 +1000,80 @@ var EventDialog = {
 		$('#max_pulse').val('0');
 		$('#elevation').val('0');
  		$('#weight').mask('99.9', {placeholder:"0"});    
+    },
+
+    findAssignedShoeForRunType:function (runType) {
+        runType = Number(runType);
+        var list = EventDialog.userShoesMeta || [];
+        for (var i = 0; i < list.length; i++) {
+            var assigned = String(list[i].assigned_run_types || '');
+            if (!assigned) continue;
+            var parts = assigned.split(',');
+            for (var j = 0; j < parts.length; j++) {
+                if (parseInt(parts[j], 10) === runType) {
+                    return list[i].value;
+                }
+            }
+        }
+        return null;
+    },
+
+    findWarmupDefaultShoe:function () {
+        var list = EventDialog.userShoesMeta || [];
+        for (var i = 0; i < list.length; i++) {
+            if (Number(list[i].is_warmup_default) === 1) {
+                return list[i].value;
+            }
+        }
+        return null;
+    },
+
+    applyAutoShoeForRunType:function (runType) {
+        if (EventDialog.isLoadingExistingData) {
+            return;
+        }
+        runType = Number(runType);
+        var nonShoeTypes = [
+            EventTypes.OTHER_SPORT,
+            EventTypes.REST_DAY,
+            EventTypes.EVENT_CANCELED,
+            EventTypes.POWER,
+            EventTypes.SWIMMING,
+            EventTypes.CROSSFIT
+        ];
+        if ($.inArray(runType, nonShoeTypes) !== -1) {
+            return;
+        }
+        if ($('#shoeSelect option').length === 0) {
+            return;
+        }
+
+        // במצב עריכת אימון קיים: לא נדרוס נעל שכבר נשמרה באימון, אלא אם לא נבחרה נעל כלל
+        if (EventDialog.isEditingExisting && Number($('#shoeSelect').val()) > 0) {
+            return;
+        }
+
+        var matchedShoeId = EventDialog.findAssignedShoeForRunType(runType);
+        var warmupDefaultId = EventDialog.findWarmupDefaultShoe();
+
+        if (matchedShoeId != null) {
+            $('#shoeSelect').show();
+            $('#inactive_shoe').hide();
+            SelectUtils.makeSelection('shoeSelect', matchedShoeId);
+        }
+
+        // בחירת נעל לחימום/שחרור:
+        // אם המשתמש הגדיר נעל ברירת מחדל לחימום/שחרור - נבחר אותה אוטומטית בתוספת מרחק;
+        // אחרת נעקוב אחרי נעל האימון המרכזי (כל עוד המשתמש לא הפריד ידנית)
+        if (warmupDefaultId != null && (!EventDialog.shoesDetached || Number($('#extraShoeSelect').val()) === NOT_SELECTED)) {
+            $('#extraShoeSelect').show();
+            $('#inactive_extra_shoe').hide();
+            SelectUtils.makeSelection('extraShoeSelect', warmupDefaultId);
+        } else if (!EventDialog.shoesDetached && matchedShoeId != null) {
+            $('#extraShoeSelect').show();
+            $('#inactive_extra_shoe').hide();
+            SelectUtils.makeSelection('extraShoeSelect', matchedShoeId);
+        }
     },
 
     configureDistanceInputForMode:function (isSwimMeters) {
@@ -1093,12 +1175,13 @@ var EventDialog = {
         }
     },
 
-    reset:function () {
+    reset:function (forEditExisting) {
+        EventDialog.isEditingExisting = !!forEditExisting;
+        EventDialog.isLoadingExistingData = !!forEditExisting;
         EventDialog.lastIsSwimMode = false;
         EventDialog.configureDistanceInputForMode(false);
-        SelectUtils.makeSelection('run_types', EventTypes.RECOVERY_RUN);
-        $('#run_types').trigger('change');
-        SelectUtils.makeSelection('rpe', RPE.EASY1);
+        EventDialog.shoesDetached = false;
+
         SelectUtils.resetSelect('courseSelect');
         SelectUtils.resetSelect('raceSelect');
         SelectUtils.resetSelect('shoeSelect');
@@ -1107,7 +1190,10 @@ var EventDialog = {
         SelectUtils.resetSelect('extraShoeSelect');
         $('#extraShoeSelect').show();
         $('#inactive_extra_shoe').hide();
-        EventDialog.shoesDetached = false;
+
+        SelectUtils.makeSelection('run_types', EventTypes.RECOVERY_RUN);
+        $('#run_types').trigger('change');
+        SelectUtils.makeSelection('rpe', RPE.EASY1);
 
         $('#run_distance').val('00.0');
         $('#run_time').val('0:00:00');
@@ -1169,6 +1255,7 @@ var EventDialog = {
         $.ajax({
             url:'php/get_shoes_and_courses.php',
             dataType:'text',
+            cache:false,
             data:{
                 member_id:the_member_id
             },
@@ -1177,6 +1264,7 @@ var EventDialog = {
                 if (doc.status.ecode == STATUS_ERR) {
                     alert("Fetch shoes and courses failed: " + doc.status.emessage);
                 } else {
+                    EventDialog.userShoesMeta = doc.data.shoes || [];
                     EventDialog.initSelect('shoeSelect', doc.data.shoes, SELECT_SHOE_PROMPT, '.user_shoes');
                     EventDialog.initSelect('extraShoeSelect', doc.data.shoes, SELECT_SHOE_PROMPT, '.user_shoes');
                     EventDialog.initSelect('courseSelect', doc.data.courses, SELECT_COURSE_PROMPT, '#user_courses', 'length');
@@ -1259,7 +1347,6 @@ var EventDialog = {
             eventFields.shoe_id = NOT_SELECTED;
             eventFields.extra_shoe_id = NOT_SELECTED;
         } else if (runType == EventTypes.CROSSFIT) {
-            // קרוספיט: זמן אימון + ק״מ ריצה אופציונלי (ברירת מחדל 0) + דופק ממוצע + מלל
             var rawCfDist = $.trim($('#run_distance').val());
             var cfDistVal = (rawCfDist === '' || rawCfDist === '00.0') ? 0 : parseFloat(rawCfDist);
             if (isNaN(cfDistVal) || cfDistVal < MIN_RUN_DISTANCE || cfDistVal > MAX_RUN_DISTANCE) {
@@ -1276,7 +1363,6 @@ var EventDialog = {
             eventFields.shoe_id = NOT_SELECTED;
             eventFields.extra_shoe_id = NOT_SELECTED;
         } else if (runType == EventTypes.SWIMMING) {
-            // שחייה: הזנה במטרים שלמים והמרה לק״מ לשמירה תקנית ב-DB
             var rawMeters = $.trim($('#run_distance').val());
             var metersVal = rawMeters === '' ? 0 : parseInt(rawMeters, 10);
             if (isNaN(metersVal) || metersVal < 0 || metersVal > 99900) {
@@ -1308,10 +1394,10 @@ var EventDialog = {
             eventFields.course_id = $('#courseSelect').val();
             eventFields.shoe_id = $('#shoeSelect').val();
             eventFields.extra_shoe_id = $('#extraShoeSelect').val();
-            if (runType == EventTypes.RECOVERY_RUN || runType == EventTypes.TRAIL_RUN) {
+            if (runType == EventTypes.RECOVERY_RUN) {
                 eventFields.extra_run_distance = 0;
             }
-            if (eventFields.extra_run_distance == 0) {
+            if (parseFloat(eventFields.extra_run_distance) == 0) {
                 eventFields.extra_shoe_id = NOT_SELECTED;
             }
         }
@@ -1352,6 +1438,8 @@ var EventDialog = {
     },
 
     setData:function (calEvent) {
+        EventDialog.isEditingExisting = true;
+        EventDialog.isLoadingExistingData = true;
         $.ajax({
             url:'php/get_event_details.php',
             dataType:'text',
@@ -1362,6 +1450,7 @@ var EventDialog = {
             success:function (txt) {
                 var doc = Utils.parseJSON(txt);
                 if (doc.status.ecode == STATUS_ERR) {
+                    EventDialog.isLoadingExistingData = false;
                     alert("Get event details failed: " + doc.status.emessage);
                 } else {
                     var loadedRunTypeId = Number(doc.data.selected_run_type.id);
@@ -1387,6 +1476,17 @@ var EventDialog = {
                     }
                     $('#run_time').val(Time.convertSecondsToHMMSS(fields.run_time));
                     $('#extra_run_distance').val(Time.paddWithZero(fields.extra_distance));
+
+                    // אם באימון הקיים לא היה מרחק חימום/שחרור אך הוגדרה נעל חימום ברירת מחדל, נציב אותה מראש לנוחות המשתמש אם יוסיף חימום בעריכה
+                    if ((parseFloat(fields.extra_distance) || 0) === 0 && Number($('#extraShoeSelect').val()) === NOT_SELECTED) {
+                        var warmupDef = EventDialog.findWarmupDefaultShoe();
+                        if (warmupDef != null) {
+                            SelectUtils.makeSelection('extraShoeSelect', warmupDef);
+                        } else if (Number($('#shoeSelect').val()) > 0) {
+                            SelectUtils.makeSelection('extraShoeSelect', $('#shoeSelect').val());
+                        }
+                    }
+
                     $('#notesContainer').empty().append('<textarea id="notes"></textarea>');
                     $('#notes').val(fields.notes).elastic();
                     TextLimit.attach($('#notes'), TextLimit.NOTES_MAX);
@@ -1395,8 +1495,14 @@ var EventDialog = {
 					$('#max_pulse').val(fields.max_pulse);
 					$('#elevation').val(fields.elevation);
 				 	$('#weight').val(Time.paddWithZero(fields.weight));
+                    EventDialog.isLoadingExistingData = false;
+                    // במידה שהאימון נשמר בעבר ללא נעל כלל - נשלים לפי השיוך; אם המשתמש יחליף סוג אימון מעכשיו, השיוך האוטומטי יעבוד
+                    EventDialog.isEditingExisting = false;
                     EventDialog.calculatePace();
                 }
+            },
+            error:function () {
+                EventDialog.isLoadingExistingData = false;
             }
         });
     },
@@ -1443,7 +1549,6 @@ var EventDialog = {
             $('#race_main').hide();
         }
         else if (runType == EventTypes.CROSSFIT) {
-            // קרוספיט: דופק ממוצע + ק״מ ריצה אופציונלי + זמן אימון + מלל
             $('#user_courses').hide();
             $('#pulse_c').show();
             $pulseLabel.text('דופק ממוצע');
@@ -1464,7 +1569,6 @@ var EventDialog = {
             $('#run_pace').html('');
         }
         else if (runType == EventTypes.SWIMMING) {
-            // שחייה: מרחק במטרים + זמן אימון + קצב ל-100 מ׳ + מלל
             $('#user_courses').hide();
             $('#pulse_c').hide();
             $('#max_pulse_c').hide();
@@ -1488,6 +1592,7 @@ var EventDialog = {
             $('#duration_distance_pace').show();
             if ($('#shoeSelect option').length > 0) {
                 $('#main_run .user_shoes').show();
+                $('#extra_run .user_shoes').show();
             }
 			$('#pulse_c').show();
 			$('#max_pulse_c').show();
@@ -1495,7 +1600,7 @@ var EventDialog = {
 			$('#weight_c').show();
             $('#rpe_main').show();
 
-            if (runType == EventTypes.RECOVERY_RUN || runType == EventTypes.TRAIL_RUN) {
+            if (runType == EventTypes.RECOVERY_RUN) {
                 $('#extra_run').hide();
                 $('#duration_distance_pace .separator').hide();
             } else {
@@ -1507,6 +1612,9 @@ var EventDialog = {
             } else {
                 $('#race_main').hide();
             }
+
+            // בחירה אוטומטית של נעל האימון + נעל החימום/שחרור לפי סוג האימון שנבחר
+            EventDialog.applyAutoShoeForRunType(runType);
             EventDialog.calculatePace();
         }
     },
@@ -1522,7 +1630,9 @@ var EventDialog = {
     },
 
     shoeChanged:function () {
-        if (!EventDialog.shoesDetached) {
+        // אם המשתמש לא בחר ידנית נעל חימום שונה ולא הוגדרה נעל חימום קבועה - נעל החימום תסתנכרן עם הנעל הראשית
+        var warmupDef = EventDialog.findWarmupDefaultShoe();
+        if (!EventDialog.shoesDetached && warmupDef == null) {
             $('#extraShoeSelect').val($('#shoeSelect').val());
         }
     },
@@ -1901,7 +2011,7 @@ var Utils = {
     },
 
     htmlEscape:function (s) {
-        return s.replace(/&/g, '&amp;')
+        return String(s).replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/'/g, '&#039;')
