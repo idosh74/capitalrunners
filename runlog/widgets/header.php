@@ -269,7 +269,7 @@
                 <a id="logout" href="logout.php">התנתק</a>
             </div>
             <div id="tabs">
-                <ul class="tabrow">
+           <ul class="tabrow">
                     <li><a id="dashboard_tab" href="dashboard.php">דשבורד</a></li>
                     <li><a id="runlog" href="runlog.php">יומן ריצה</a></li>
                     <li><a id="fedd" href="feed.php">מה עשו החבר'ה</a></li>
@@ -278,9 +278,11 @@
                     <li><a id="shoes" href="shoes.php">הנעליים שלי</a></li>
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
-                    <li><a id="admin" href="users.php">משתמשים</a></li>
                     <?php if ($admin) { ?>
                         <li><a id="races_tab" href="races.php">מרוצים</a></li>
+                        <li><a id="admin" href="users.php">משתמשים</a></li>
+                    <?php } else { ?>
+                        <li><a id="user_settings_tab" href="user_settings.php">הגדרות משתמש</a></li>
                     <?php } ?>
                 </ul>
             </div>
