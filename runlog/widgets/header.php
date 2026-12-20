@@ -409,6 +409,7 @@
 <script>
 (function () {
     window.gGarminPendingCache = { items: [], defaultShoeId: 0 };
+    var autoApproveHandled = false;
 
     function fmtDurationHeb(sec) {
         sec = parseInt(sec, 10) || 0;
@@ -427,6 +428,11 @@
         return p.length === 3 ? (p[2] + '/' + p[1]) : isoDay;
     }
 
+    function isOnRunlogPage() {
+        var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        return (page === 'runlog.php' || $('#create_update_event_dialog').length > 0);
+    }
+
     window.openGarminPendingItem = function (pendingId) {
         var found = null;
         $.each(window.gGarminPendingCache.items, function (_, it) {
@@ -434,16 +440,26 @@
         });
         if (!found) return;
 
-        // אם אנחנו ביומן הריצה ויש חלון אימון בדף - פתח אותו מיד במקום! אחרת עבור ליומן ופתח אותו אוטומטית
-        if ($('#create_update_event_dialog').length && typeof Calendar !== 'undefined' && Calendar.openGarminPendingDialog) {
+        // אם הדיאלוג והפונקציה קיימים בדף - פתח מיד
+        if ($('#create_update_event_dialog').length && typeof Calendar !== 'undefined' && typeof Calendar.openGarminPendingDialog === 'function') {
             Calendar.openGarminPendingDialog(found, window.gGarminPendingCache.defaultShoeId);
-        } else {
-            window.location.href = 'runlog.php?approveGarmin=' + encodeURIComponent(found.id);
+            return;
         }
+
+        // הגנה מלופ במובייל: אם אנחנו כבר ב-runlog.php, אל תבצע redirect לעצמך!
+        if (isOnRunlogPage()) {
+            alert('קבצי היומן התעדכנו — רענן את הדף פעם אחת (משיכה למטה) ונסה שוב.');
+            return;
+        }
+
+        window.location.href = 'runlog.php?approveGarmin=' + encodeURIComponent(found.id);
     };
 
     window.dismissGarminPendingItem = function (pendingId, ev) {
-        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (ev) {
+            if (ev.stopPropagation) ev.stopPropagation();
+            if (ev.preventDefault) ev.preventDefault();
+        }
         if (!confirm('להתעלם מאימון זה מהשעון ולא להציג אותו שוב?')) return;
         $.post('php/garmin_pending_api.php', { action: 'dismiss', pending_id: pendingId }, function () {
             window.refreshGarminPendingBanner();
@@ -454,6 +470,7 @@
         $.ajax({
             url: 'php/garmin_pending_api.php',
             dataType: 'json',
+            cache: false,
             data: { action: 'list_pending' },
             success: function (res) {
                 if (!res || !res.data) return;
@@ -492,16 +509,30 @@
 
                 $tray.show();
 
-                // אם הגענו מדף אחר עם ?approveGarmin=ID - נפתח את החלון אוטומטית ברגע שהיומן מוכן
-                if (window.location.search.indexOf('approveGarmin=') !== -1 && $('#create_update_event_dialog').length) {
+                // פתיחה אוטומטית חד-פעמית בלבד אם הגענו עם ?approveGarmin=ID
+                if (!autoApproveHandled && window.location.search.indexOf('approveGarmin=') !== -1) {
+                    autoApproveHandled = true;
                     var m = window.location.search.match(/[?&]approveGarmin=(\d+)/);
-                    if (m && m[1]) {
+                    // ניקוי מיידי של ה-URL לפני הכל כדי למנוע לופ בכל מצב
+                    if (window.history && window.history.replaceState) {
+                        var cleanQuery = window.location.search
+                            .replace(/([?&])approveGarmin=\d+&?/, '$1')
+                            .replace(/[?&]$/, '');
+                        window.history.replaceState({}, document.title, window.location.pathname + cleanQuery);
+                    }
+                    if (m && m[1] && $('#create_update_event_dialog').length) {
                         var targetId = parseInt(m[1], 10);
-                        if (window.history && window.history.replaceState) {
-                            var clean = window.location.pathname + window.location.search.replace(/[?&]approveGarmin=\d+/, '').replace(/^&/, '?');
-                            window.history.replaceState({}, document.title, clean);
-                        }
-                        setTimeout(function () { window.openGarminPendingItem(targetId); }, 350);
+                        // ניסיון פתיחה עם המתנה קצרה עד ש-Calendar ב-functions.js מסיים להיטען במובייל
+                        var tries = 0;
+                        var waitTimer = setInterval(function () {
+                            tries++;
+                            if (typeof Calendar !== 'undefined' && typeof Calendar.openGarminPendingDialog === 'function') {
+                                clearInterval(waitTimer);
+                                window.openGarminPendingItem(targetId);
+                            } else if (tries >= 15) {
+                                clearInterval(waitTimer);
+                            }
+                        }, 150);
                     }
                 }
             }
@@ -516,6 +547,7 @@
     });
 })();
 </script>
+
 <?php } ?>
 
 <script>
