@@ -10,6 +10,7 @@ require_once 'utils.php';
 require_once 'ValidationResult.php';
 require_once 'NumberRange.php';
 require_once 'constants.php';
+require_once 'shoe_common.php';
 
 /**
  *  $eventFields - event fields
@@ -19,13 +20,12 @@ function validateEventFields($eventFields) {
     //
     // Distance
     //
-    $distances = array (
-        "run_distance"=> new NumberRange(MIN_RUN_DISTANCE, MAX_RUN_DISTANCE),
+    $distances = array(
+        "run_distance" => new NumberRange(MIN_RUN_DISTANCE, MAX_RUN_DISTANCE),
         "extra_run_distance" => new NumberRange(MIN_EXTRA_DISTANCE, MAX_EXTRA_DISTANCE)
     );
     $keys = array_keys($distances);
-    foreach ($keys as $key) {
-        $validationResult = validateRealInRange($eventFields->{$key},$distances[$key]);
+    foreach ($keys as $key) {$validationResult = validateRealInRange($eventFields->{$key}, $distances[$key]);
         if (!$validationResult->isValid()) {
             return $validationResult;
         }
@@ -33,13 +33,12 @@ function validateEventFields($eventFields) {
     //
     // Time
     //
-    $times = array (
-        "run_time"=> new NumberRange(MIN_RUN_TIME, MAX_RUN_TIME),
+    $times = array(
+        "run_time" => new NumberRange(MIN_RUN_TIME, MAX_RUN_TIME),
     );
 
     $keys = array_keys($times);
-    foreach ($keys as $key) {
-        $validationResult = validateIntInRange($eventFields->{$key}, $times[$key]);
+    foreach ($keys as $key) {$validationResult = validateIntInRange($eventFields->{$key}, $times[$key]);
         if (!$validationResult->isValid()) {
             return $validationResult;
         }
@@ -50,54 +49,55 @@ function validateEventFields($eventFields) {
     }
 
     return new ValidationResult(true, "no problem");
-
 }
 
 function getEventFields() {
-    //
-    // Make sure we have the input and it is a valid JSON
-    //
-    $eventFieldsStr = isset($_POST['event_fields']) ? $_POST['event_fields'] : (isset($_GET['event_fields']) ? $_GET['event_fields'] : null);
+    $eventFieldsStr = isset($_POST['event_fields']) ?$_POST['event_fields'] : (isset($_GET['event_fields']) ?$_GET['event_fields'] : null);
     if ($eventFieldsStr === null) {
         die(getErrorStatusWithDummyData("Mandatory input - event_fields was not found."));
     }
-    $eventFields = json_decode($eventFieldsStr);
-    $json_decode_error = json_last_error();
+    $eventFields = json_decode($eventFieldsStr);$json_decode_error = json_last_error();
     if ($json_decode_error != JSON_ERROR_NONE) {
         die(getErrorStatusWithDummyData("Failed to decode JSON - " . getJSONDEcodeErrDesc($json_decode_error)));
     }
     return $eventFields;
-
 }
+
 /**
- * Get the user shoes
+ * Get the user active shoes (including workout-type assignments & warmup/cooldown default flag)
  */
 function getUserShoes($conn,$member_id) {
-    $sql = "SELECT shoe_name AS label, id AS value, CONCAT(EXTRACT(MONTH FROM start_using_date), '.', EXTRACT(YEAR FROM start_using_date)) AS title FROM  tl_shoes  WHERE  runner_id = '" . $member_id . "' and active = true";
-    $stmt = $conn->query($sql);
-    $resultShoes = $stmt->fetchAll(PDO :: FETCH_ASSOC);
-    return $resultShoes;
+    ensureShoeMappingColumns($conn);$sql = "SELECT shoe_name AS label,
+                   id AS value,
+                   CONCAT(EXTRACT(MONTH FROM start_using_date), '.', EXTRACT(YEAR FROM start_using_date)) AS title,
+                   COALESCE(assigned_run_types, '') AS assigned_run_types,
+                   COALESCE(is_warmup_default, 0) AS is_warmup_default
+            FROM tl_shoes
+            WHERE runner_id = :rid AND active = true
+            ORDER BY id DESC";
+    $stmt = $conn->prepare($sql);
+    $stmt->execute(array(':rid' =>$member_id));
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
 /**
  * Get the user courses
  */
-function getUserCourses($conn,$member_id) {
-    $sql = "SELECT course_name as label, id as value , description as title, length from tl_courses where runner_id = '" . $member_id . "'";
+function getUserCourses($conn, $member_id) {$sql = "SELECT course_name as label, id as value , description as title, length from tl_courses where runner_id = '" . $member_id . "'";
     $stmt = $conn->query($sql);
-    $resultCourses = $stmt->fetchAll(PDO :: FETCH_ASSOC);
+    $resultCourses =$stmt->fetchAll(PDO::FETCH_ASSOC);
     return $resultCourses;
 }
 
 /**
  * Get latest races
  */
-function getLastRaces($conn) {
-    $sql = "SELECT concat(tl_races.race_name,' - ',tl_race_type.type) as label, tl_races.id as value  FROM `tl_races` 
+function getLastRaces($conn) {$sql = "SELECT concat(tl_races.race_name,' - ',tl_race_type.type) as label, tl_races.id as value  FROM `tl_races` 
     left outer join tl_race_type on tl_races.type_id=tl_race_type.id
     where tl_races.race_date > DATE_SUB(CURDATE(),INTERVAL 1000 DAY)
     and tl_races.race_date <= DATE_SUB(CURDATE(),INTERVAL -1 DAY)
     order by tl_races.race_date desc";
     $stmt = $conn->query($sql);
-    $resultRaces = $stmt->fetchAll(PDO :: FETCH_ASSOC);
+    $resultRaces =$stmt->fetchAll(PDO::FETCH_ASSOC);
     return $resultRaces;
 }
