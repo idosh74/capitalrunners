@@ -311,7 +311,7 @@
 </section>
 <?php } ?>
 <?php if (!empty($runner_id)) { ?>
-                                <style>
+        <style>
 .rl_garmin_tray {
     width: 94%;
     max-width: 1060px;
@@ -404,7 +404,57 @@
     border-color: #f0abfc !important;
     color: #a21caf !important;
 }
+
+/* באנר חיווי לאחר חזרה מחיבור Garmin */
+.rl_garmin_flash {
+    width: 94%;
+    max-width: 1060px;
+    margin: 12px auto 4px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: "Assistant", sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    box-sizing: border-box;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+.rl_garmin_flash.is-success {
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+}
+.rl_garmin_flash.is-warn {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+}
+.rl_garmin_flash.is-error {
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+}
+.rl_garmin_flash_close {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: rgba(255, 255, 255, 0.7);
+    color: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 24px;
+    text-align: center;
+    padding: 0;
+}
 </style>
+
 <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
 <script>
 (function () {
