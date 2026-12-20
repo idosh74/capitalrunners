@@ -1,0 +1,277 @@
+<?php
+require_once 'ajax_page_init.php';
+
+header('Content-Type: application/json; charset=utf-8');
+
+$loggedMemberId = (int)$memberAuthentication->getMemberId();
+$isAdmin = ($memberAuthentication->isAdmin() == 1);
+
+if ($loggedMemberId <= 0) {
+    echo json_encode(array(
+        'status' => array('ecode' => 1, 'emessage' => 'משתמש לא מחובר'),
+        'data' => null
+    ));
+    exit;
+}
+
+function ensureRefreshmentsSchema($conn) {
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_refreshment_schedule (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        event_date DATE NOT NULL,
+        runner1_id INT NOT NULL DEFAULT 0,
+        runner1_name VARCHAR(255) NOT NULL DEFAULT '',
+        runner2_id INT NOT NULL DEFAULT 0,
+        runner2_name VARCHAR(255) NOT NULL DEFAULT '',
+        notes VARCHAR(255) NOT NULL DEFAULT '',
+        created_by INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_ref_date (event_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function requireRefreshmentAdmin($isAdmin) {
+    if (!$isAdmin) {
+        throw new Exception('פעולה זו מורשית למנהלי מערכת (Admin) בלבד.');
+    }
+}
+
+/**
+ * מחשב את תאריך יום שני של השבוע הקודם לתאריך הכיבוד:
+ * השבוע בישראל מתחיל ביום ראשון -> מוצאים את יום ראשון של שבוע האירוע, ומחסירים 6 ימים ליום שני של השבוע הקודם.
+ */
+function getAlertStartMondayIso($eventDateIso) {
+    $evTs = strtotime($eventDateIso . ' 12:00:00');
+    if ($evTs === false) {
+        return $eventDateIso;
+    }
+    $dow = (int)date('w', $evTs); // 0 = Sunday .. 6 = Saturday
+    $weekSundayTs = strtotime('-' . $dow . ' days', $evTs);
+    $prevMondayTs = strtotime('-6 days', $weekSundayTs);
+    return date('Y-m-d', $prevMondayTs);
+}
+
+function computeDaysUntilDate($isoDate) {
+    $todayTs = strtotime(date('Y-m-d') . ' 00:00:00');
+    $evTs = strtotime($isoDate . ' 00:00:00');
+    if ($evTs === false) return 9999;
+    return (int)round(($evTs - $todayTs) / 86400);
+}
+
+function resolveRunnerNameById($conn, $runnerId, $fallbackName = '') {
+    $runnerId = (int)$runnerId;
+    if ($runnerId <= 0) {
+        return trim((string)$fallbackName);
+    }
+    $stmt = $conn->prepare("SELECT member_name FROM tl_runners WHERE id = :id LIMIT 1");
+    $stmt->execute(array(':id' => $runnerId));
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row ? trim((string)$row['member_name']) : trim((string)$fallbackName);
+}
+
+try {
+    $conn = getConnection();
+    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $conn->exec("SET NAMES utf8");
+    ensureRefreshmentsSchema($conn);
+
+    $action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : 'load';
+
+    // שליפה מהירה לבאנר ההתראה העליון בכל דפי האתר (לאדמין ול-2 מביאי הכיבוד החל מיום שני שבוע קודם)
+    if ($action === 'my_alerts') {
+        $todayIso = date('Y-m-d');
+        $stmt = $conn->prepare("
+            SELECT s.id,
+                   DATE_FORMAT(s.event_date, '%Y-%m-%d') AS event_date,
+                   s.runner1_id,
+                   COALESCE(r1.member_name, s.runner1_name) AS runner1_name,
+                   s.runner2_id,
+                   COALESCE(r2.member_name, s.runner2_name) AS runner2_name,
+                   COALESCE(s.notes, '') AS notes
+            FROM tl_refreshment_schedule s
+            LEFT JOIN tl_runners r1 ON r1.id = s.runner1_id
+            LEFT JOIN tl_runners r2 ON r2.id = s.runner2_id
+            WHERE s.event_date >= CURDATE()
+              AND s.event_date <= DATE_ADD(CURDATE(), INTERVAL 14 DAY)
+            ORDER BY s.event_date ASC, s.id ASC
+        ");
+        $stmt->execute();
+        $alerts = array();
+
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $r1Id = (int)$row['runner1_id'];
+            $r2Id = (int)$row['runner2_id'];
+            $isAssignedRunner = ($loggedMemberId === $r1Id || $loggedMemberId === $r2Id);
+
+            if (!$isAdmin && !$isAssignedRunner) {
+                continue;
+            }
+
+            $alertMonday = getAlertStartMondayIso($row['event_date']);
+            if ($todayIso >= $alertMonday && $todayIso <= $row['event_date']) {
+                $alerts[] = array(
+                    'id' => (int)$row['id'],
+                    'event_date' => $row['event_date'],
+                    'days_until' => computeDaysUntilDate($row['event_date']),
+                    'alert_monday' => $alertMonday,
+                    'runner1_id' => $r1Id,
+                    'runner1_name' => (string)$row['runner1_name'],
+                    'runner2_id' => $r2Id,
+                    'runner2_name' => (string)$row['runner2_name'],
+                    'notes' => (string)$row['notes'],
+                    'is_assigned_to_me' => $isAssignedRunner,
+                    'is_admin_view' => ($isAdmin && !$isAssignedRunner)
+                );
+            }
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 0, 'emessage' => ''),
+            'data' => array('alerts' => $alerts)
+        ));
+        exit;
+    }
+
+    if ($action === 'save') {
+        requireRefreshmentAdmin($isAdmin);
+
+        $rowId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+        $eventDate = isset($_POST['event_date']) ? trim($_POST['event_date']) : '';
+        $runner1Id = isset($_POST['runner1_id']) ? (int)$_POST['runner1_id'] : 0;
+        $runner2Id = isset($_POST['runner2_id']) ? (int)$_POST['runner2_id'] : 0;
+        $notes = isset($_POST['notes']) ? trim($_POST['notes']) : '';
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $eventDate)) {
+            throw new Exception('יש לבחור תאריך תקין');
+        }
+        if ($runner1Id <= 0 || $runner2Id <= 0) {
+            throw new Exception('יש לבחור 2 מביאי כיבוד מתוך הרשימה');
+        }
+        if ($runner1Id === $runner2Id) {
+            throw new Exception('יש לבחור שני מתאמנים שונים לאותו תאריך');
+        }
+
+        $runner1Name = resolveRunnerNameById($conn, $runner1Id);
+        $runner2Name = resolveRunnerNameById($conn, $runner2Id);
+
+        if ($rowId > 0) {
+            $stmt = $conn->prepare("
+                UPDATE tl_refreshment_schedule
+                SET event_date = :edate,
+                    runner1_id = :r1id,
+                    runner1_name = :r1name,
+                    runner2_id = :r2id,
+                    runner2_name = :r2name,
+                    notes = :notes
+                WHERE id = :id
+            ");
+            $stmt->execute(array(
+                ':edate'  => $eventDate,
+                ':r1id'   => $runner1Id,
+                ':r1name' => $runner1Name,
+                ':r2id'   => $runner2Id,
+                ':r2name' => $runner2Name,
+                ':notes'  => $notes,
+                ':id'     => $rowId
+            ));
+        } else {
+            $stmt = $conn->prepare("
+                INSERT INTO tl_refreshment_schedule
+                    (event_date, runner1_id, runner1_name, runner2_id, runner2_name, notes, created_by)
+                VALUES
+                    (:edate, :r1id, :r1name, :r2id, :r2name, :notes, :uid)
+            ");
+            $stmt->execute(array(
+                ':edate'  => $eventDate,
+                ':r1id'   => $runner1Id,
+                ':r1name' => $runner1Name,
+                ':r2id'   => $runner2Id,
+                ':r2name' => $runner2Name,
+                ':notes'  => $notes,
+                ':uid'    => $loggedMemberId
+            ));
+        }
+
+        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => ''), 'data' => array('saved' => true)));
+        exit;
+    }
+
+    if ($action === 'delete') {
+        requireRefreshmentAdmin($isAdmin);
+        $rowId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+        if ($rowId <= 0) {
+            throw new Exception('מזהה שורה לא תקין');
+        }
+        $stmt = $conn->prepare("DELETE FROM tl_refreshment_schedule WHERE id = :id");
+        $stmt->execute(array(':id' => $rowId));
+        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => ''), 'data' => array('deleted' => true)));
+        exit;
+    }
+
+    // Default: load full schedule + runners list for admin form
+    $showPast = (!empty($_GET['show_past']));
+    $whereSql = $showPast ? "1=1" : "s.event_date >= CURDATE()";
+    $orderSql = $showPast ? "s.event_date DESC, s.id DESC" : "s.event_date ASC, s.id ASC";
+
+    $stmt = $conn->query("
+        SELECT s.id,
+               DATE_FORMAT(s.event_date, '%Y-%m-%d') AS event_date,
+               s.runner1_id,
+               COALESCE(r1.member_name, s.runner1_name) AS runner1_name,
+               s.runner2_id,
+               COALESCE(r2.member_name, s.runner2_name) AS runner2_name,
+               COALESCE(s.notes, '') AS notes
+        FROM tl_refreshment_schedule s
+        LEFT JOIN tl_runners r1 ON r1.id = s.runner1_id
+        LEFT JOIN tl_runners r2 ON r2.id = s.runner2_id
+        WHERE $whereSql
+        ORDER BY $orderSql
+    ");
+
+    $todayIso = date('Y-m-d');
+    $rowsOut = array();
+    while ($r = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $alertMonday = getAlertStartMondayIso($r['event_date']);
+        $r1Id = (int)$r['runner1_id'];
+        $r2Id = (int)$r['runner2_id'];
+        $rowsOut[] = array(
+            'id' => (int)$r['id'],
+            'event_date' => $r['event_date'],
+            'days_until' => computeDaysUntilDate($r['event_date']),
+            'alert_monday' => $alertMonday,
+            'is_alert_window' => ($todayIso >= $alertMonday && $todayIso <= $r['event_date']),
+            'is_mine' => ($loggedMemberId === $r1Id || $loggedMemberId === $r2Id),
+            'runner1_id' => $r1Id,
+            'runner1_name' => (string)$r['runner1_name'],
+            'runner2_id' => $r2Id,
+            'runner2_name' => (string)$r['runner2_name'],
+            'notes' => (string)$r['notes']
+        );
+    }
+
+    $runnersList = array();
+    if ($isAdmin) {
+        $stRunners = $conn->query("SELECT id, member_name FROM tl_runners WHERE id <> 18600162 ORDER BY member_name ASC");
+        while ($ru = $stRunners->fetch(PDO::FETCH_ASSOC)) {
+            $runnersList[] = array(
+                'id' => (int)$ru['id'],
+                'name' => $ru['member_name']
+            );
+        }
+    }
+
+    echo json_encode(array(
+        'status' => array('ecode' => 0, 'emessage' => ''),
+        'data' => array(
+            'is_admin' => $isAdmin,
+            'logged_member_id' => $loggedMemberId,
+            'schedule' => $rowsOut,
+            'runners' => $runnersList
+        )
+    ));
+} catch (Exception $e) {
+    echo json_encode(array(
+        'status' => array('ecode' => 1, 'emessage' => $e->getMessage()),
+        'data' => null
+    ));
+}
