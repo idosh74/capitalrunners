@@ -537,7 +537,9 @@
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
                                         $('#calendar').fullCalendar('refetchEvents');
-                                        if (typeof Calendar !== 'undefined' && Calendar.refreshWeeklyTotals) { Calendar.refreshWeeklyTotals(); }
+                                    }
+                                    if (typeof Calendar !== 'undefined' && Calendar.refreshWeeklyTotals) {
+                                        Calendar.refreshWeeklyTotals();
                                     }
                                     if (typeof Calendar !== 'undefined' && Calendar.refreshMobileAgenda) {
                                         if (Calendar.mobileMonth) {
