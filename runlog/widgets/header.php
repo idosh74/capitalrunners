@@ -25,14 +25,14 @@
     mysqli_set_charset($link, "utf8");
     mysqli_select_db($link, "u574399506_tlog") or die("Could not select database");
 
-    $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id NOT IN (14, 15) and date(run_date) = '" . date('Y-m-d') . "'";
+    $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id != 14 and date(run_date) = '" . date('Y-m-d') . "'";
     $result_d = mysqli_query($link, $query_d) or die("Query failed");
     $row_d = mysqli_fetch_array($result_d, MYSQLI_ASSOC);
     if ($row_d['daily'] == "" or $row_d['daily'] == null) {
         $row_d['daily'] = 0;
     }
 
-    $query_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as weekly from tl_events where run_type_id NOT IN (14, 15) and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "'";
+    $query_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as weekly from tl_events where run_type_id != 14 and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "'";
     $result_w = mysqli_query($link, $query_w) or die("Query failed");
     $row_w = mysqli_fetch_array($result_w, MYSQLI_ASSOC);
     if ($row_w['weekly'] == "" or $row_w['weekly'] == null) {
@@ -49,7 +49,7 @@
 
     $row_r_w = array('runner_weekly' => 0);
     if (!empty($runner_id)) {
-        $query_r_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as runner_weekly from tl_events where run_type_id NOT IN (14, 15) and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "' and tl_events.runner_id = '" . $runner_id . "'";
+        $query_r_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as runner_weekly from tl_events where run_type_id != 14 and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "' and tl_events.runner_id = '" . $runner_id . "'";
         $result_r_w = mysqli_query($link, $query_r_w) or die("Query failed");
         $row_r_w = mysqli_fetch_array($result_r_w, MYSQLI_ASSOC);
         if ($row_r_w['runner_weekly'] == "" or $row_r_w['runner_weekly'] == null) {
@@ -403,8 +403,6 @@
     border-color: #f0abfc !important;
     color: #a21caf !important;
 }
-
-/* באנר חיווי לאחר חזרה מחיבור Garmin */
 .rl_garmin_flash {
     width: 94%;
     max-width: 1060px;
