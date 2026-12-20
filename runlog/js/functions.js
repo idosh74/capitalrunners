@@ -2128,4 +2128,123 @@ var Time = {
     },
 
     convertHMMSSToSeconds:function (timeValue) {
-        var
+        var valid = Time.validateHMMSS(timeValue);
+        if (!valid) {
+            return null;
+        }
+
+        var timeValueArray = timeValue.split(':');
+        if (timeValueArray.length < 3) {
+            return null;
+        }
+
+        var hour = parseInt(timeValueArray[0], 10);
+        var minutes = parseInt(timeValueArray[1], 10);
+        var seconds = parseInt(timeValueArray[2], 10);
+
+        return hour * 3600 + minutes * 60 + seconds;
+    },
+
+    convertMMSSToSeconds:function (timeValue) {
+        var valid = Time.validateMMSS(timeValue);
+        if (!valid) {
+            return null;
+        }
+        var timeValueArray = timeValue.split(':');
+        if (timeValueArray.length < 2) {
+            return null;
+        }
+
+        var minutes = parseInt(timeValueArray[0], 10);
+        var seconds = parseInt(timeValueArray[1], 10);
+        return minutes * 60 + seconds;
+    },
+
+    sqlDateToJsDate:function (sqlDate) {
+        if (typeof sqlDate != 'string') {
+            return null;
+        }
+
+        var sqlDateArray = sqlDate.split(' ');
+        if (sqlDateArray.length < 2) {
+            return null;
+        }
+
+        sqlDateArray = sqlDateArray[0].split('-');
+        if (sqlDateArray.length < 3) {
+            return null;
+        }
+
+        var year = sqlDateArray[0];
+        var month = sqlDateArray[1];
+        var day = sqlDateArray[2];
+        if (isNaN(parseInt(year, 10)) || isNaN(parseInt(month, 10)) || isNaN(parseInt(day, 10))) {
+            return null;
+        }
+
+        return new Date(year, month - 1, day);
+    },
+
+    sqlDateToJsDateTime: function (sqlDate) {
+        var sqlDateTime = Time.sqlDateToJsDate(sqlDate);
+
+        if (sqlDateTime == null){
+            return null;
+        }
+
+        var sqlTimeArray = sqlDate.split(' ');
+        if (sqlTimeArray.length < 2) {
+            return null;
+        }
+
+        sqlTimeArray = sqlTimeArray[1].split(':');
+        if (sqlTimeArray.length < 3) {
+            return null;
+        }
+
+        var hour = sqlTimeArray[0];
+        var minute = sqlTimeArray[1];
+        var second = sqlTimeArray[2];
+        if (isNaN(parseInt(hour, 10)) || isNaN(parseInt(minute, 10)) || isNaN(parseInt(second, 10))) {
+            return null;
+        }
+
+        sqlDateTime.setHours(hour);
+        sqlDateTime.setMinutes(minute);
+        sqlDateTime.setSeconds(second);
+
+        return sqlDateTime;
+    },
+
+    jsDateToHebDate:function (date) {
+        if (typeof date != 'object') {
+            return null;
+        }
+
+        var day = date.getDate();
+        var month = date.getMonth() + 1;
+        var year = date.getFullYear();
+
+        return day + '/' + month + '/' + year;
+    },
+
+    hebDateToSqlDate:function (hebDate) {
+        if (typeof hebDate != 'string') {
+            return null;
+        }
+
+        var hebDateArray = hebDate.split('/');
+        if (hebDateArray.length < 3) {
+            return null;
+        }
+
+        var year = hebDateArray[2];
+        var month = hebDateArray[1];
+        var day = hebDateArray[0];
+        if (isNaN(parseInt(year, 10)) || isNaN(parseInt(month, 10)) || isNaN(parseInt(day, 10))) {
+            return null;
+        }
+
+        return year + '-' + month + '-' + day + ' 00:00:00';
+    }
+};
