@@ -272,6 +272,7 @@
                     <li><a id="dashboard_tab" href="dashboard.php">דשבורד</a></li>
                     <li><a id="runlog" href="runlog.php">יומן ריצה</a></li>
                     <li><a id="fedd" href="feed.php">מה עשו החבר'ה</a></li>
+                    <li><a id="upcoming_events_tab" href="upcoming_events.php">אירועים קרובים</a></li>
                     <li><a id="shoes" href="shoes.php">הנעליים שלי</a></li>
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
