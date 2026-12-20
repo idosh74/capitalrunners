@@ -25,29 +25,172 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
 <script src="./js/json_sans_eval.js"></script>
 <script src="./js/functions.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+
+<style>
+/* באנר התרעה שבוע לפני אירוע בראש הדשבורד */
+.rl_club_event_alert_tray {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+.rl_club_event_alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 13px 18px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #4c1d95 0%, #be185d 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(190, 24, 93, 0.25);
+    border: 1px solid rgba(253, 224, 71, 0.45);
+}
+.rl_club_event_alert_pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(253, 224, 71, 0.2);
+    border: 1px solid #fde047;
+    color: #fde047;
+    font-family: "Rubik", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+.rl_club_event_alert_msg {
+    flex: 1;
+    font-size: 15.5px;
+    font-weight: 700;
+}
+.rl_club_event_alert_msg strong {
+    color: #fde047;
+    font-weight: 800;
+}
+.rl_club_event_alert_link {
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #4c1d95 !important;
+    text-decoration: none;
+    font-family: "Rubik", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* קוביית גרף 3 האירועים הקרובים בדשבורד */
+.rl_upcoming_dash_card {
+    margin-top: 18px;
+}
+.rl_upcoming_dash_layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 38%) 1fr;
+    gap: 18px;
+    align-items: center;
+}
+.rl_upcoming_gchart {
+    width: 100%;
+    height: 215px;
+}
+.rl_upcoming_cards_col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 12px;
+}
+.rl_up_mini_card {
+    padding: 14px 15px;
+    border-radius: 15px;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.rl_up_mini_card.is-soon {
+    background: #fdf2f8;
+    border-color: #f472b6;
+}
+.rl_up_mini_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.rl_up_mini_cd {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+.rl_up_mini_cd.is-soon {
+    background: #d91b82;
+    color: #ffffff;
+}
+.rl_up_mini_title {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #2e1065;
+}
+.rl_up_mini_meta {
+    font-size: 13px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1.45;
+}
+.rl_up_mini_details {
+    font-size: 12.5px;
+    color: #64748b;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.rl_up_all_link {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #d8b4fe;
+    background: #faf5ff;
+    color: #5b21b6 !important;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+@media screen and (max-width: 820px) {
+    .rl_upcoming_dash_layout {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
 </head>
 <body>
 <?php require 'widgets/header.php'; ?>
 <div id="garminFlashNotice" class="rl_garmin_flash" style="display:none;" role="status" aria-live="polite"></div>
 <main class="rl_dash_wrap">
+
+    <!-- התרעה בראש הדף שבוע לפני אירוע מועדון קרוב -->
+    <div id="clubEventWeekAlertTray" class="rl_club_event_alert_tray" style="display:none;" role="alert" aria-live="polite"></div>
+
     <!-- שורת כותרת דינמית + ספירה לאחור למרוץ המטרה -->
     <header class="rl_dash_title_row">
         <div class="rl_dash_title_right">
             <h1 id="dashMainTitle" class="rl_dash_h1">דשבורד אישי</h1>
             <span id="dashCountdownBadge" class="rl_dash_countdown_pill" style="display:none;"></span>
         </div>
-        <div id="dashPeriodLabel" class="rl_dash_period_sub">ניתוח 30 ימים אחורה</div>
-                <div class="rl_dash_header_left">
+        <div class="rl_dash_header_left">
             <div id="garminConnectWidget" class="rl_garmin_connect_box">
                 <button type="button" id="garminConnectBtn" class="rl_garmin_btn" onclick="handleGarminConnectClick();">⌚ חיבור שעון Garmin</button>
                 <button type="button" id="garminSimBtn" class="rl_garmin_sim_btn" style="display:none;" onclick="simulateGarminSync();" title="בדיקת בועת אימון ממתין לאישור">⚡ בדיקת סנכרון</button>
             </div>
             <div id="dashPeriodLabel" class="rl_dash_period_sub">ניתוח 30 ימים אחורה</div>
         </div>
-
     </header>
 
-    <!-- סרגל שליטה: בחירת רץ, תאריכים לניתוח (ברירת מחדל 30 יום אחורה) ויעדים ניתנים לעריכה -->
+    <!-- סרגל שליטה: בחירת רץ, תאריכים לניתוח ויעדים ניתנים לעריכה -->
     <section class="rl_dash_card rl_dash_controls_card" aria-label="סינון תאריכים והגדרת יעדים">
         <div class="rl_dash_controls_top">
             <div class="rl_dash_control_group">
@@ -155,6 +298,18 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
         </article>
     </section>
 
+    <!-- קוביית גרף חדשה: 3 האירועים הקרובים במועדון -->
+    <section class="rl_dash_card rl_upcoming_dash_card" aria-label="3 האירועים הקרובים במועדון">
+        <div class="rl_card_head rl_card_head_flex">
+            <div>
+                <h2 class="rl_card_title">3 האירועים הקרובים במועדון</h2>
+                <p class="rl_card_subtitle">ספירה לאחור למרוצים ולמפגשים הקרובים של רצי הבירה</p>
+            </div>
+            <a href="upcoming_events.php" class="rl_up_all_link"><?php echo $isAdmin ? 'ניהול וכל האירועים ←' : 'ללוח האירועים המלא ←'; ?></a>
+        </div>
+        <div id="dashUpcomingContent"></div>
+    </section>
+
     <!-- שורה 2: נפח שבועי מול קו יעד + התפלגות סוגי אימונים -->
     <section class="rl_dash_row_charts">
         <article class="rl_dash_card">
@@ -226,7 +381,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
 
     <!-- שורה 4: מרוץ מטרה + מרוצי ביניים נוספים + משוב והערות מאמן -->
     <section class="rl_dash_row_two">
-        <!-- מרוץ מטרה, קצב חזוי, תוכנית מאמן + מרוצי ביניים נוספים -->
         <article class="rl_dash_card">
             <div class="rl_card_head">
                 <div>
@@ -246,7 +400,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                 </div>
             </div>
 
-            <!-- אזור מרוצי ביניים / יעדים נוספים בתוך אותו הכרטיס -->
             <div class="rl_sec_races_divider"></div>
             <div class="rl_sec_races_section">
                 <div class="rl_sec_races_head">
@@ -257,7 +410,6 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                     <button type="button" id="toggleAddSecRaceBtn" class="rl_sec_add_toggle_btn" style="display:none;">+ הוספת מרוץ נוסף</button>
                 </div>
 
-                <!-- טופס קומפקטי להוספת מרוץ ביניים -->
                 <div id="addSecRaceForm" class="rl_sec_add_form" style="display:none;">
                     <div class="rl_sec_form_row">
                         <select id="secRaceSelect" class="rl_dash_select">
@@ -293,12 +445,10 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                     </div>
                 </div>
 
-                <!-- רשימת מרוצי הביניים והערות המאמן שלהם -->
                 <div id="secondaryRacesList" class="rl_sec_races_list"></div>
             </div>
         </article>
 
-        <!-- משוב והערות מאמן + תובנות בכותרת -->
         <article class="rl_dash_card">
             <div class="rl_card_head rl_card_head_flex">
                 <h2 class="rl_card_title">משוב והערות מאמן</h2>
@@ -333,6 +483,7 @@ google.charts.setOnLoadCallback(function () {
     gDashState.chartsReady = true;
     if (gDashState.lastData) {
         renderGoogleCharts(gDashState.lastData);
+        renderUpcomingEventsCube(gDashState.lastData.upcoming_club_events || {});
     }
 });
 
@@ -413,8 +564,115 @@ function loadDashboard() {
     });
 }
 
+function renderClubEventsAlertsAndCube(clubEventsData) {
+    clubEventsData = clubEventsData || {};
+    var alerts = clubEventsData.week_alerts || [];
+    var $tray = $('#clubEventWeekAlertTray').empty();
+
+    // 1. התרעה בראש הדף שבוע לפני תאריך האירוע ("עוד X ימים לאירוע ב-Y")
+    if (alerts.length) {
+        $.each(alerts, function (_, ev) {
+            var days = parseInt(ev.days_until, 10);
+            var titleSafe = Utils.htmlEscape(ev.title || '');
+            var locSafe = ev.location ? (' ב-<strong>' + Utils.htmlEscape(ev.location) + '</strong>') : '';
+            var timeSafe = ev.event_time ? (' (בשעה ' + Utils.htmlEscape(ev.event_time) + ')') : '';
+            var htmlMsg = '';
+
+            if (days === 0) {
+                htmlMsg = 'היום מתקיים האירוע <strong>' + titleSafe + '</strong>' + locSafe + timeSafe + '!';
+            } else if (days === 1) {
+                htmlMsg = 'מחר! עוד יום אחד לאירוע <strong>' + titleSafe + '</strong>' + locSafe + timeSafe;
+            } else {
+                htmlMsg = 'עוד <strong>' + days + '</strong> ימים לאירוע <strong>' + titleSafe + '</strong>' + locSafe + timeSafe;
+            }
+
+            var $alert = $('<div class="rl_club_event_alert"></div>');
+            $alert.append('<span class="rl_club_event_alert_pill">🔔 אירוע מתקרב</span>');
+            $alert.append($('<div class="rl_club_event_alert_msg"></div>').html(htmlMsg));
+            $alert.append('<a class="rl_club_event_alert_link" href="upcoming_events.php">לפרטי האירוע ←</a>');
+            $tray.append($alert);
+        });
+        $tray.show();
+    } else {
+        $tray.hide();
+    }
+
+    // 2. קוביית הגרף של 3 האירועים הקרובים
+    renderUpcomingEventsCube(clubEventsData);
+}
+
+function renderUpcomingEventsCube(clubEventsData) {
+    var topThree = (clubEventsData && clubEventsData.top_three) ? clubEventsData.top_three : [];
+    var $wrap = $('#dashUpcomingContent').empty();
+
+    if (!topThree.length) {
+        $wrap.html('<div class="rl_empty_note">טרם נוספו אירועים קרובים בלוח המועדון. מנהל יכול להוסיף אירועים בטאב "אירועים קרובים".</div>');
+        return;
+    }
+
+    var $layout = $('<div class="rl_upcoming_dash_layout"></div>');
+    var $chartBox = $('<div id="dashUpcomingBarChart" class="rl_upcoming_gchart"></div>');
+    var $cardsCol = $('<div class="rl_upcoming_cards_col"></div>');
+
+    var catIcons = { race: '🏆', meetup: '🤝', training: '⚡', social: '🎉' };
+
+    $.each(topThree, function (_, ev) {
+        var days = parseInt(ev.days_until, 10);
+        var isSoon = (days >= 0 && days <= 7);
+        var cdLabel = (days === 0) ? 'היום!' : ((days === 1) ? 'מחר!' : ('עוד ' + days + ' ימים'));
+        var icon = catIcons[ev.event_category] || '📅';
+
+        var $mc = $('<div class="rl_up_mini_card"></div>').toggleClass('is-soon', isSoon);
+        var $top = $('<div class="rl_up_mini_top"></div>');
+        $top.append($('<span style="font-size:16px;"></span>').text(icon));
+        $top.append($('<span class="rl_up_mini_cd"></span>').toggleClass('is-soon', isSoon).text(cdLabel));
+        $mc.append($top);
+
+        $mc.append($('<div class="rl_up_mini_title"></div>').text(ev.title));
+
+        var metaLines = ['📅 ' + formatHebDayMonthYear(ev.event_date) + (ev.event_time ? (' • ' + ev.event_time) : '')];
+        if (ev.location) {
+            metaLines.push('📍 ' + ev.location);
+        }
+        $mc.append($('<div class="rl_up_mini_meta"></div>').html(Utils.htmlEscape(metaLines.join('\n')).replace(/\n/g, '<br>')));
+
+        if (ev.details) {
+            $mc.append($('<div class="rl_up_mini_details"></div>').text(ev.details));
+        }
+        $cardsCol.append($mc);
+    });
+
+    $layout.append($chartBox).append($cardsCol);
+    $wrap.append($layout);
+
+    if (gDashState.chartsReady && window.google && google.visualization) {
+        var rows = [['אירוע', 'ימים עד האירוע', { role: 'style' }, { role: 'annotation' }]];
+        $.each(topThree, function (_, ev) {
+            var dVal = Math.max(0, parseInt(ev.days_until, 10) || 0);
+            var barColor = (dVal <= 7) ? '#d91b82' : '#7c3aed';
+            var ann = (dVal === 0) ? 'היום!' : (dVal + ' ימים');
+            var shortTitle = String(ev.title || '').length > 22 ? (String(ev.title).slice(0, 21) + '…') : String(ev.title);
+            rows.push([shortTitle, dVal, barColor, ann]);
+        });
+        var dt = google.visualization.arrayToDataTable(rows);
+        new google.visualization.BarChart($chartBox[0]).draw(dt, {
+            fontName: 'Assistant',
+            fontSize: 12,
+            backgroundColor: 'transparent',
+            legend: 'none',
+            chartArea: { left: 32, right: 115, top: 14, bottom: 28, width: '60%', height: '78%' },
+            hAxis: { minValue: 0, title: 'ימים עד האירוע', titleTextStyle: { italic: false, color: '#6b21a8', fontSize: 11 }, gridlines: { color: '#f3e8ff', count: 5 } },
+            vAxis: { textStyle: { color: '#2e1065', bold: true, fontSize: 12 } },
+            bar: { groupWidth: '56%' },
+            annotations: { alwaysOutside: true, textStyle: { fontSize: 11, bold: true, color: '#4c1d95' } }
+        });
+    }
+}
+
 function renderDashboard(d) {
-    // Populate races select in both main & secondary forms
+    // באנר התרעת שבוע + קוביית 3 האירועים הקרובים
+    renderClubEventsAlertsAndCube(d.upcoming_club_events || {});
+
     var $raceSel = $('#goalRaceSelect');
     var $secSel = $('#secRaceSelect');
     $raceSel.find('option:not(:first)').remove();
@@ -434,7 +692,6 @@ function renderDashboard(d) {
         $raceSel.val('');
     }
 
-    // Fill editable goal inputs
     $('#goalRaceName').val(d.goals.target_race_name || '');
     $('#goalRaceDate').val(d.goals.target_race_date || '');
     $('#goalRaceDistance').val(String(d.goals.target_race_distance || 42.195));
@@ -453,7 +710,6 @@ function renderDashboard(d) {
         $('#addSecRaceForm').hide();
     }
 
-    // Dynamic Header + Race Countdown
     var raceTitle = $.trim(d.goals.target_race_name || '');
     var raceDateIso = d.goals.target_race_date || '';
     var titleText = 'דשבורד אישי';
@@ -475,7 +731,6 @@ function renderDashboard(d) {
         ' (' + d.period.days + ' ימים)'
     );
 
-    // KPI 1: Weekly KM
     var wkKm = Number(d.kpis.curr_week_km || 0);
     var wkGoal = Math.max(1, Number(d.goals.weekly_km_goal || 80));
     var wkPct = Math.round((wkKm / wkGoal) * 100);
@@ -490,13 +745,11 @@ function renderDashboard(d) {
         $('#kpiWeeklyDelta').text('שבוע קודם: 0.0 ק״מ');
     }
 
-    // KPI 2: Workouts & Consistency
     $('#kpiWorkoutCount').text(d.kpis.workout_count);
     $('#kpiConsistencySub').text(d.kpis.workouts_per_week + ' אימונים לשבוע בממוצע • ' + d.kpis.active_days_count + ' ימים פעילים');
     $('#kpiPeriodTotalFoot').text('סה״כ בתקופה שנבחרה: ' + Number(d.kpis.period_total_km).toFixed(1) + ' ק״מ');
     renderConsistencyDots(d.period.start_date, d.period.end_date, d.kpis.active_days_map || {});
 
-        // KPI 3: Pace & RPE (aligned with tl_rpe & constants.js 1-10 scale)
     $('#kpiAvgPace').text(d.kpis.avg_pace_str || '--:--');
     var rpeVal = Number(d.kpis.avg_rpe || 0);
     if (rpeVal > 0) {
@@ -513,13 +766,10 @@ function renderDashboard(d) {
     }
     $('#kpiPulseFoot').text(d.kpis.avg_pulse > 0 ? ('דופק ממוצע בתקופה: ' + d.kpis.avg_pulse + ' bpm') : 'אין נתוני דופק בתקופה');
 
-
-    // KPI 4: Longest Run & Elevation Sparkline
     $('#kpiLongestRun').text(Number(d.kpis.longest_run_km || 0).toFixed(1));
     $('#kpiElevSub').text('טיפוס מצטבר בתקופה: +' + Number(d.kpis.elevation_total || 0).toLocaleString('en-US') + ' מ׳');
     renderElevationSparkline(d.kpis.elevation_points || []);
 
-    // Row 3 Right: Goal Readiness & Pace Zones
     var raceSuffix = raceTitle ? (' • ' + raceTitle) : '';
     $('#readinessCardTitle').text('עמידה ביעד וקצבי מטרה' + raceSuffix);
     $('#readinessCardSub').text('יעד קצב מטרה: ' + d.goals.target_pace_str + ' דק׳/ק״מ (זמן יעד למרחק: ' + d.goals.target_time_str + ')');
@@ -527,12 +777,10 @@ function renderDashboard(d) {
     $('#readinessBarFill').css('width', Math.min(100, d.charts.readiness_pct) + '%');
     renderPaceZones(d.charts.zones_pct);
 
-    // Row 3 Left: Runner Profile
     $('#runnerProfileTitle').text('הפרופיל של ' + d.runner.name);
     renderProfileComparison(d.profile_comparison, d.period.days);
     renderActiveShoes(d.profile_comparison.shoes || []);
 
-    // Row 4 Right: Target Race, Predicted Pace, Coach Race Plan & Secondary Races
     $('#racePlanCardTitle').text('מרוץ מטרה ותוכנית מרוץ' + raceSuffix);
     if (d.race_prediction.predicted_pace_sec > 0) {
         $('#predictedPaceLine').text(
@@ -550,11 +798,8 @@ function renderDashboard(d) {
     $('#coachPlanActions').toggle(!!canEditPlan);
 
     renderSecondaryRaces(d.secondary_races || [], canEditGoals, canEditPlan);
-
-    // Row 4 Left: Coach Comments & Insights
     renderCoachFeedback(d.coach_feedback);
 
-    // Google Charts
     if (gDashState.chartsReady) {
         renderGoogleCharts(d);
     }
@@ -592,7 +837,6 @@ function renderSecondaryRaces(list, canEditGoals, canEditPlan) {
         $item.append($top);
         $item.append($('<div class="rl_sec_race_meta"></div>').text(metaParts.join(' • ')));
 
-        // Coach notes area for this secondary race
         var $notesWrap = $('<div class="rl_sec_notes_wrap"></div>');
         $notesWrap.append('<label class="rl_sec_notes_label">דגשים והערות מאמן למרוץ זה:</label>');
         var $ta = $('<textarea class="rl_coach_plan_textarea rl_sec_textarea" rows="2" placeholder="טרם הוזנו דגשי מאמן למרוץ זה..."></textarea>')
@@ -1130,10 +1374,12 @@ $(document).ready(function () {
     $(window).on('resize', function () {
         if (gDashState.chartsReady && gDashState.lastData) {
             renderGoogleCharts(gDashState.lastData);
+            renderUpcomingEventsCube(gDashState.lastData.upcoming_club_events || {});
         }
     });
 });
-    $(document).on('garminStatusLoaded', function (_, gStatus) {
+
+$(document).on('garminStatusLoaded', function (_, gStatus) {
     if (!gStatus) return;
     if (gStatus.is_connected) {
         $('#garminConnectBtn').text('⌚ Garmin מחובר ✓ (ניתוק)').addClass('connected').attr('data-connected', '1');
@@ -1174,6 +1420,7 @@ function simulateGarminSync() {
         }
     });
 }
+
 $(function () {
     var search = window.location.search || '';
     var match = search.match(/[?&]garmin=([a-zA-Z0-9_]+)/);
@@ -1228,13 +1475,11 @@ $(function () {
         });
         $box.append($closeBtn).slideDown(200);
 
-        // בהצלחה או בביטול - הסתרה אוטומטית אחרי 10 שניות (בשגיאה ההודעה נשארת עד שהמשתמש סוגר)
         if (cfg.type === 'is-success') {
             setTimeout(function () { $box.slideUp(250); }, 10000);
         }
     }
 
-    // ניקוי הפרמטר ?garmin=... משורת הכתובת כדי שרענון הדף לא יקפיץ שוב את ההודעה
     if (window.history && window.history.replaceState) {
         var cleanSearch = search
             .replace(/([?&])garmin=[a-zA-Z0-9_]+&?/, '$1')
@@ -1242,7 +1487,6 @@ $(function () {
         window.history.replaceState({}, document.title, window.location.pathname + cleanSearch + window.location.hash);
     }
 });
-
 </script>
 </body>
 </html>
