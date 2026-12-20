@@ -775,7 +775,7 @@ var Calendar = {
         {
             html += " - טיפוס: <span>"+ elevation+" מ'</span>  ";
         }
-        if (rpe != null)
+        if (rpe != null && Number(event.run_type_id) !== EventTypes.CROSSFIT && Number(event.run_type_id) !== EventTypes.SWIMMING)
         {
             html += " - מאמץ: <span>"+ rpe+"</span>  ";
         }
@@ -822,7 +822,8 @@ var EventFormatter = {
             return Math.round(dist * 1000) + ' מ׳';
         }
 
-        if (isNaN(dist) || dist < 0.05 || runTypeId == EventTypes.OTHER_SPORT || runTypeId == EventTypes.REST_DAY || runTypeId == EventTypes.EVENT_CANCELED || runTypeId == EventTypes.POWER || runTypeId == EventTypes.CROSSFIT) {
+        // בקרוספיט המרחק אופציונלי: אם הוזן מרחק ריצה (> 0.05) הוא מוצג בק"מ, אחרת מוסתר
+        if (isNaN(dist) || dist < 0.05 || runTypeId == EventTypes.OTHER_SPORT || runTypeId == EventTypes.REST_DAY || runTypeId == EventTypes.EVENT_CANCELED || runTypeId == EventTypes.POWER) {
             return null;
         }
         else {
@@ -847,7 +848,7 @@ var EventFormatter = {
             runTimeFormatted = Time.convertSecondsToMMSS(runTime);
         }
 
-        // קרוספיט: הצגת זמן אימון בלבד
+        // קרוספיט: הצגת זמן האימון הכולל בלבד (ללא חישוב קצב ריצה מעוות מתוך זמן האימון הכולל)
         if (runTypeId == EventTypes.CROSSFIT) {
             return runTimeFormatted != null ? (' ב- ' + runTimeFormatted) : null;
         }
@@ -1199,12 +1200,18 @@ var EventDialog = {
             eventFields.shoe_id = NOT_SELECTED;
             eventFields.extra_shoe_id = NOT_SELECTED;
         } else if (runType == EventTypes.CROSSFIT) {
-            // קרוספיט: זמן אימון + מלל בלבד
+            // קרוספיט: זמן אימון + ק״מ ריצה אופציונלי (נספר בשבועי) + דופק ממוצע + מלל
+            var rawCfDist = $.trim($('#run_distance').val());
+            var cfDistVal = (rawCfDist === '' || rawCfDist === '00.0') ? 0 : parseFloat(rawCfDist);
+            if (isNaN(cfDistVal) || cfDistVal < 0 || cfDistVal > MAX_RUN_DISTANCE) {
+                alert("מרחק ריצה באימון לא תקין (ניתן להשאיר 00.0 או להזין ק״מ עד " + MAX_RUN_DISTANCE + ")");
+                return null;
+            }
             eventFields.run_time = Time.convertHMMSSToSeconds($('#run_time').val());
             if (!this.validateDuration("אימון", eventFields.run_time, MIN_RUN_TIME, MAX_RUN_TIME, Time.convertSecondsToHMMSS)) {
                 return null;
             }
-            eventFields.run_distance = 0;
+            eventFields.run_distance = cfDistVal;
             eventFields.extra_run_distance = 0;
             eventFields.course_id = NOT_SELECTED;
             eventFields.shoe_id = NOT_SELECTED;
@@ -1258,8 +1265,13 @@ var EventDialog = {
         }
         eventFields.runner_id = $('#users').val();
 
-        if (runType == EventTypes.CROSSFIT || runType == EventTypes.SWIMMING) {
+        if (runType == EventTypes.SWIMMING) {
             eventFields.pulse = 0;
+            eventFields.max_pulse = 0;
+            eventFields.elevation = 0;
+            eventFields.weight = 0;
+        } else if (runType == EventTypes.CROSSFIT) {
+            eventFields.pulse = parseInt($('#pulse').val(), 10) || 0;
             eventFields.max_pulse = 0;
             eventFields.elevation = 0;
             eventFields.weight = 0;
@@ -1337,6 +1349,7 @@ var EventDialog = {
         var $paceTh = $mainTable.find('tr:first th:eq(2)');
         var $distTd = $('#run_distance').closest('td');
         var $paceTd = $('#run_pace').closest('td');
+        var $pulseLabel = $('label[for="pulse"]');
 
         var isSwim = (runType == EventTypes.SWIMMING);
         if (EventDialog.lastIsSwimMode !== isSwim) {
@@ -1353,7 +1366,8 @@ var EventDialog = {
             EventDialog.lastIsSwimMode = isSwim;
         }
 
-        // החזרת ברירת מחדל לתאי טבלת מרחק/זמן/קצב
+        // החזרת ברירת מחדל לכותרות ותאים
+        $pulseLabel.text('דופק');
         $distTh.text('מרחק').show();
         $distTd.show();
         $paceTh.text('קצב').show();
@@ -1370,9 +1384,10 @@ var EventDialog = {
             $('#race_main').hide();
         }
         else if (runType == EventTypes.CROSSFIT) {
-            // קרוספיט: זמן אימון + מלל בלבד
+            // קרוספיט: דופק ממוצע + ק״מ ריצה (אופציונלי) + זמן אימון + מלל
             $('#user_courses').hide();
-            $('#pulse_c').hide();
+            $('#pulse_c').show();
+            $pulseLabel.text('דופק ממוצע');
             $('#max_pulse_c').hide();
             $('#course_elev').hide();
             $('#weight_c').hide();
@@ -1383,8 +1398,8 @@ var EventDialog = {
             $('#main_run .user_shoes').hide();
             $('#extra_run').hide();
             $('#duration_distance_pace .separator').hide();
-            $distTh.hide();
-            $distTd.hide();
+            $distTh.text('ק״מ ריצה (רשות)').show();
+            $distTd.show();
             $paceTh.hide();
             $paceTd.hide();
         }
@@ -1458,6 +1473,10 @@ var EventDialog = {
 
     calculatePace:function () {
         var runType = Number($('#run_types').val());
+        if (runType == EventTypes.CROSSFIT) {
+            $('#run_pace').html('');
+            return;
+        }
         var secs = Time.convertHMMSSToSeconds($('#run_time').val());
         if (runType == EventTypes.SWIMMING) {
             var meters = parseInt($('#run_distance').val(), 10) || 0;
@@ -1693,532 +1712,4 @@ var Comments = {
         var commentId = eventAndCommentIds[1];
         var comment = $commentTextarea.val();
 
-        if (TextLimit.exceeds(comment, TextLimit.COMMENT_MAX)) {
-            $commentTextarea.trigger('input');
-            return;
-        }
-        if (comment) {
-            $commentTextarea.data('saving', true).prop('readonly', true);
-            $.ajax({
-                url: 'php/update_event_comment.php',
-                type: 'POST',
-                dataType: 'text',
-                data: {
-                    event_comment_id: commentId,
-                    event_comment: JSON.stringify(comment)
-                },
-                success: function (txt) {
-                    var doc = Utils.parseJSON(txt);
-                    if (doc.status.ecode == STATUS_ERR) {
-                        alert("Update failed: " + doc.status.emessage);
-                        $commentTextarea.data('saving', false).prop('readonly', false);
-                    }
-                    else {
-                        Comments.closeCommentEdit(eventId, commentId, comment);
-                    }
-                },
-                error: function (xhr) {
-                    alert(SaveHelper.failMessage('עדכון התגובה נכשל', xhr));
-                    $commentTextarea.data('saving', false).prop('readonly', false);
-                }
-            });
-        } else {
-            Comments.removeComment(eventId, commentId);
-        }
-    },
-
-    closeCommentEdit: function(eventId, commentId, comment) {
-        var commentHtml = Comments.getCommentHtml(eventId, commentId, gMemberName, comment);
-
-        var $eventComments = $('#event_comments_' + eventId);
-        var $comment = $eventComments.find('#event_comment_' + commentId);
-        $comment.html(commentHtml);
-    },
-
-    undoUpdateComment: function($commentTextarea) {
-        var eventAndCommentIds = $commentTextarea.attr('id').replace('event_edit_comment_', '').split('_');
-        var eventId = eventAndCommentIds[0];
-        var commentId = eventAndCommentIds[1];
-        var comment = $commentTextarea.attr('data-original-comment');
-        Comments.closeCommentEdit(eventId, commentId, comment);
-    }
-};
-
-var Functions = {
-
-    initUsersAutoComplete:function () {
-        $("#users1").autocomplete(
-            {
-                source:Functions.fetchUsersWithFilter,
-                minLength:2,
-                select:function (event, ui) {}
-            });
-    },
-
-    populateUsersSelect:function (onSuccessCallback) {
-        $.ajax({
-            url:'php/get_users.php',
-            dataType:'text',
-            data:{},
-            success:function (txt) {
-                var doc = Utils.parseJSON(txt);
-                if (doc.status.ecode == STATUS_ERR) {
-                    alert("Deletion failed: "
-                        + doc.status.emessage);
-                } else {
-                    $.each(doc.data, function (index, item) {
-                        $('#users')
-                            .append($("<option></option>")
-                                .attr("value", item.id)
-                                .text(item.member_name));
-                    });
-                    $('#users').val(memberId);
-                    $('#users').show();
-
-                    if (typeof onSuccessCallback == 'function') {
-                        onSuccessCallback();
-                    }
-                }
-            }
-        });
-    },
-
-    fetchUsersWithFilter:function (request, responseCallback) {
-        $.ajax({
-            url:'php/get_users.php',
-            dataType:'text',
-            data:{
-                search_term:request.term
-            },
-            success:function (txt) {
-                var doc = Utils.parseJSON(txt);
-                if (doc.status.ecode == STATUS_ERR) {
-                    alert("Fetch users failed - " + doc.status.emessage);
-                    responseCallback(new Array());
-                } else {
-                    responseCallback(doc.data);
-                }
-            }
-        });
-    },
-
-    userChanged:function () {
-        $('#calendar').fullCalendar('refetchEvents');
-        EventDialog.initShoesAndCourses();
-    }
-};
-
-var Utils = {
-    isArray:function (a) {
-        if (arguments.length != 1) {
-            return false;
-        }
-        return Object.prototype.toString.apply(a) === '[object Array]';
-    },
-
-    parseJSON:function (jsonStr) {
-        return ($.browser && $.browser.msie) ? jsonParse($.trim(jsonStr)) : JSON.parse($.trim(jsonStr));
-    },
-
-    htmlEscape:function (s) {
-        return s.replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/'/g, '&#039;')
-            .replace(/"/g, '&quot;')
-            .replace(/\n/g, '<br />');
-    }
-};
-
-var SelectUtils = {
-
-    addOptionAtTopAndSelectIt:function (selectId, label, value, selected) {
-        if (arguments.length != 4) {
-            throw "Invalid number of arguments.";
-        }
-        if (typeof selectId != "string") {
-            throw "Invalid input type.";
-        }
-        var select = document.getElementById(selectId);
-        if (select == null) {
-            throw "Can not find element with id " + selectId;
-        }
-        if (select.type.indexOf("select-") != 0) {
-            throw "Invalid input type.";
-        }
-        select.options[0] = new Option(label, value, selected);
-    },
-
-    populateSelect:function (selectId, data, extraDataFieldName) {
-        if (arguments.length < 2) {
-            throw "Invalid number of arguments.";
-        }
-        if (typeof selectId != "string") {
-            throw "Invalid input type.";
-        }
-        if (!Utils.isArray(data)) {
-            throw "Invalid input type.";
-        }
-        var select = document.getElementById(selectId);
-        if (select == null) {
-            throw "Can not find element with id " + selectId;
-        }
-        if (select.type.indexOf("select-") != 0) {
-            throw "Invalid input type.";
-        }
-        $.each(data, function (index, item) {
-            var option = new Option(item.label, item.value);
-            if (typeof item.title != 'undefined') {
-                option.title = item.title;
-            }
-            if (typeof extraDataFieldName != 'undefined' && typeof item[extraDataFieldName] != 'undefined') {
-                option.setAttribute(extraDataFieldName, item[extraDataFieldName]);
-            }
-            select.options[select.options.length] = option;
-        });
-    },
-
-    resetSelect:function (selectId, deleteOptions) {
-        if (arguments.length < 1) {
-            throw "Invalid number of arguments.";
-        }
-        if (typeof selectId != "string") {
-            throw "Invalid input type.";
-        }
-        var select = document.getElementById(selectId);
-        if (select == null) {
-            throw "Can not find element with id " + selectId;
-        }
-        if (select.type.indexOf("select-") != 0) {
-            throw "Invalid input type.";
-        }
-
-        if (deleteOptions) {
-            select.options.length = 0;
-        }
-        else {
-            select.selectedIndex = 0;
-        }
-    },
-
-    makeSelection:function (selectId, value) {
-        if (arguments.length != 2) {
-            throw "Invalid number of arguments.";
-        }
-        if (typeof selectId != "string") {
-            throw "Invalid input type.";
-        }
-        var select = document.getElementById(selectId);
-        if (select == null) {
-            throw "Can not find element with id " + selectId;
-        }
-        if (select.type.indexOf("select-") != 0) {
-            throw "Invalid input type.";
-        }
-        for (var i = 0; i < select.length; i++) {
-            if (select.options[i].value == value) {
-                select.selectedIndex = i;
-                return true;
-            }
-        }
-        return false;
-    },
-
-    getSelectedValue:function (selectId) {
-        if (arguments.length != 1) {
-            throw "Invalid number of arguments.";
-        }
-        if (typeof selectId != "string") {
-            throw "Invalid input type.";
-        }
-        var select = document.getElementById(selectId);
-        if (select == null) {
-            throw "Can not find element with id " + selectId;
-        }
-        if (select.type.indexOf("select-") != 0) {
-            throw "Invalid input type.";
-        }
-        return select.options.length > 0 ? select.options[select.selectedIndex].value
-            : null;
-    }
-};
-
-var Time = {
-
-    monthNamesH: ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],
-    dayNamesH: ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],
-
-    jsDateToHebString: function(date) {
-        if (typeof date == 'undefined') {
-            return null;
-        }
-
-        var hebString = [];
-        hebString[hebString.length] = 'יום ';
-        hebString[hebString.length] = Time.dayNamesH[date.getDay()];
-        hebString[hebString.length] = ', ';
-        hebString[hebString.length] = date.getDate();
-        hebString[hebString.length] = ' ב';
-        hebString[hebString.length] = Time.monthNamesH[date.getMonth()];
-
-        return hebString.join('');
-    },
-
-    validateDistance:function (distanceStr) {
-        if (arguments.length != 1) {
-            return false;
-        }
-        if (typeof distanceStr != "string") {
-            return false;
-        }
-        distanceStr = distanceStr.replace(/^\s+|\s+$/g, '');
-        var match = /^[-+]?[0-9]+(\.[0-9]+)?$/.test(distanceStr);
-        if (!match) {
-            return false;
-        }
-        var distance = parseFloat(distanceStr);
-        if (isNaN(distance)) {
-            return false;
-        }
-        return distance >= 0 && distance <= 99.9;
-    },
-
-    calculatePace:function (distanceInKM, timeInSeconds) {
-        if (arguments.length != 2) {
-            return null;
-        }
-        if (typeof distanceInKM == "string") {
-            distanceInKM = parseFloat(distanceInKM);
-        }
-        if (typeof timeInSeconds == "string") {
-            timeInSeconds = parseInt(timeInSeconds, 10);
-        }
-        if (distanceInKM <= 0 || timeInSeconds <= 0) {
-            return null;
-        }
-        var tmp = (timeInSeconds / 60) / distanceInKM;
-        var minutes = Math.floor(tmp);
-        var seconds = Math.round((tmp - minutes) * 60);
-        if (seconds == 60) {
-            minutes++;
-            seconds = 0;
-        }
-        return minutes + ":" + Time.paddWithZero(seconds);
-    },
-
-    convertSecondsToMMSS:function (seconds) {
-        if (arguments.length != 1) {
-            return null;
-        }
-        if (isNaN(parseInt(seconds, 10))) {
-            return null;
-        }
-
-        var _minutes = Math.floor(seconds / 60);
-        var _seconds = seconds % 60;
-        return Time.paddWithZero(_minutes) + ":" + Time.paddWithZero(_seconds);
-    },
-
-    convertSecondsToHMMSS:function (seconds) {
-        if (arguments.length != 1) {
-            return null;
-        }
-        if (isNaN(parseInt(seconds, 10))) {
-            return null;
-        }
-
-        var _hours = Math.floor(seconds / 3600);
-        seconds = seconds - (_hours * 3600);
-        var tmp = Time.convertSecondsToMMSS(seconds);
-        return _hours + ":" + tmp;
-    },
-
-    paddWithZero:function paddWithZero(input) {
-        return input < 10 ? "0" + input : input;
-    },
-
-    validateMMSS:function validateMMSS(timeValue) {
-        if (arguments.length != 1) {
-            return false;
-        }
-
-        var mmssRegExp = /^\d{2}:\d{2}$/;
-        var fragments = timeValue.match(mmssRegExp);
-        if (fragments != null) {
-            var value = fragments[0];
-            var minutesToSecondsColonIndex = 2;
-            var minutesStr = value.substring(0, minutesToSecondsColonIndex);
-            var secStr = value.substring(minutesToSecondsColonIndex + 1, value.length);
-
-            var minutes = parseInt(minutesStr, 10);
-            var seconds = parseInt(secStr, 10);
-
-            if (minutes < 0 || minutes > 59) {
-                return false;
-            }
-            if (seconds < 0 || seconds > 59) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-
-        return true;
-    },
-
-    validateHMMSS:function (timeValue) {
-        if (arguments.length != 1) {
-            return false;
-        }
-
-        var hmmssRegExp = /^\d{1}:\d{2}:\d{2}$/;
-        var fragments = timeValue.match(hmmssRegExp);
-        if (fragments != null) {
-            var value = fragments[0];
-            var hoursToMinutesColonIndex = 1;
-            var minutesToSecondsColonIndex = 4;
-
-            var hourStr = value.substring(0, hoursToMinutesColonIndex);
-            var minutesStr = value.substring(hoursToMinutesColonIndex + 1, minutesToSecondsColonIndex);
-            var secStr = value.substring(minutesToSecondsColonIndex + 1, value.length);
-
-            var hour = parseInt(hourStr, 10);
-            var minutes = parseInt(minutesStr, 10);
-            var seconds = parseInt(secStr, 10);
-
-            if (hour < 0 || hour > 9) {
-                return false;
-            }
-            if (minutes < 0 || minutes > 59) {
-                return false;
-            }
-            if (seconds < 0 || seconds > 59) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        return true;
-    },
-
-    convertHMMSSToSeconds:function (timeValue) {
-        var valid = Time.validateHMMSS(timeValue);
-        if (!valid) {
-            return null;
-        }
-
-        var timeValueArray = timeValue.split(':');
-        if (timeValueArray.length < 3) {
-            return null;
-        }
-
-        var hour = parseInt(timeValueArray[0], 10);
-        var minutes = parseInt(timeValueArray[1], 10);
-        var seconds = parseInt(timeValueArray[2], 10);
-
-        return hour * 3600 + minutes * 60 + seconds;
-    },
-
-    convertMMSSToSeconds:function (timeValue) {
-        var valid = Time.validateMMSS(timeValue);
-        if (!valid) {
-            return null;
-        }
-        var timeValueArray = timeValue.split(':');
-        if (timeValueArray.length < 2) {
-            return null;
-        }
-
-        var minutes = parseInt(timeValueArray[0], 10);
-        var seconds = parseInt(timeValueArray[1], 10);
-        return minutes * 60 + seconds;
-    },
-
-    sqlDateToJsDate:function (sqlDate) {
-        if (typeof sqlDate != 'string') {
-            return null;
-        }
-
-        var sqlDateArray = sqlDate.split(' ');
-        if (sqlDateArray.length < 2) {
-            return null;
-        }
-
-        sqlDateArray = sqlDateArray[0].split('-');
-        if (sqlDateArray.length < 3) {
-            return null;
-        }
-
-        var year = sqlDateArray[0];
-        var month = sqlDateArray[1];
-        var day = sqlDateArray[2];
-        if (isNaN(parseInt(year, 10)) || isNaN(parseInt(month, 10)) || isNaN(parseInt(day, 10))) {
-            return null;
-        }
-
-        return new Date(year, month - 1, day);
-    },
-
-    sqlDateToJsDateTime: function (sqlDate) {
-        var sqlDateTime = Time.sqlDateToJsDate(sqlDate);
-
-        if (sqlDateTime == null){
-            return null;
-        }
-
-        var sqlTimeArray = sqlDate.split(' ');
-        if (sqlTimeArray.length < 2) {
-            return null;
-        }
-
-        sqlTimeArray = sqlTimeArray[1].split(':');
-        if (sqlTimeArray.length < 3) {
-            return null;
-        }
-
-        var hour = sqlTimeArray[0];
-        var minute = sqlTimeArray[1];
-        var second = sqlTimeArray[2];
-        if (isNaN(parseInt(hour, 10)) || isNaN(parseInt(minute, 10)) || isNaN(parseInt(second, 10))) {
-            return null;
-        }
-
-        sqlDateTime.setHours(hour);
-        sqlDateTime.setMinutes(minute);
-        sqlDateTime.setSeconds(second);
-
-        return sqlDateTime;
-    },
-
-    jsDateToHebDate:function (date) {
-        if (typeof date != 'object') {
-            return null;
-        }
-
-        var day = date.getDate();
-        var month = date.getMonth() + 1;
-        var year = date.getFullYear();
-
-        return day + '/' + month + '/' + year;
-    },
-
-    hebDateToSqlDate:function (hebDate) {
-        if (typeof hebDate != 'string') {
-            return null;
-        }
-
-        var hebDateArray = hebDate.split('/');
-        if (hebDateArray.length < 3) {
-            return null;
-        }
-
-        var year = hebDateArray[2];
-        var month = hebDateArray[1];
-        var day = hebDateArray[0];
-        if (isNaN(parseInt(year, 10)) || isNaN(parseInt(month, 10)) || isNaN(parseInt(day, 10))) {
-            return null;
-        }
-
-        return year + '-' + month + '-' + day + ' 00:00:00';
-    }
-};
+        if (TextLimit.exceeds(comment, TextLimit.COMMENT_MAX))
