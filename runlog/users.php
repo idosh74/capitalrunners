@@ -1,350 +1,589 @@
 <?php
 require_once 'php/html_page_init.php';
-$admin = $memberAuthentication->isAdmin();
-$coach = $memberAuthentication->isCoach();
+$isAdmin = ($memberAuthentication->isAdmin() == 1);
+if (!$isAdmin) {
+    header('Location: user_settings.php');
+    exit;
+}
+$loggedMemberId = (int)$memberAuthentication->getMemberId();
 ?>
 <!DOCTYPE HTML>
-<meta http-equiv="X-UA-Compatible" content="IE=edge" />
 <html dir="RTL">
 <head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<title>רצי הבירה - ניהול</title>
-<link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.18.1/build/cssreset-context/cssreset-context-min.css">
+<title>רצי הבירה - ניהול משתמשים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
 <link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8/themes/base/jquery-ui.css" rel="stylesheet" type="text/css"/>
-<link href='./css/runlog.css?v=<?php echo CSS_VERSION;?>' rel='stylesheet' type='text/css'/>
+<link href="./css/runlog.css?v=<?php echo CSS_VERSION;?>" rel="stylesheet" type="text/css"/>
 
 <script src="./js/jquery.min.js" type="text/javascript"></script>
 <script src="./js/jquery-ui.min.js" type="text/javascript"></script>
-<script src="./js/jquery.maskedinput.js" type="text/javascript"></script>
-<script src="./js/json2.js" type="text/javascript"></script>
-<script src="./js/constants.js" type="text/javascript"></script>
+<script src="./js/constants.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
 <script src="./js/json_sans_eval.js"></script>
 <script src="./js/functions.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
-<script src="./js/jquery.ui.datepicker-he.js" type="text/javascript"></script>
-
-<script type='text/javascript'>
-
-var users = new Array();
-function populateUsersRecords() {
-    $.ajax({
-        url : 'php/users_all.php',
-        dataType : 'text',
-        success : function(txt) {
-            var doc = Utils.parseJSON(txt);
-			if (doc.status.ecode == STATUS_ERR) {
-				alert("Failed to get users data - " + doc.status.emessage);
-        	} else {
-	            var html = "";
-                users = new Array();
-                
-	            $.each(doc.data, function(index, item) {
-	                if (item.birthdate != '0000-00-00 00:00:00')
-						item.birthdate = Time.jsDateToHebDate(Time.sqlDateToJsDate(item.birthdate));
-					else
-						item.birthdate = '00/00/0000';
-					
-					
-                    users[item.user_id] = item;
-					html += '<tr id='+item.user_id+'>';
-	                html += '<td>' + item.member_name + '</td>';
-                    html += '<td>' + item.member_num + '</td>';
-	                html += '<td>' + item.email + '</td>';
-					html += '<td>' + item.birthdate + '</td>';
-	                html += '</tr>';
-	            });
-	            $('#records').html(html);
-                $('#users_table tr').each(function(){
-                    $(this).mouseenter(function(){$(this).addClass('hover');});
-                    $(this).mouseleave(function(){$(this).removeClass('hover');});
-                    $(this).click(function(){openUpdateUserDialog($(this).attr('id'))});
-                });
-                $('#users_table tr').each(function(){
-                    $(this).click(function(event){
-                        //var itemId = $(this).closest('tr').attr('id');
-                        event.stopPropagation();
-                    });
-                });
-        	}
-         }
-    });
-}
-
-function openCreateUserDialog() {
-    openUserDialog('', '', '', '','','');
-}
-
-function openUpdateUserDialog(userId)
-{
-    var user = users[userId];
-	openUserDialog(user.member_name, user.member_num, user.email, user.user_id, user.birthdate, user.active_runner, user.show_weight);
-}
-
-function openUserDialog(userName, userMemberNum, userEmail, userId, birthDate, activeRunner, showWeight)
-{
-	
-    if (isNaN(parseInt(userId)))
-    {
-        var dialogTitle = 'הוסף משתמש';
-    }
-    else
-    {
-        var dialogTitle = 'ערוך משתמש';
-    }
-	$('#user_name').val(userName);
-    $('#password').val(userMemberNum);
-    $('#email').val(userEmail);
-	$('#datepicker').val(birthDate);
-	if (activeRunner == 1){
-		$('#active_runner').prop('checked', true);
-	}
-	else {
-		$('#active_runner').prop('checked', false);
-	}
-    if (showWeight == 1){
-		$('#show_weight').prop('checked', true);
-	}
-	else {
-		$('#show_weight').prop('checked', false);
-	}
-    $('#user_id').val(userId);
-    $("#create_user_dialog").dialog({ title: dialogTitle });
-    $("#create_user_dialog").dialog("open");
-}
-
-function getUser() {
-	var active = $('#active_runner').is(':checked') ? 1 : 0;
-    var sweight = $('#show_weight').is(':checked') ? 1 : 0;
-    var user = {
-	    user_name : $('#user_name').val(),
-		member_num : $('#password').val(),
-        email : $('#email').val(),
-		user_id : $('#user_id').val(),
-		birthdate : Time.hebDateToSqlDate($('#datepicker').val()),
-		active_runner : active,
-        show_weight : sweight
-	};
-        return user;
-}
-
-$(document).ready(function() {
-    $('#create_user_dialog').dialog(
-       {
-        height : 300,
-        width : 380,
-        show : {
-            effect : 'drop',
-            direction : 'rtl'
-        },
-        autoOpen: false,
-        dialogClass: 'modernDialog',
-        buttons : {
-            "אשר" : function() {
-                var user = getUser();
-				
-                if (user != null)
-                {
-                    var user_str = JSON.stringify(user);
-					if (user.user_id == '')
-                    {
-						var url = 'php/create_user.php';
-                    }
-                    else
-                    {
-                        var url = 'php/update_user.php';
-                    }
-                    $.ajax({
-                        url : url,
-                        dataType : 'text',
-                        data : {
-                            userStr : user_str
-                        },
-                        success : function(txt) {
-							var doc = Utils.parseJSON(txt);
-                            if (doc.status.ecode == STATUS_ERR) {
-                                alert(doc.status.emessage);
-                            }
-							$(this).dialog("close");
-                        }
-                    });
-                    $(this).dialog("close");
-					location.reload();
-                }
-            },
-            "סגור" : function() {
-                $(this).dialog("close");
-            }
-        }
-       });
-	$("#datepicker").datepicker({ changeYear: true, changeMonth: true });
-    $.datepicker.regional['he'];
-
-    populateUsersRecords();
-});
-
-</script>
 
 <style>
-#create_user_dialog {
-    padding-left: 25px;
-    padding-right: 25px;
+.adm_users_wrap {
+    width: 94%;
+    max-width: 1080px;
+    margin: 22px auto 54px;
+    font-family: "Assistant", sans-serif;
+    color: #1e1b4b;
+    box-sizing: border-box;
 }
-#create_user_dialog .label {
-    width: 85px;
-    font-size: 11px;
-    font-weight: bold;
+
+.adm_card {
+    background: #ffffff;
+    border: 1px solid #ede9fe;
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: 0 10px 26px rgba(76, 29, 149, 0.06);
+}
+
+.adm_header_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f3e8ff;
+}
+
+.adm_title {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 23px;
+    font-weight: 800;
+    color: #2e1065;
+    margin: 0;
+}
+
+.adm_sub {
+    font-size: 13.5px;
+    color: #64748b;
+    margin-top: 3px;
+}
+
+.adm_btn_primary {
+    min-height: 38px;
+    padding: 6px 18px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%);
+    color: #ffffff;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(109, 40, 217, 0.25);
+}
+
+.adm_btn_secondary {
+    min-height: 34px;
+    padding: 4px 13px;
+    border-radius: 999px;
+    border: 1px solid #d8b4fe;
+    background: #faf5ff;
+    color: #5b21b6;
+    font-family: "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.adm_btn_danger {
+    min-height: 32px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.adm_filters_bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #faf5ff;
+    border: 1px solid #ede9fe;
+}
+
+.adm_filters_bar input[type="search"],
+.adm_filters_bar select {
+    min-height: 36px;
+    padding: 5px 12px;
+    border: 1px solid #d8b4fe;
+    border-radius: 999px;
+    background: #ffffff;
+    font-family: "Assistant", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.adm_filters_bar input[type="search"] {
+    flex: 1;
+    min-width: 210px;
+}
+
+.adm_count_pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #ddd6fe;
+    color: #4c1d95;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* טופס הוספה / עריכת משתמש */
+.adm_editor_panel {
+    display: none;
+    margin-bottom: 18px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1px solid #c4b5fd;
+}
+
+.adm_form_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.adm_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.adm_field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #4c1d95;
+}
+
+.adm_field input {
+    min-height: 38px;
+    padding: 6px 12px;
+    border: 1px solid #d8b4fe;
+    border-radius: 11px;
+    background: #ffffff;
+    font-family: "Assistant", sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.adm_field input[type="date"],
+.adm_field input[type="email"] {
+    direction: ltr;
+    text-align: right;
+}
+
+.adm_checks_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+}
+
+.adm_check_lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+/* טבלת המשתמשים */
+.adm_table_scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #ede9fe;
+    border-radius: 16px;
+}
+
+.adm_table {
+    width: 100%;
+    border-collapse: collapse;
+    direction: rtl;
+    font-size: 14.5px;
+}
+
+.adm_table thead th {
+    background: linear-gradient(180deg, #faf5ff 0%, #f3e8ff 100%);
+    color: #4c1d95;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+    padding: 12px 12px;
+    border-bottom: 1px solid #e9d5ff;
+    white-space: nowrap;
+}
+
+.adm_table tbody tr {
+    border-bottom: 1px solid #f1f5f9;
+    transition: background-color 0.12s ease;
+}
+
+.adm_table tbody tr:hover {
+    background-color: #fdf4ff;
+}
+
+.adm_table tbody tr.is-inactive {
+    opacity: 0.62;
+    background: #f8fafc;
+}
+
+.adm_table tbody td {
+    padding: 10px 12px;
+    vertical-align: middle;
+}
+
+.adm_role_badge {
     display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-right: 4px;
 }
-#create_user_dialog input {
-    width: 150px;
-}
-#create_user_dialog select {
-    width: 158px;
-}
+
+.adm_role_badge.role-active { background: #dcfce7; color: #15803d; }
+.adm_role_badge.role-inactive { background: #f1f5f9; color: #64748b; }
+.adm_role_badge.role-admin { background: #fce7f3; color: #be185d; }
+.adm_role_badge.role-coach { background: #ede9fe; color: #5b21b6; }
 
 @media screen and (max-width: 767px) {
-    .users_page {
-        width: auto !important;
-        margin: 0 14px !important;
-    }
-
-    .users_page .page_header {
-        display: block;
-        margin: 18px 0 12px;
-        color: #263238;
-        font-size: 22px;
-    }
-
-    .users_add_button {
-        min-height: 40px;
-        padding: 0 16px;
-        border: 1px solid #1f6f78;
-        border-radius: 999px;
-        background: #1f6f78;
-        color: #ffffff;
-        font: inherit;
-        font-weight: bold;
-    }
-
-    #data {
-        margin-top: 18px !important;
-        overflow-x: auto;
-        direction: ltr;
-    }
-
-    #users_table {
-        width: 100%;
-        min-width: 520px;
-        table-layout: fixed;
-        direction: rtl;
-    }
-
-    #users_table th,
-    #users_table td {
-        padding: 10px 8px;
-        font-size: 12px;
-        white-space: normal;
-        word-break: break-word;
-    }
-
-    #create_user_dialog {
-        box-sizing: border-box;
-        padding: 14px !important;
-    }
-
-    #create_user_dialog .label,
-    #create_user_dialog .active_col,
-    #create_user_dialog .weight_col {
-        display: block;
+    .adm_users_wrap {
         width: auto;
-        margin-bottom: 5px;
-        font-size: 12px;
+        margin: 12px 12px 36px;
     }
-
-    #create_user_dialog input:not([type="hidden"], [type="checkbox"]),
-    #create_user_dialog select {
-        width: 100%;
-        min-height: 38px;
-        box-sizing: border-box;
-        font-size: 15px;
-    }
-
-    .ui-dialog {
-        max-width: 92vw !important;
+    .adm_card {
+        padding: 16px 14px;
     }
 }
 </style>
 </head>
-
 <body>
-    <?php require 'widgets/header.php'; ?>
+<?php require 'widgets/header.php'; ?>
 
-    <div class="RunLog ui-widget users_page" style="width:920px; margin-left:auto; margin-right:auto;">
-        <!--<iframe id="ifrm"  width=920px height=700px src="https://www.cp-runners.com/strava/"></iframe>-->
-        <div id="create_user_dialog">
-            <form>
-                <div style="margin-top:5px;">
-                    <span class="label">שם:</span>
-                    <input type="text" name="user_name" id="user_name">
-                </div>
-
-                <div style="margin-top:5px;">
-                    <span class="label">סיסמא:</span>
-                    <input type="text" name="password" id="password">
-                </div>
-
-                <div style="margin-top:5px;">
-                    <span class="label">אימייל:</span>
-                    <input type="text" name="email" id="email">
-                </div>
-				
-				<div style="margin-top:5px;">
-                    <span class="label">תאריך לידה:</span>
-                    <input type="text" name="birthdate" id="datepicker">
-                </div>
-
-
-                <?php
-					if ($admin) {
-					?>
-
-                <div style="margin-top:5px;">
-                    <span class="active_col">אקטיבי:</span>
-                    <input type="checkbox" id="active_runner">
-                </div>
-
-		        <?php } ?>
-				
-                <div style="margin-top:5px;">
-                    <span class="weight_col">משקל:</span>
-                    <input type="checkbox" id="show_weight">
-                </div>
-
-				<input type="hidden" id="user_id" name="user_id">
-            </form>
+<main class="adm_users_wrap">
+    <section class="adm_card">
+        <div class="adm_header_row">
+            <div>
+                <h1 class="adm_title">ניהול משתמשים (אדמין בלבד)</h1>
+                <div class="adm_sub">הוספה, עריכה, השבתה והסרה של מתאמני המועדון</div>
+            </div>
+            <button type="button" class="adm_btn_primary" onclick="openAdminUserEditor(0);">+ הוספת משתמש חדש</button>
         </div>
 
-        <h2 class="page_header">ניהול משתמשים</h2>
+        <!-- פאנל הוספה / עריכה -->
+        <div id="admEditorPanel" class="adm_editor_panel">
+            <h3 id="admEditorTitle" style="font-family:'Rubik',sans-serif; font-size:17px; font-weight:800; color:#4c1d95; margin:0 0 12px;">הוספת משתמש</h3>
+            <input type="hidden" id="admUserId" value="0">
 
-        <?php
-        
-					if ($admin) {
-					?>
-					<input class="users_add_button" type="button" onclick="openCreateUserDialog()" value="הוסף משתמש" style="margin-top:20px;">
-		<?php } ?>
-        
-        <div id="data" style="margin-top:20px;">
-            <table id="users_table" class="tablesorter">
+            <div class="adm_form_grid">
+                <div class="adm_field">
+                    <label for="admUserName">שם מלא *</label>
+                    <input type="text" id="admUserName" placeholder="שם פרטי ומשפחה">
+                </div>
+                <div class="adm_field">
+                    <label for="admEmail">אימייל (שם משתמש לכניסה) *</label>
+                    <input type="email" id="admEmail" placeholder="name@example.com">
+                </div>
+                <div class="adm_field">
+                    <label for="admPassword">סיסמה *</label>
+                    <input type="text" id="admPassword" placeholder="סיסמת כניסה">
+                </div>
+                <div class="adm_field">
+                    <label for="admBirthday">תאריך לידה</label>
+                    <input type="date" id="admBirthday">
+                </div>
+            </div>
+
+            <div class="adm_checks_row">
+                <label class="adm_check_lbl">
+                    <input type="checkbox" id="admActiveRunner" checked>
+                    <span>מתאמן פעיל (מוצג ברשימות הקבוצה)</span>
+                </label>
+                <label class="adm_check_lbl">
+                    <input type="checkbox" id="admShowWeight">
+                    <span>הצג שדה משקל ביומן</span>
+                </label>
+                <label class="adm_check_lbl">
+                    <input type="checkbox" id="admIsCoach">
+                    <span>הרשאת מאמן</span>
+                </label>
+                <label class="adm_check_lbl">
+                    <input type="checkbox" id="admIsAdmin">
+                    <span>הרשאת מנהל מערכת (Admin)</span>
+                </label>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                    <button type="button" id="admDeleteUserBtn" class="adm_btn_danger" style="display:none;" onclick="deleteAdminUserFromEditor();">הסר משתמש מהמערכת</button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="adm_btn_secondary" onclick="$('#admEditorPanel').slideUp(150);">ביטול</button>
+                    <button type="button" class="adm_btn_primary" onclick="saveAdminUser();">שמירת משתמש ✓</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- סרגל חיפוש וסינון -->
+        <div class="adm_filters_bar">
+            <input type="search" id="admSearchInput" placeholder="חיפוש לפי שם או אימייל..." autocomplete="off">
+            <select id="admStatusFilter">
+                <option value="all">כל המשתמשים</option>
+                <option value="active">פעילים בלבד</option>
+                <option value="inactive">לא פעילים בלבד</option>
+                <option value="staff">מאמנים ואדמינים</option>
+            </select>
+            <span id="admUsersCount" class="adm_count_pill">0 משתמשים</span>
+        </div>
+
+        <div class="adm_table_scroll">
+            <table class="adm_table">
                 <thead>
-                    <th>שם</th>
-                    <th>סיסמא</th>
-                    <th>אימייל</th>
-					<th>תאריך לידה</th>
+                    <tr>
+                        <th>שם</th>
+                        <th>סטטוס והרשאות</th>
+                        <th>אימייל</th>
+                        <th>סיסמה</th>
+                        <th>תאריך לידה</th>
+                        <th>משקל</th>
+                        <th>פעולות</th>
+                    </tr>
                 </thead>
-                <tbody id="records"></tbody>
+                <tbody id="admUsersTbody">
+                    <tr><td colspan="7" style="text-align:center; padding:24px; color:#6d28d9; font-weight:700;">טוען רשימת משתמשים...</td></tr>
+                </tbody>
             </table>
         </div>
+    </section>
+</main>
 
-    </div>
+<script type="text/javascript">
+var gAdminUsers = [];
+var gAdminUsersById = {};
+var gLoggedAdminId = <?php echo $loggedMemberId; ?>;
+
+function fmtIsoToHebDate(iso) {
+    if (!iso) return '—';
+    var p = String(iso).split('-');
+    return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+}
+
+function loadAdminUsers() {
+    $.ajax({
+        url: 'php/user_settings_api.php',
+        dataType: 'json',
+        cache: false,
+        data: { action: 'admin_list_users' },
+        success: function (res) {
+            if (!res || res.status.ecode !== 0) {
+                alert('שגיאה בטעינת המשתמשים: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            gAdminUsers = res.data.users || [];
+            gAdminUsersById = {};
+            $.each(gAdminUsers, function (_, u) {
+                gAdminUsersById[u.user_id] = u;
+            });
+            renderAdminUsersTable();
+        }
+    });
+}
+
+function renderAdminUsersTable() {
+    var q = $.trim($('#admSearchInput').val() || '').toLowerCase();
+    var st = $('#admStatusFilter').val() || 'all';
+
+    var filtered = $.grep(gAdminUsers, function (u) {
+        if (st === 'active' && u.active_runner !== 1) return false;
+        if (st === 'inactive' && u.active_runner === 1) return false;
+        if (st === 'staff' && u.is_admin !== 1 && u.is_coach !== 1) return false;
+        if (q) {
+            var hay = (String(u.member_name) + ' ' + String(u.email)).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+    });
+
+    $('#admUsersCount').text(filtered.length + ' משתמשים');
+    var $tb = $('#admUsersTbody').empty();
+
+    if (!filtered.length) {
+        $tb.append('<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">לא נמצאו משתמשים התואמים לחיפוש</td></tr>');
+        return;
+    }
+
+    $.each(filtered, function (_, u) {
+        var $tr = $('<tr></tr>').toggleClass('is-inactive', u.active_runner !== 1);
+        $tr.append($('<td style="font-weight:800; color:#2e1065;"></td>').text(u.member_name));
+
+        var $rolesTd = $('<td></td>');
+        if (u.active_runner === 1) {
+            $rolesTd.append('<span class="adm_role_badge role-active">פעיל</span>');
+        } else {
+            $rolesTd.append('<span class="adm_role_badge role-inactive">לא פעיל</span>');
+        }
+        if (u.is_admin === 1) {
+            $rolesTd.append('<span class="adm_role_badge role-admin">אדמין</span>');
+        }
+        if (u.is_coach === 1) {
+            $rolesTd.append('<span class="adm_role_badge role-coach">מאמן</span>');
+        }
+        $tr.append($rolesTd);
+
+        $tr.append($('<td dir="ltr" style="text-align:right;"></td>').text(u.email || '—'));
+        $tr.append($('<td dir="ltr" style="text-align:right; font-family:monospace; color:#475569;"></td>').text(u.member_num || ''));
+        $tr.append($('<td></td>').text(fmtIsoToHebDate(u.birthday_iso)));
+        $tr.append($('<td></td>').text(u.show_weight === 1 ? 'מוצג' : 'מוסתר'));
+
+        var $actTd = $('<td style="white-space:nowrap;"></td>');
+        var $editBtn = $('<button type="button" class="adm_btn_secondary" style="margin-left:6px;">עריכה</button>');
+        $editBtn.on('click', function () { openAdminUserEditor(u.user_id); });
+        $actTd.append($editBtn);
+
+        if (u.user_id !== gLoggedAdminId) {
+            var $delBtn = $('<button type="button" class="adm_btn_danger">הסר</button>');
+            $delBtn.on('click', function () { confirmDeleteUser(u.user_id, u.member_name); });
+            $actTd.append($delBtn);
+        }
+        $tr.append($actTd);
+
+        $tb.append($tr);
+    });
+}
+
+function openAdminUserEditor(userId) {
+    if (userId > 0 && gAdminUsersById[userId]) {
+        var u = gAdminUsersById[userId];
+        $('#admEditorTitle').text('עריכת משתמש: ' + u.member_name);
+        $('#admUserId').val(u.user_id);
+        $('#admUserName').val(u.member_name);
+        $('#admEmail').val(u.email);
+        $('#admPassword').val(u.member_num);
+        $('#admBirthday').val(u.birthday_iso || '');
+        $('#admActiveRunner').prop('checked', u.active_runner === 1);
+        $('#admShowWeight').prop('checked', u.show_weight === 1);
+        $('#admIsCoach').prop('checked', u.is_coach === 1);
+        $('#admIsAdmin').prop('checked', u.is_admin === 1);
+        $('#admDeleteUserBtn').toggle(u.user_id !== gLoggedAdminId);
+    } else {
+        $('#admEditorTitle').text('הוספת משתמש חדש');
+        $('#admUserId').val(0);
+        $('#admUserName, #admEmail, #admPassword, #admBirthday').val('');
+        $('#admActiveRunner').prop('checked', true);
+        $('#admShowWeight, #admIsCoach, #admIsAdmin').prop('checked', false);
+        $('#admDeleteUserBtn').hide();
+    }
+    $('#admEditorPanel').slideDown(160);
+    $('html, body').animate({ scrollTop: $('#admEditorPanel').offset().top - 24 }, 200);
+}
+
+function saveAdminUser() {
+    var payload = {
+        action: 'admin_save_user',
+        user_id: $('#admUserId').val(),
+        user_name: $.trim($('#admUserName').val()),
+        email: $.trim($('#admEmail').val()),
+        member_num: $.trim($('#admPassword').val()),
+        birthday: $('#admBirthday').val(),
+        active_runner: $('#admActiveRunner').is(':checked') ? 1 : 0,
+        show_weight: $('#admShowWeight').is(':checked') ? 1 : 0,
+        is_coach: $('#admIsCoach').is(':checked') ? 1 : 0,
+        is_admin: $('#admIsAdmin').is(':checked') ? 1 : 0
+    };
+
+    if (!payload.user_name || !payload.email || !payload.member_num) {
+        alert('נא למלא שם מלא, אימייל וסיסמה');
+        return;
+    }
+
+    $.post('php/user_settings_api.php', payload, function (res) {
+        if (!res || res.status.ecode !== 0) {
+            alert('השמירה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        $('#admEditorPanel').slideUp(150);
+        loadAdminUsers();
+    }, 'json');
+}
+
+function deleteAdminUserFromEditor() {
+    var uid = parseInt($('#admUserId').val(), 10);
+    var u = gAdminUsersById[uid];
+    if (u) {
+        confirmDeleteUser(u.user_id, u.member_name);
+    }
+}
+
+function confirmDeleteUser(userId, memberName) {
+    if (!confirm('האם להסיר את המשתמש "' + memberName + '" מהמערכת?\n(אם ברצונך רק להסתיר אותו מרשימות פעילות ולשמור על ההיסטוריה, עדיף לערוך אותו ולהוריד סימון מ"מתאמן פעיל")')) {
+        return;
+    }
+    $.post('php/user_settings_api.php', {
+        action: 'admin_delete_user',
+        user_id: userId,
+        force_delete: 0
+    }, function (res) {
+        if (!res) return;
+        if (res.status.ecode === 2) {
+            var evCount = (res.data && res.data.events_count) ? res.data.events_count : '';
+            if (confirm('שים לב: ל"' + memberName + '" קיימים ' + evCount + ' אימונים שמורים במערכת.\nמחיקה מלאה תמחק גם את כל האימונים שלו לצמיתות!\nהאם למחוק בכל זאת לצמיתות?')) {
+                $.post('php/user_settings_api.php', {
+                    action: 'admin_delete_user',
+                    user_id: userId,
+                    force_delete: 1
+                }, function (res2) {
+                    if (!res2 || res2.status.ecode !== 0) {
+                        alert('המחיקה נכשלה: ' + (res2 && res2.status ? res2.status.emessage : ''));
+                        return;
+                    }
+                    $('#admEditorPanel').slideUp(150);
+                    loadAdminUsers();
+                }, 'json');
+            }
+            return;
+        }
+        if (res.status.ecode !== 0) {
+            alert('המחיקה נכשלה: ' + res.status.emessage);
+            return;
+        }
+        $('#admEditorPanel').slideUp(150);
+        loadAdminUsers();
+    }, 'json');
+}
+
+$(document).ready(function () {
+    loadAdminUsers();
+    $('#admSearchInput, #admStatusFilter').on('input change', renderAdminUsersTable);
+});
+</script>
 </body>
 </html>
