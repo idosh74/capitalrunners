@@ -306,6 +306,7 @@
     </div>
 </section>
 <?php } ?>
+
 <?php if (!empty($runner_id)) { ?>
 <style>
 .rl_garmin_tray {
@@ -449,8 +450,69 @@
     text-align: center;
     padding: 0;
 }
+
+/* באנר התראה למביאי הכיבוד ולאדמין החל מיום שני שבוע קודם */
+.rl_refreshment_tray {
+    width: 94%;
+    max-width: 1060px;
+    margin: 10px auto 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+}
+.rl_refreshment_banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #7c2d12 0%, #c2410c 55%, #db2777 100%);
+    color: #ffffff;
+    box-shadow: 0 7px 18px rgba(194, 65, 12, 0.24);
+    border: 1px solid rgba(254, 240, 138, 0.45);
+    box-sizing: border-box;
+}
+.rl_refreshment_badge {
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid #fef08a;
+    color: #fef08a;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+.rl_refreshment_msg {
+    flex: 1;
+    font-family: "Assistant", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    text-align: right;
+    line-height: 1.4;
+}
+.rl_refreshment_msg strong {
+    color: #fef08a;
+    font-weight: 800;
+}
+.rl_refreshment_link {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #9a3412 !important;
+    text-decoration: none;
+    font-family: "Rubik", sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
 </style>
 
+<!-- 1. מגש אימונים ממתינים משעון Garmin -->
 <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
 <script>
 (function () {
@@ -572,9 +634,11 @@
         SelectUtils.makeSelection('run_types', suggestedType);
         $('#run_types').trigger('change');
 
-        if (defaultShoeId && defaultShoeId > 0) {
+        if (Number($('#shoeSelect').val()) === 0 && defaultShoeId && defaultShoeId > 0) {
             SelectUtils.makeSelection('shoeSelect', defaultShoeId);
-            SelectUtils.makeSelection('extraShoeSelect', defaultShoeId);
+            if (Number($('#extraShoeSelect').val()) === 0) {
+                SelectUtils.makeSelection('extraShoeSelect', defaultShoeId);
+            }
         }
 
         var distNum = parseFloat(pendingItem.distance_km) || 0;
@@ -708,6 +772,95 @@
         var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
         if (page === 'runlog.php' || page === 'dashboard.php' || page === 'feed.php') {
             window.refreshGarminPendingBanner();
+        }
+    });
+})();
+</script>
+
+<!-- 2. מגש התראה למביאי הכיבוד ולאדמין (פעיל החל מיום שני שבוע קודם) -->
+<div id="refreshment_alert_tray" class="rl_refreshment_tray" style="display:none;" role="status" aria-live="polite"></div>
+<script>
+(function () {
+    function fmtHebDateShort(iso) {
+        var p = String(iso || '').split('-');
+        return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+    }
+
+    function todayKeyStr() {
+        var n = new Date();
+        return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate();
+    }
+
+    window.refreshRefreshmentAlertBanner = function () {
+        $.ajax({
+            url: 'php/refreshments_api.php',
+            dataType: 'json',
+            cache: false,
+            data: { action: 'my_alerts' },
+            success: function (res) {
+                var $tray = $('#refreshment_alert_tray').empty();
+                var list = (res && res.data && res.data.alerts) ? res.data.alerts : [];
+                if (!list.length) {
+                    $tray.hide();
+                    return;
+                }
+
+                var todayKey = todayKeyStr();
+                var shownCount = 0;
+
+                $.each(list, function (_, item) {
+                    var dismissKey = 'rl_ref_ack_' + item.id + '_' + todayKey;
+                    try {
+                        if (window.localStorage && localStorage.getItem(dismissKey) === '1') {
+                            return;
+                        }
+                    } catch (e) {}
+
+                    var dateTxt = fmtHebDateShort(item.event_date);
+                    var pairTxt = (item.runner1_name || '') + ' ו-' + (item.runner2_name || '');
+                    var whenTxt = (item.days_until === 0) ? 'היום' : ((item.days_until === 1) ? 'מחר' : ('בעוד ' + item.days_until + ' ימים'));
+                    var notesPart = item.notes ? (' (' + $('<div>').text(item.notes).html() + ')') : '';
+                    var htmlText = '';
+
+                    if (item.is_assigned_to_me) {
+                        htmlText = 'תזכורת כיבוד: את/ה משובץ/ת להבאת כיבוד ב-<strong>' + dateTxt + '</strong> (' + whenTxt + ') יחד עם <strong>' +
+                                   $('<div>').text(pairTxt).html() + '</strong>' + notesPart;
+                    } else {
+                        htmlText = 'תזכורת מנהל — מביאי הכיבוד ל-<strong>' + dateTxt + '</strong> (' + whenTxt + '): <strong>' +
+                                   $('<div>').text(pairTxt).html() + '</strong>' + notesPart;
+                    }
+
+                    var $bar = $('<div class="rl_refreshment_banner"></div>');
+                    $bar.append('<span class="rl_refreshment_badge">🥐 כיבוד קבוצתי</span>');
+                    $bar.append($('<span class="rl_refreshment_msg"></span>').html(htmlText));
+                    $bar.append('<a class="rl_refreshment_link" href="refreshments.php">ללוח הכיבוד</a>');
+
+                    var $close = $('<button type="button" class="rl_garmin_dismiss" title="הסתר להיום">✕</button>');
+                    $close.on('click', function () {
+                        try {
+                            if (window.localStorage) localStorage.setItem(dismissKey, '1');
+                        } catch (e) {}
+                        $bar.slideUp(150);
+                    });
+                    $bar.append($close);
+
+                    $tray.append($bar);
+                    shownCount++;
+                });
+
+                if (shownCount > 0) {
+                    $tray.show();
+                } else {
+                    $tray.hide();
+                }
+            }
+        });
+    };
+
+    $(function () {
+        var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        if (page !== 'login.php') {
+            window.refreshRefreshmentAlertBanner();
         }
     });
 })();
