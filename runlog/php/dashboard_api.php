@@ -114,7 +114,6 @@ function describeRpeScore($avgRpe, $rpeMap) {
     }
     $nearest = max(1, min(10, (int)round($avgRpe)));
     if (isset($rpeMap[$nearest])) {
-        // Strip leading/trailing numbers and dashes if tl_rpe already includes "5 - מאמץ בינוני" or "בינוני - 5"
         $clean = trim(preg_replace('/^[\d\s\-–]+|[\d\s\-–]+$/u', '', $rpeMap[$nearest]));
         if ($clean !== '') {
             return $clean;
@@ -435,7 +434,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         } catch (Exception $ignore2) {}
     }
 
-    // 4. Current week (Sunday -> Saturday)
+    // 4. Current week running KM (Sunday -> Saturday), excluding Swimming (14) & CrossFit (15)
     $tsNow = strtotime($today);
     $weekSunTs = (date('w', $tsNow) == 0) ? $tsNow : strtotime('last sunday', $tsNow);
     $weekSun = date('Y-m-d', $weekSunTs);
@@ -448,7 +447,9 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             COALESCE(SUM(CASE WHEN DATE(run_date) BETWEEN :ws AND :we THEN (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) ELSE 0 END), 0) AS curr_week_km,
             COALESCE(SUM(CASE WHEN DATE(run_date) BETWEEN :pws AND :pwe THEN (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) ELSE 0 END), 0) AS prev_week_km
         FROM tl_events
-        WHERE runner_id = :rid AND DATE(run_date) BETWEEN :pws2 AND :we2
+        WHERE runner_id = :rid
+          AND run_type_id NOT IN (14, 15)
+          AND DATE(run_date) BETWEEN :pws2 AND :we2
     ");
     $stmtWeek->execute(array(
         ':rid'  => $runnerId,
@@ -491,7 +492,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $periodWeeks = max(1.0, $periodDays / 7.0);
 
     // First pass: check if this runner actively uses the RPE selector (has any RPE > 1 in the period)
-    // Because EventDialog.reset() defaults every new workout to RPE.EASY1 (1).
     $hasNonDefaultRpe = false;
     foreach ($events as $evCheck) {
         $rv = (int)$evCheck['rpe'];
@@ -523,21 +523,34 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     // Constants from constants.js:
     // RECOVERY_RUN=1, MEDUIM_PACE_RUN=2, INTERVAL_RUN=3, TEMPO_RUN=4, HILLS_RUN=5,
-    // LONG_RUN=6, FARTLAK_RUN=7, RACE_RUN=8, OTHER_SPORT=9, EVENT_CANCELED=10, REST_DAY=11, TRAIL_RUN=12, POWER=13
-    $nonWorkoutTypeIds = array(10, 11); // EVENT_CANCELED, REST_DAY
-    $qualityTypeIds    = array(3, 4, 5, 7, 8); // INTERVAL, TEMPO, HILLS, FARTLEK, RACE
+    // LONG_RUN=6, FARTLAK_RUN=7, RACE_RUN=8, OTHER_SPORT=9, EVENT_CANCELED=10, REST_DAY=11,
+    // TRAIL_RUN=12, POWER=13, SWIMMING=14, CROSSFIT=15
+    $nonWorkoutTypeIds   = array(10, 11);             // EVENT_CANCELED, REST_DAY
+    $crossTrainingTypes  = array(9, 13, 14, 15);      // OTHER_SPORT, POWER, SWIMMING, CROSSFIT
+    $nonRunningKmTypes   = array(14, 15);             // SWIMMING, CROSSFIT (must not inflate running KM or running pace)
+    $qualityTypeIds      = array(3, 4, 5, 7, 8);      // INTERVAL, TEMPO, HILLS, FARTLEK, RACE
 
     foreach ($events as $ev) {
         $runTypeId = (int)$ev['run_type_id'];
-        $mainDist = (float)$ev['run_distance'];
-        $totalDist = $mainDist + (float)$ev['warmup_distance'] + (float)$ev['cooldown_distance'];
+        $isNonRunKm = in_array($runTypeId, $nonRunningKmTypes);
+        $mainDist = $isNonRunKm ? 0.0 : (float)$ev['run_distance'];
+        $totalDist = $isNonRunKm ? 0.0 : ($mainDist + (float)$ev['warmup_distance'] + (float)$ev['cooldown_distance']);
+        $rawSavedDist = (float)$ev['run_distance'];
         $runSec = (int)$ev['run_time'];
         $day = $ev['run_day'];
         $typeName = $ev['type_name'] ? $ev['type_name'] : 'אימון';
 
-        if (!in_array($runTypeId, $nonWorkoutTypeIds) && ($totalDist > 0.05 || $runSec > 0 || in_array($runTypeId, array(9, 13)))) {
+        // Count Swimming & CrossFit as active workouts in consistency card, without inflating running KM
+        if (!in_array($runTypeId, $nonWorkoutTypeIds) && ($totalDist > 0.05 || $rawSavedDist > 0 || $runSec > 0 || in_array($runTypeId, $crossTrainingTypes))) {
             $workoutCount++;
-            $activeDaysMap[$day] = round((isset($activeDaysMap[$day]) ? $activeDaysMap[$day] : 0) + $totalDist, 1);
+            $prevDayVal = isset($activeDaysMap[$day]) ? $activeDaysMap[$day] : 0;
+            // Use a minimal 0.1 marker on cross-training-only days so the consistency dot lights up in the UI
+            $dayAdd = ($totalDist > 0) ? $totalDist : (($prevDayVal == 0) ? 0.1 : 0);
+            $activeDaysMap[$day] = round($prevDayVal + $dayAdd, 1);
+        }
+
+        if ($isNonRunKm) {
+            continue;
         }
 
         $periodTotalKm += $totalDist;
@@ -555,12 +568,10 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         $rpeVal = (int)$ev['rpe'];
         if (!in_array($runTypeId, $nonWorkoutTypeIds) && $rpeVal >= 1 && $rpeVal <= 10) {
             if ($rpeVal >= 2) {
-                // Explicitly selected by runner (2..10)
                 $rpeSum += $rpeVal;
                 $rpeCount++;
             } elseif ($rpeVal === 1) {
                 $rpeDefaultOnlyCount++;
-                // Count '1' only if runner actively rates workouts AND this workout is genuinely an Easy/Recovery run (type 1)
                 if ($hasNonDefaultRpe && $runTypeId === 1) {
                     $rpeSum += 1;
                     $rpeCount++;
@@ -653,7 +664,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     }
     $readinessPct = (int)round(($volScore * 0.55) + ($paceScore * 0.45));
 
-    // 6. Team active averages (excluding untouched default RPE=1 on non-recovery workouts or unrated logs)
+    // 6. Team active running averages (excluding Swimming 14 & CrossFit 15)
     $teamRpeAvgSql = ($rpeExprRaw !== '0')
         ? "AVG(CASE WHEN " . $rpeExprRaw . " BETWEEN 2 AND 10 THEN " . $rpeExprRaw . " ELSE NULL END)"
         : "0";
@@ -667,6 +678,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             " . $teamRpeAvgSql . " AS team_rpe
         FROM tl_events
         WHERE DATE(run_date) BETWEEN :sd AND :ed
+          AND run_type_id NOT IN (14, 15)
           AND (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) > 0
     ");
     $stmtTeamPeriod->execute(array(':sd' => $startDate, ':ed' => $endDate));
@@ -682,6 +694,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             COALESCE(SUM(COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)), 0) AS team_week_km
         FROM tl_events
         WHERE DATE(run_date) BETWEEN :ws AND :we
+          AND run_type_id NOT IN (14, 15)
           AND (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) > 0
     ");
     $stmtTeamWeek->execute(array(':ws' => $weekSun, ':we' => $weekSat));
@@ -689,7 +702,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $teamActiveWeek = max(1, (int)$tw['active_runners']);
     $teamAvgWeekKm = round(((float)$tw['team_week_km']) / $teamActiveWeek, 1);
 
-    // 7. Runner active shoes (fixed column name: shoe_name on tl_shoes!)
+    // 7. Runner active shoes
     $shoesOut = array();
     try {
         $shoeCols = getTableColumnsMap($conn, 'tl_shoes');
@@ -697,10 +710,10 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             $shoeOwnerCol = isset($shoeCols['runner_id']) ? $shoeCols['runner_id'] : (isset($shoeCols['member_id']) ? $shoeCols['member_id'] : 'runner_id');
             $shoeNameCol  = isset($shoeCols['shoe_name']) ? $shoeCols['shoe_name'] : (isset($shoeCols['name']) ? $shoeCols['name'] : 'shoe_name');
             $extraShoeSub = isset($eventCols['extra_shoe_id'])
-                ? "COALESCE((SELECT SUM(COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) FROM tl_events WHERE extra_shoe_id = s.id), 0)"
+                ? "COALESCE((SELECT SUM(COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) FROM tl_events WHERE extra_shoe_id = s.id AND run_type_id NOT IN (14, 15)), 0)"
                 : "0";
             $mainShoeSub = isset($eventCols['shoe_id'])
-                ? "COALESCE((SELECT SUM(COALESCE(run_distance,0)) FROM tl_events WHERE shoe_id = s.id), 0)"
+                ? "COALESCE((SELECT SUM(COALESCE(run_distance,0)) FROM tl_events WHERE shoe_id = s.id AND run_type_id NOT IN (14, 15)), 0)"
                 : "0";
 
             $stmtShoes = $conn->prepare("
@@ -870,6 +883,7 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
             c.comment,
             r.member_name AS coach_name,
             DATE(e.run_date) AS run_day,
+            e.run_type_id,
             rt.type AS workout_type,
             (COALESCE(e.run_distance,0) + COALESCE(e.warmup_distance,0) + COALESCE(e.cooldown_distance,0)) AS total_km,
             COALESCE(e.run_distance,0) AS main_km,
@@ -894,8 +908,10 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
     $highRpeCount = 0;
 
     foreach ($rows as $row) {
+        $rType = (int)$row['run_type_id'];
+        $isNonRun = in_array($rType, array(14, 15));
         $paceStr = '';
-        if ((float)$row['main_km'] >= 0.5 && (int)$row['run_time'] > 0) {
+        if (!$isNonRun && (float)$row['main_km'] >= 0.5 && (int)$row['run_time'] > 0) {
             $paceStr = formatSecondsToPace((int)$row['run_time'] / (float)$row['main_km']);
         }
         if ((int)$row['rpe'] >= 7 && (int)$row['rpe'] <= 10) {
@@ -908,7 +924,7 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
             'comment' => $row['comment'],
             'date_heb' => date('d/m', strtotime($row['run_day'])),
             'workout_type' => $row['workout_type'] ? $row['workout_type'] : 'אימון',
-            'total_km' => round((float)$row['total_km'], 1),
+            'total_km' => $isNonRun ? 0 : round((float)$row['total_km'], 1),
             'pace_str' => $paceStr
         );
     }
