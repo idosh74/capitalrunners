@@ -311,6 +311,100 @@
 </section>
 <?php } ?>
 <?php if (!empty($runner_id)) { ?>
+                                <style>
+.rl_garmin_tray {
+    width: 94%;
+    max-width: 1060px;
+    margin: 14px auto 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+}
+.rl_garmin_bubble {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #3b0764 0%, #6d28d9 50%, #d91b82 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 20px rgba(109, 40, 217, 0.32);
+    border: 1px solid rgba(253, 224, 71, 0.35);
+    cursor: pointer;
+    box-sizing: border-box;
+}
+.rl_garmin_badge {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(253, 224, 71, 0.75);
+    color: #fde047 !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+}
+.rl_garmin_text {
+    flex: 1;
+    font-family: "Assistant", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff !important;
+    line-height: 1.38;
+    text-align: right;
+}
+.rl_garmin_text strong {
+    color: #fde047 !important;
+    font-weight: 800;
+}
+.rl_garmin_dismiss {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+    border-radius: 50% !important;
+    background: rgba(26, 11, 46, 0.4) !important;
+    color: #ffffff !important;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 26px;
+    text-align: center;
+}
+.rl_garmin_connect_box {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.rl_garmin_btn,
+.rl_garmin_sim_btn {
+    min-height: 34px;
+    padding: 5px 14px;
+    border-radius: 999px !important;
+    border: 1px solid #d8b4fe !important;
+    background: #ffffff !important;
+    color: #4c1d95 !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rl_garmin_btn.connected {
+    background: #ecfdf5 !important;
+    border-color: #86efac !important;
+    color: #166534 !important;
+}
+.rl_garmin_sim_btn {
+    background: #fdf4ff !important;
+    border-color: #f0abfc !important;
+    color: #a21caf !important;
+}
+</style>
 <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
 <script>
 (function () {
