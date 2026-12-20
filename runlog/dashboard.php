@@ -28,7 +28,7 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
 </head>
 <body>
 <?php require 'widgets/header.php'; ?>
-
+<div id="garminFlashNotice" class="rl_garmin_flash" style="display:none;" role="status" aria-live="polite"></div>
 <main class="rl_dash_wrap">
     <!-- שורת כותרת דינמית + ספירה לאחור למרוץ המטרה -->
     <header class="rl_dash_title_row">
