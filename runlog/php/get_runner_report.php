@@ -5,12 +5,27 @@ if (!isset($_GET['runner_id'])) {
     die(getErrorStatusWithDummyData("runner id is not set"));
 }
 
-$conn = getConnection();
-
 $runner_id =$_GET['runner_id'];
 $validationResult = validatePositiveInt($runner_id);
 if (!$validationResult->isValid()) {
     die(getErrorStatusWithDummyData("Invalid runner id: " . $validationResult->getMessage()));
+}
+
+function normalizeReportDate($raw,$fallback) {
+    $raw = trim((string)$raw);
+    if ($raw === '') {
+        return $fallback;
+    }
+    // פורמט מ-Time.hebDateToSqlDate כמו "2026-9-20 00:00:00" או "2026-09-20"
+    if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})/', $raw,$m)) {
+        return sprintf('%04d-%02d-%02d', (int)$m[1], (int)$m[2], (int)$m[3]);
+    }
+    // פורמט עברי "20/9/2026"
+    if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})/', $raw,$m)) {
+        return sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]);
+    }
+    $ts = strtotime($raw);
+    return ($ts !== false) ? date('Y-m-d', $ts) :$fallback;
 }
 
 function fmtReportDurationHMS($sec) {
@@ -26,7 +41,7 @@ function fmtReportPace($runTypeId, $runDistanceKm,$runTimeSec) {
     $dist = (float)$runDistanceKm;
     $sec = (int)$runTimeSec;
 
-    // קרוספיט, כח, ספורט אחר, מנוחה, מבוטל - אין קצב ריצה
+    // קרוספיט, כח, ספורט אחר, מנוחה, מבוטל - ללא חישוב קצב ריצה
     if (in_array($runTypeId, array(9, 10, 11, 13, 15)) || $dist <= 0 \vert{}\vert{}$sec <= 0) {
         return '--';
     }
@@ -38,70 +53,87 @@ function fmtReportPace($runTypeId, $runDistanceKm,$runTimeSec) {
         return sprintf('%d:%02d/100מ׳', floor($sec100 / 60),$sec100 % 60);
     }
 
-    // ריצה רגילה: דקות:שניות לק״מ
+    // ריצה רגילה: דקות:שניות לק״מ לפי מרחק האימון המרכזי בלבד
     $paceSec = (int)round($sec / $dist);
     return sprintf('%02d:%02d', floor($paceSec / 60),$paceSec % 60);
 }
 
-$sql = "SELECT
-            COALESCE(notes, '') AS notes,
-            run_date,
-            run_type_id,
-            (SELECT tl_run_types.type FROM tl_run_types WHERE tl_run_types.id = tl_events.run_type_id) AS type,
-            COALESCE(run_distance, 0) AS main_dist,
-            (COALESCE(run_distance, 0) + COALESCE(warmup_distance, 0) + COALESCE(cooldown_distance, 0)) AS sumk,
-            COALESCE(run_time, 0) AS main_time,
-            (COALESCE(warmup_time, 0) + COALESCE(run_time, 0) + COALESCE(cooldown_time, 0)) AS timet,
-            COALESCE(pulse, 0) AS pulse,
-            COALESCE(max_pulse, 0) AS max_pulse,
-            COALESCE(elevation, 0) AS elevation,
-            COALESCE(weight, 0) AS weight,
-            CASE
-                WHEN rpe_id IS NULL THEN 0
-                WHEN rpe_id = 11 THEN 0
-                ELSE rpe_id
-            END AS rpe
-        FROM tl_events
-        WHERE runner_id = :rid
-          AND DATE(run_date) >= :sd
-          AND DATE(run_date) <= :ed
-        ORDER BY run_date DESC, id DESC";
+$startDate = normalizeReportDate(isset($_GET['start_date']) ? $_GET['start_date'] : '', date('Y-m-d', strtotime('-3 months')));$endDate   = normalizeReportDate(isset($_GET['end_date']) ?$_GET['end_date'] : '', date('Y-m-d'));
 
-$sth = $conn->prepare($sql, array(
-    PDO::ATTR_CURSOR => PDO::CURSOR_FWDONLY
-));
+if ($startDate >$endDate) {
+    $tmp =$startDate;
+    $startDate =$endDate;
+    $endDate =$tmp;
+}
 
-$data = array();
-$ok =$sth->execute(array(
-    ':rid' => $runner_id,
-    ':sd'  => date('Y-m-d', strtotime($_GET['start_date'])),
-    ':ed'  => date('Y-m-d', strtotime($_GET['end_date']))
-));
+try {
+    $conn = getConnection();
 
-if (!$ok) {
-    die(getErrorStatusWithDummyData("Failed to execute prepared statment"));
-} else {
+    // שליפת מרחק האימון בלבד (run_distance) וזמן האימון בלבד (run_time) ללא חימום/שחרור
+    $sql = "SELECT
+                COALESCE(e.notes, '') AS notes,
+                e.run_date,
+                e.run_type_id,
+                COALESCE(rt.type, 'אימון') AS type,
+                COALESCE(e.run_distance, 0) AS workout_dist,
+                COALESCE(e.run_time, 0) AS workout_time,
+                COALESCE(e.pulse, 0) AS pulse,
+                COALESCE(e.max_pulse, 0) AS max_pulse,
+                COALESCE(e.elevation, 0) AS elevation,
+                COALESCE(e.weight, 0) AS weight,
+                CASE
+                    WHEN e.rpe_id IS NULL THEN 0
+                    WHEN e.rpe_id = 11 THEN 0
+                    ELSE e.rpe_id
+                END AS rpe
+            FROM tl_events e
+            LEFT JOIN tl_run_types rt ON rt.id = e.run_type_id
+            WHERE e.runner_id = :rid
+              AND DATE(e.run_date) >= :sd
+              AND DATE(e.run_date) <= :ed
+            ORDER BY e.run_date DESC, e.id DESC";
+
+    $sth = $conn->prepare($sql);
+    $ok =$sth->execute(array(
+        ':rid' => $runner_id,
+        ':sd'  => $startDate,
+        ':ed'  => $endDate
+    ));
+
+    $data = array();
+    if (!$ok) {
+        die(getErrorStatusWithDummyData("Failed to execute prepared statement"));
+    }
+
     foreach ($sth->fetchAll(PDO::FETCH_ASSOC) as$row) {
         $rTypeId = (int)$row['run_type_id'];
-        $timeFormatted = fmtReportDurationHMS($row['timet']);
-        $paceFormatted = fmtReportPace($rTypeId, $row['main_dist'],$row['main_time']);
+        $workoutDist = (float)$row['workout_dist'];
+        $workoutTime = (int)$row['workout_time'];
+
+        $timeFormatted = fmtReportDurationHMS($workoutTime);
+        $paceFormatted = fmtReportPace($rTypeId, $workoutDist,$workoutTime);
+
+        // לשחייה נשמור עד 3 ספרות אחרי הנקודה (כדי ש-2200 מ' = 2.200 יומרו במדויק למטרים), ולריצה ספרה אחת
+        $distOut = ($rTypeId === 14) ? round($workoutDist, 3) : round($workoutDist, 1);
 
         $data[] = array(
             date('d.m.y', strtotime($row['run_date'])),
             (string)$row['notes'],
             (string)$row['type'],
-            round(floatval($row['sumk']), 3),
+            floatval($distOut),
             $timeFormatted,$paceFormatted,
-            strval($row['pulse']),
-            strval($row['max_pulse']),
-            strval($row['elevation']),
-            floatval($row['weight']),
-            floatval($row['rpe'])
+            strval((int)$row['pulse']),
+            strval((int)$row['max_pulse']),
+            strval((int)$row['elevation']),
+            round(floatval($row['weight']), 1),
+            intval($row['rpe'])
         );
     }
-}
 
-$conn = null;
-if (empty($data)) {$data = '';
+    $conn = null;
+    if (empty($data)) {$data = '';
+    }
+    echo returnJSONsuccess($data);
+} catch (PDOException $e) {
+    die(getErrorStatusWithDummyData($e->getMessage()));
 }
-echo returnJSONsuccess($data);
