@@ -120,7 +120,7 @@ var Calendar = {
         }, 80);
     },
 
-	    refreshWeeklyTotals:function () {
+    refreshWeeklyTotals:function () {
         if (!$.fn.fullCalendar || !$('#calendar').length) {
             return;
         }
@@ -168,7 +168,6 @@ var Calendar = {
             }
         });
     },
-
 
     initMobileAgenda:function () {
         if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
@@ -508,7 +507,7 @@ var Calendar = {
                                 } else {
                                     $eventDialog.dialog("close");
                                     $('#calendar').fullCalendar('refetchEvents');
-									Calendar.refreshWeeklyTotals();
+                                    Calendar.refreshWeeklyTotals();
                                     Calendar.refreshMobileAgenda();
                                     if (typeof refreshDashboardMetrics === 'function') {
                                         refreshDashboardMetrics();
@@ -540,7 +539,7 @@ var Calendar = {
                                                 + doc.status.emessage);
                                         } else {
                                             $('#calendar').fullCalendar('refetchEvents');
-											Calendar.refreshWeeklyTotals();
+                                            Calendar.refreshWeeklyTotals();
                                             Calendar.refreshMobileAgenda();
                                             if (typeof refreshDashboardMetrics === 'function') {
                                                 refreshDashboardMetrics();
@@ -637,8 +636,8 @@ var Calendar = {
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
                                         $('#calendar').fullCalendar('refetchEvents');
-										Calendar.refreshWeeklyTotals();
                                     }
+                                    Calendar.refreshWeeklyTotals();
                                     if (Calendar.mobileMonth) {
                                         Calendar.mobileMonth = new Date(jsDate.getFullYear(), jsDate.getMonth(), 1);
                                     }
@@ -734,7 +733,7 @@ var Calendar = {
                                         $eventDialog.dialog("close");
                                         $('#calendar').fullCalendar('refetchEvents');
                                         Calendar.refreshWeeklyTotals();
-										Calendar.refreshMobileAgenda();
+                                        Calendar.refreshMobileAgenda();
                                         if (typeof refreshDashboardMetrics === 'function') {
                                             refreshDashboardMetrics();
                                         }
@@ -1884,7 +1883,7 @@ var Functions = {
 
     userChanged:function () {
         $('#calendar').fullCalendar('refetchEvents');
-		Calendar.refreshWeeklyTotals();
+        Calendar.refreshWeeklyTotals();
         EventDialog.initShoesAndCourses();
     }
 };
