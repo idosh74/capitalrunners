@@ -21,6 +21,7 @@ try {
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     ensureGoalsTable($conn);
     ensureSecondaryRacesTable($conn);
+    ensureClubEventsTableForDash($conn);
 
     $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : 'load';
 
@@ -45,6 +46,59 @@ try {
         'status' => array('ecode' => 1, 'emessage' => $e->getMessage()),
         'data' => null
     ));
+}
+
+function ensureClubEventsTableForDash($conn) {
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_club_events (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        event_category VARCHAR(50) NOT NULL DEFAULT 'race',
+        event_date DATE NOT NULL,
+        event_time VARCHAR(20) NOT NULL DEFAULT '',
+        location VARCHAR(255) NOT NULL DEFAULT '',
+        details TEXT NULL,
+        created_by INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_club_ev_date (event_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function fetchUpcomingClubEventsForDashboard($conn) {
+    $topThree = array();
+    $weekAlerts = array();
+    try {
+        $todayTs = strtotime(date('Y-m-d') . ' 00:00:00');
+        $stmt = $conn->query("
+            SELECT id, title, event_category,
+                   DATE_FORMAT(event_date, '%Y-%m-%d') AS event_date,
+                   COALESCE(event_time, '') AS event_time,
+                   COALESCE(location, '') AS location,
+                   COALESCE(details, '') AS details
+            FROM tl_club_events
+            WHERE event_date >= CURDATE()
+            ORDER BY event_date ASC, event_time ASC, id ASC
+            LIMIT 10
+        ");
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $evTs = strtotime($row['event_date'] . ' 00:00:00');
+            $daysUntil = ($evTs !== false) ? (int)round(($evTs - $todayTs) / 86400) : 999;
+            $row['id'] = (int)$row['id'];
+            $row['days_until'] = $daysUntil;
+
+            if (count($topThree) < 3) {
+                $topThree[] = $row;
+            }
+            if ($daysUntil >= 0 && $daysUntil <= 7) {
+                $weekAlerts[] = $row;
+            }
+        }
+    } catch (Exception $ignore) {}
+
+    return array(
+        'top_three' => $topThree,
+        'week_alerts' => $weekAlerts
+    );
 }
 
 function getTableColumnsMap($conn, $tableName) {
@@ -133,7 +187,6 @@ function ensureGoalsTable($conn) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8";
     $conn->exec($sql);
 
-    // הוספה אוטומטית של שחייה (14) וקרוספיט (15) לטבלת סוגי האימון אם טרם נוספו
     try {
         $conn->exec("INSERT IGNORE INTO tl_run_types (id, type) VALUES (14, 'שחייה'), (15, 'קרוספיט')");
     } catch (Exception $ignore) {}
@@ -413,7 +466,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     $secondaryRaces = fetchSecondaryRaces($conn, $runnerId);
 
-        // 3. Available races list (future/today races only for Dashboard goal selection)
+    // 3. Available races list (future/today races only for Dashboard goal selection)
     $racesList = array();
     try {
         $stmtRaces = $conn->query("
@@ -439,7 +492,8 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             $racesList = $stmtRaces->fetchAll(PDO::FETCH_ASSOC);
         } catch (Exception $ignore2) {}
     }
-    // 4. Current week running KM (Sunday -> Saturday), excluding Swimming (14) ONLY — CrossFit (15) run KM IS included
+
+    // 4. Current week running KM
     $tsNow = strtotime($today);
     $weekSunTs = (date('w', $tsNow) == 0) ? $tsNow : strtotime('last sunday', $tsNow);
     $weekSun = date('Y-m-d', $weekSunTs);
@@ -525,9 +579,9 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     $zonesKm = array('z12' => 0.0, 'z3' => 0.0, 'z4' => 0.0, 'z5' => 0.0);
     $qualitySamples = array();
 
-    $nonWorkoutTypeIds   = array(10, 11);             // EVENT_CANCELED, REST_DAY
-    $crossTrainingTypes  = array(9, 13, 14, 15);      // OTHER_SPORT, POWER, SWIMMING, CROSSFIT
-    $qualityTypeIds      = array(3, 4, 5, 7, 8);      // INTERVAL, TEMPO, HILLS, FARTLEK, RACE
+    $nonWorkoutTypeIds   = array(10, 11);
+    $crossTrainingTypes  = array(9, 13, 14, 15);
+    $qualityTypeIds      = array(3, 4, 5, 7, 8);
 
     foreach ($events as $ev) {
         $runTypeId = (int)$ev['run_type_id'];
@@ -552,8 +606,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             continue;
         }
 
-        // CrossFit run KM counts toward total running mileage, weekly buckets, and pulse,
-        // without distorting longest pure run or running pace (since run_time is total CrossFit duration)
         $periodTotalKm += $totalDist;
         if (!$isCrossfit && $totalDist > $longestRunKm) {
             $longestRunKm = $totalDist;
@@ -617,7 +669,6 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         }
         $weeklyBuckets[$bKey]['total_km'] += $totalDist;
 
-        // Pace & race prediction apply only to pure running workouts (excluding CrossFit total WOD duration)
         if (!$isCrossfit && $mainDist >= 1.0 && $runSec > 0) {
             $paceSec = $runSec / $mainDist;
             if ($paceSec >= 150 && $paceSec <= 650) {
@@ -669,7 +720,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
     }
     $readinessPct = (int)round(($volScore * 0.55) + ($paceScore * 0.45));
 
-    // 6. Team active running averages (include CrossFit KM in mileage, exclude CrossFit WOD duration from running pace)
+    // 6. Team active running averages
     $teamRpeAvgSql = ($rpeExprRaw !== '0')
         ? "AVG(CASE WHEN run_type_id != 15 AND " . $rpeExprRaw . " BETWEEN 2 AND 10 THEN " . $rpeExprRaw . " ELSE NULL END)"
         : "0";
@@ -740,6 +791,9 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
     // 8. Coach comments & automated insights
     $coachCommentsData = fetchCoachCommentsAndInsights($conn, $runnerId, $commentDays, $eventCols);
+
+    // 9. Upcoming club events (Top 3 + 7-day alerts)
+    $upcomingClubEvents = fetchUpcomingClubEventsForDashboard($conn);
 
     usort($typeBreakdown, function($a, $b) {
         return ($b['km'] > $a['km']) ? 1 : -1;
@@ -846,7 +900,8 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
             'predicted_time_str' => $predictedPaceSec > 0 ? formatSecondsToHMS($predictedPaceSec * $targetDist) : '--:--:--',
             'splits' => $splits
         ),
-        'coach_feedback' => $coachCommentsData
+        'coach_feedback' => $coachCommentsData,
+        'upcoming_club_events' => $upcomingClubEvents
     );
 
     echo json_encode(array('status' => array('ecode' => 0, 'emessage' => ''), 'data' => $response));
