@@ -1,78 +1,114 @@
 <?php
 require_once 'ajax_page_init.php';
 
-$conn = getConnection();
-
-$runner_id =$_GET['runner_id'];
+$runner_id = isset($_GET['runner_id']) ?$_GET['runner_id'] : '';
 $validationResult = validatePositiveInt($runner_id);
 if (!$validationResult->isValid()) {
     die(getErrorStatusWithDummyData("Invalid runner id: " . $validationResult->getMessage()));
 }
 
+function normalizeWeeksDate($raw,$fallback) {
+    $raw = trim((string)$raw);
+    if ($raw === '') {
+        return $fallback;
+    }
+    if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})/', $raw,$m)) {
+        return sprintf('%04d-%02d-%02d', (int)$m[1], (int)$m[2], (int)$m[3]);
+    }
+    if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})/', $raw,$m)) {
+        return sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]);
+    }
+    $ts = strtotime($raw);
+    return ($ts !== false) ? date('Y-m-d', $ts) :$fallback;
+}
+
+$startDateStr = normalizeWeeksDate(isset($_GET['start_date']) ? $_GET['start_date'] : '', date('Y-m-d', strtotime('-3 months')));$endDateStr   = normalizeWeeksDate(isset($_GET['end_date']) ?$_GET['end_date'] : '', date('Y-m-d'));
+
+if ($startDateStr >$endDateStr) {
+    $tmp =$startDateStr;
+    $startDateStr =$endDateStr;
+    $endDateStr =$tmp;
+}
+
 try {
-    $stmt =$conn->prepare("SELECT member_name FROM tl_runners WHERE id = :rid");
-    $stmt->execute(array(':rid' =>$runner_id));
-    $result =$stmt->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    die(getErrorStatusWithDummyData($e->getMessage()));
-}
+    $conn = getConnection();
 
-$runnerName = !empty($result) ? $result[0]['member_name'] : '';$data = array();
-$data[] = array("Name", $runnerName, "Weekly running sessions");
+    $stmtRunner =$conn->prepare("SELECT member_name FROM tl_runners WHERE id = :rid");
+    $stmtRunner->execute(array(':rid' => $runner_id));$runnerRow = $stmtRunner->fetch(PDO::FETCH_ASSOC);$runnerName = $runnerRow ? $runnerRow['member_name'] : 'מתאמן';
 
-// עמודת weekly: כל ק״מ הריצה (כולל ק״מ ריצה מתוך קרוספיט 15, ללא שחייה 14)
-// עמודת a (אימוני ריצה בשבוע): אימוני ריצה אמיתיים (1..8, 12) + קרוספיט רק אם כלל ריצה > 0
-$sql = "SELECT
-            COALESCE(SUM(CASE WHEN run_type_id NOT IN (14) THEN (COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) ELSE 0 END), 0) AS weekly,
-            COALESCE(SUM(CASE
-                WHEN run_type_id IN (1,2,3,4,5,6,7,8,12) THEN 1
-                WHEN run_type_id = 15 AND COALESCE(run_distance, 0) > 0 THEN 1
-                ELSE 0
-            END), 0) AS a
-        FROM tl_events
-        WHERE runner_id = :runner_id
-          AND DATE(run_date) >= :week_start
-          AND DATE(run_date) <= :week_end";
+    $startTs = strtotime($startDateStr);
+    $endTs   = strtotime($endDateStr);
 
-$sth = $conn->prepare($sql, array(
-    PDO::ATTR_CURSOR => PDO::CURSOR_FWDONLY
-));
-
-$start_date = mktime(0, 0, 0, date("m", strtotime($_GET['start_date'])), date("d", strtotime($_GET['start_date'])), date("Y", strtotime($_GET['start_date'])));
-$end_date = mktime(0, 0, 0, date("m", strtotime($_GET['end_date'])), date("d", strtotime($_GET['end_date'])), date("Y", strtotime($_GET['end_date'])));
-
-$start_of_week =$start_date;
-if (date("l", $start_of_week) != "Sunday") {
-    $start_of_week = strtotime('last Sunday',$start_of_week);
-}
-
-$counter = 0;
-
-while ($start_of_week <=$end_date) {
-    $end_of_week = strtotime('next Saturday',$start_of_week);
-
-    $ok =$sth->execute(array(
-        ':runner_id'  => $runner_id,
-        ':week_start' => date("Y-m-d", $start_of_week),
-        ':week_end'   => date("Y-m-d", $end_of_week)
-    ));
-
-    if (!$ok) {
-        die(getErrorStatusWithDummyData("Failed to execute prepared statment"));
-    } else {
-        $resRow =$sth->fetch(PDO::FETCH_ASSOC);
-        $wkKm = intval(round((float)$resRow['weekly']));
-        $wkSessions = intval($resRow['a']);
-        $data[] = array(date("Y-m-d", $end_of_week), $wkKm,$wkSessions);
-        if ($wkKm > 0 || $wkSessions > 0) {$counter++;
+    // אם נבחר טווח היסטורי ארוך מאוד (כמו "כל ההיסטוריה"), נמצא את האימון הראשון בפועל של הרץ כדי לא לצייר שנים ריקות
+    $stmtBounds =$conn->prepare("SELECT MIN(DATE(run_date)) AS min_d FROM tl_events WHERE runner_id = :rid AND DATE(run_date) >= :sd AND DATE(run_date) <= :ed");
+    $stmtBounds->execute(array(':rid' =>$runner_id, ':sd' => $startDateStr, ':ed' =>$endDateStr));
+    $boundRow =$stmtBounds->fetch(PDO::FETCH_ASSOC);
+    if ($boundRow && !empty($boundRow['min_d'])) {
+        $firstEventTs = strtotime($boundRow['min_d']);
+        if (($endTs -$startTs) > (400 * 86400) && $firstEventTs >$startTs) {
+            $startTs =$firstEventTs;
         }
     }
 
-    $start_of_week = strtotime('+1 week',$start_of_week);
-}
+    $startOfWeek = (date('w',$startTs) == 0) ? $startTs : strtotime('last sunday',$startTs);
+    $lastSaturday = (date('w',$endTs) == 6) ? $endTs : strtotime('next saturday',$endTs);
 
-$conn = null;
-if ($counter == 0) {$data = "";
-}
+    $queryFrom = date('Y-m-d',$startOfWeek);
+    $queryTo   = date('Y-m-d',$lastSaturday);
 
-echo returnJSONsuccess($data);
+    // שליפה מרוכזת של כל האימונים בטווח בשאילתה אחת מהירה
+    $sql = "SELECT
+                DATE(run_date) AS d,
+                run_type_id,
+                COALESCE(run_distance, 0) AS main_d,
+                (COALESCE(run_distance, 0) + COALESCE(warmup_distance, 0) + COALESCE(cooldown_distance, 0)) AS total_d
+            FROM tl_events
+            WHERE runner_id = :rid
+              AND DATE(run_date) >= :sd
+              AND DATE(run_date) <= :ed";
+    $sth = $conn->prepare($sql);
+    $sth->execute(array(':rid' =>$runner_id, ':sd' => $queryFrom, ':ed' =>$queryTo));
+    $rows =$sth->fetchAll(PDO::FETCH_ASSOC);
+
+    $buckets = array();
+    $cursor =$startOfWeek;
+    while ($cursor <=$endTs) {
+        $satDate = date('Y-m-d', strtotime('+6 days',$cursor));
+        $buckets[$satDate] = array('km' => 0.0, 'sessions' => 0);
+        $cursor = strtotime('+7 days',$cursor);
+    }
+
+    foreach ($rows as$r) {
+        $dTs = strtotime($r['d']);
+        $sunTs = (date('w',$dTs) == 0) ? $dTs : strtotime('last sunday',$dTs);
+        $satKey = date('Y-m-d', strtotime('+6 days',$sunTs));
+        if (!isset($buckets[$satKey])) {
+            continue;
+        }
+        $rt = (int)$r['run_type_id'];
+        if ($rt !== 14) {$buckets[$satKey]['km'] += (float)$r['total_d'];
+        }
+        if (in_array($rt, array(1, 2, 3, 4, 5, 6, 7, 8, 12)) || ($rt === 15 && (float)$r['main_d'] > 0)) {
+            $buckets[$satKey]['sessions'] += 1;
+        }
+    }
+
+    $data = array();
+    $data[] = array("שבוע", $runnerName, "אימוני ריצה בשבוע");
+    $counter = 0;
+
+    foreach ($buckets as $satDate =>$vals) {
+        $wkKm = (int)round($vals['km']);
+        $wkSess = (int)$vals['sessions'];
+        $data[] = array(date('d/m/y', strtotime($satDate)), $wkKm,$wkSess);
+        if ($wkKm > 0 || $wkSess > 0) {$counter++;
+        }
+    }
+
+    $conn = null;
+    if ($counter === 0) {$data = "";
+    }
+    echo returnJSONsuccess($data);
+} catch (PDOException $e) {
+    die(getErrorStatusWithDummyData($e->getMessage()));
+}
