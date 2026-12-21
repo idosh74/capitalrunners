@@ -1,0 +1,303 @@
+<?php
+error_reporting(0);
+date_default_timezone_set('Asia/Jerusalem');
+
+require_once 'constants.php';
+require_once 'utils.php';
+require_once 'DBLogger.php';
+require_once 'member_authentication.php';
+
+header('Content-Type: application/json; charset=utf-8');
+
+$memberAuthentication = new memberAuthentication();
+$isAuthenticated = $memberAuthentication->isMemberAuthenticated();
+$loggedMemberId = $isAuthenticated ? (int)$memberAuthentication->getMemberId() : 0;
+$isAdmin = ($isAuthenticated && $memberAuthentication->isAdmin() == 1);
+
+function ensurePasswordResetTable($conn) {
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_password_resets (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        runner_id INT NOT NULL,
+        token_hash CHAR(64) NOT NULL,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME NULL,
+        request_ip VARCHAR(64) NOT NULL DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pr_token (token_hash),
+        INDEX idx_pr_runner (runner_id, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function generateSecureResetToken() {
+    if (function_exists('random_bytes')) {
+        return bin2hex(random_bytes(24));
+    }
+    if (function_exists('openssl_random_pseudo_bytes')) {
+        return bin2hex(openssl_random_pseudo_bytes(24));
+    }
+    return hash('sha256', uniqid(mt_rand(), true) . microtime(true));
+}
+
+function buildBaseRunlogUrl() {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    $scheme = $isHttps ? 'https' : 'http';
+    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
+    $scriptDir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME']))), '/');
+    return $scheme . '://' . $host . $scriptDir;
+}
+
+function sendPasswordResetEmail($toEmail, $runnerName, $resetLink) {
+    $host = isset($_SERVER['HTTP_HOST']) ? preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']) : 'cp-runners.com';
+    $cleanHost = preg_replace('/^www\./i', '', $host);
+    if (strpos($cleanHost, '.') === false) {
+        $cleanHost = 'cp-runners.com';
+    }
+    $fromEmail = 'noreply@' . $cleanHost;
+
+    $subjectText = 'רצי הבירה - איפוס סיסמה ליומן הריצה';
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subjectText) . '?=';
+    $ encodedFromName = '=?UTF-8?B?' . base64_encode('מועדון רצי הבירה') . '?=';
+
+    $safeName = htmlspecialchars($runnerName, ENT_QUOTES, 'UTF-8');
+    $safeLink = htmlspecialchars($resetLink, ENT_QUOTES, 'UTF-8');
+
+    $htmlBody = '<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="UTF-8"></head>'
+        . '<body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,sans-serif;direction:rtl;text-align:right;color:#1e1b4b;">'
+        . '<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #ede9fe;border-radius:18px;overflow:hidden;box-shadow:0 8px 20px rgba(76,29,149,0.08);">'
+        . '  <div style="background:linear-gradient(135deg,#4c1d95 0%,#be185d 100%);padding:20px 24px;color:#ffffff;">'
+        . '    <h2 style="margin:0;font-size:20px;">מועדון רצי הבירה • יומן אימונים</h2>'
+        . '  </div>'
+        . '  <div style="padding:24px;">'
+        . '    <p style="font-size:16px;margin-top:0;">שלום <strong>' . $safeName . '</strong>,</p>'
+        . '    <p style="font-size:15px;line-height:1.6;color:#334155;">התקבלה בקשה לאיפוס הסיסמה שלך במערכת מעקב האימונים של רצי הבירה. לבחירת סיסמה חדשה לחץ/י על הכפתור הבא (הקישור תקף ל-60 דקות):</p>'
+        . '    <div style="text-align:center;margin:26px 0;">'
+        . '      <a href="' . $safeLink . '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#6d28d9;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;">בחירת סיסמה חדשה</a>'
+        . '    </div>'
+        . '    <p style="font-size:13px;line-height:1.5;color:#64748b;">אם הכפתור אינו נפתח, ניתן להעתיק ולהדביק את הקישור הבא בדפדפן:<br>'
+        . '      <a href="' . $safeLink . '" style="color:#6d28d9;word-break:break-all;" dir="ltr">' . $safeLink . '</a>'
+        . '    </p>'
+        . '    <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0;">'
+        . '    <p style="font-size:12.5px;color:#94a3b8;margin-bottom:0;">אם לא ביקשת לאפס את הסיסמה, ניתן להתעלם מהודעה זו — הסיסמה הנוכחית שלך לא תשתנה.</p>'
+        . '  </div>'
+        . '</div>'
+        . '</body></html>';
+
+    $headers = array(
+        'MIME-Version: 1.0',
+        'Content-type: text/html; charset=UTF-8',
+        'From: ' . $encodedFromName . ' <' . $fromEmail . '>',
+        'Reply-To: ' . $fromEmail,
+        'X-Mailer: PHP/' . phpversion()
+    );
+
+    return @mail($toEmail, $encodedSubject, $htmlBody, implode("\r\n", $headers));
+}
+
+function createAndSendResetForRunner($conn, $runnerRow, $ignoreRateLimit = false) {
+    $runnerId = (int)$runnerRow['id'];
+    $email = trim((string)$runnerRow['email']);
+    $name = trim((string)$runnerRow['member_name']);
+
+    if (!$ignoreRateLimit) {
+        $stRecent = $conn->prepare("
+            SELECT COUNT(*) FROM tl_password_resets
+            WHERE runner_id = :rid
+              AND used_at IS NULL
+              AND created_at >= DATE_SUB(NOW(), INTERVAL 2 MINUTE)
+        ");
+        $stRecent->execute(array(':rid' => $runnerId));
+        if ((int)$stRecent->fetchColumn() > 0) {
+            return array('sent' => true, 'throttled' => true, 'link' => '');
+        }
+    }
+
+    $rawToken = generateSecureResetToken();
+    $tokenHash = hash('sha256', $rawToken);
+    $expiresAt = date('Y-m-d H:i:s', time() + 3600);
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? substr((string)$_SERVER['REMOTE_ADDR'], 0, 60) : '';
+
+    // ביטול טוקנים פתוחים קודמים של אותו משתמש
+    $conn->prepare("UPDATE tl_password_resets SET used_at = NOW() WHERE runner_id = :rid AND used_at IS NULL")
+         ->execute(array(':rid' => $runnerId));
+
+    $stIns = $conn->prepare("
+        INSERT INTO tl_password_resets (runner_id, token_hash, expires_at, request_ip)
+        VALUES (:rid, :th, :exp, :ip)
+    ");
+    $stIns->execute(array(
+        ':rid' => $runnerId,
+        ':th'  => $tokenHash,
+        ':exp' => $expiresAt,
+        ':ip'  => $ip
+    ));
+
+    $resetLink = buildBaseRunlogUrl() . '/reset_password.php?token=' . urlencode($rawToken);
+    $mailSent = sendPasswordResetEmail($email, $name, $resetLink);
+
+    return array(
+        'sent' => $mailSent,
+        'throttled' => false,
+        'link' => $resetLink
+    );
+}
+
+try {
+    $conn = getConnection();
+    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $conn->exec("SET NAMES utf8");
+    ensurePasswordResetTable($conn);
+
+    $action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : '';
+
+    // 1. בקשת איפוס סיסמה על ידי המשתמש לפי כתובת אימייל
+    if ($action === 'request_reset') {
+        $email = isset($_POST['email']) ? trim($_POST['email']) : '';
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception('נא להזין כתובת אימייל תקינה');
+        }
+
+        $stmt = $conn->prepare("SELECT id, member_name, email FROM tl_runners WHERE LOWER(TRIM(email)) = LOWER(:em) LIMIT 1");
+        $stmt->execute(array(':em' => $email));
+        $runner = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        // מטעמי אבטחה מחזירים הודעה זהה גם אם האימייל לא נמצא כדי לא לחשוף רשימת כתובות
+        if ($runner) {
+            createAndSendResetForRunner($conn, $runner, false);
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 0, 'emessage' => ''),
+            'data' => array('message' => 'אם כתובת האימייל קיימת במערכת, נשלח אליה כעת קישור לאיפוס הסיסמה (מומלץ לבדוק גם בתיקיית קידומי מכירות / ספאם).')
+        ));
+        exit;
+    }
+
+    // 2. שליחת מייל איפוס יזומה על ידי אדמין מתוך מסך ניהול המשתמשים
+    if ($action === 'admin_send_reset') {
+        if (!$isAdmin) {
+            throw new Exception('פעולה זו מורשית לאדמין בלבד');
+        }
+        $targetId = isset($_POST['user_id']) ? (int)$_POST['user_id'] : 0;
+        if ($targetId <= 0) {
+            throw new Exception('מזהה משתמש לא תקין');
+        }
+
+        $stmt = $conn->prepare("SELECT id, member_name, email FROM tl_runners WHERE id = :id LIMIT 1");
+        $stmt->execute(array(':id' => $targetId));
+        $runner = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$runner) {
+            throw new Exception('המשתמש לא נמצא');
+        }
+        if (empty($runner['email']) || !filter_var(trim($runner['email']), FILTER_VALIDATE_EMAIL)) {
+            throw new Exception('למשתמש זה לא מוגדרת כתובת אימייל תקינה');
+        }
+
+        $res = createAndSendResetForRunner($conn, $runner, true);
+
+        echo json_encode(array(
+            'status' => array('ecode' => 0, 'emessage' => ''),
+            'data' => array(
+                'mail_sent' => (bool)$res['sent'],
+                'email' => $runner['email'],
+                'member_name' => $runner['member_name'],
+                'reset_link' => $res['link']
+            )
+        ));
+        exit;
+    }
+
+    // 3. בדיקת תקינות טוקן בעת פתיחת הקישור מהמייל
+    if ($action === 'verify_token') {
+        $rawToken = isset($_GET['token']) ? trim($_GET['token']) : '';
+        if ($rawToken === '' || strlen($rawToken) < 20) {
+            throw new Exception('קישור האיפוס אינו תקין');
+        }
+        $tokenHash = hash('sha256', $rawToken);
+        $nowStr = date('Y-m-d H:i:s');
+
+        $stmt = $conn->prepare("
+            SELECT pr.id, pr.runner_id, pr.expires_at, pr.used_at, r.member_name, r.email
+            FROM tl_password_resets pr
+            JOIN tl_runners r ON r.id = pr.runner_id
+            WHERE pr.token_hash = :th
+            LIMIT 1
+        ");
+        $stmt->execute(array(':th' => $tokenHash));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            throw new Exception('קישור האיפוס אינו תקין או שכבר הוחלף בקישור חדש');
+        }
+        if (!empty($row['used_at'])) {
+            throw new Exception('קישור זה כבר נוצל לאיפוס סיסמה. ניתן לבקש קישור חדש.');
+        }
+        if ($row['expires_at'] < $nowStr) {
+            throw new Exception('פג תוקפו של קישור האיפוס (תקף ל-60 דקות). אנא בקש/י קישור חדש.');
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 0, 'emessage' => ''),
+            'data' => array(
+                'member_name' => $row['member_name'],
+                'email' => $row['email']
+            )
+        ));
+        exit;
+    }
+
+    // 4. שמירת הסיסמה החדשה באמצעות הטוקן
+    if ($action === 'perform_reset') {
+        $rawToken = isset($_POST['token']) ? trim($_POST['token']) : '';
+        $newPassword = isset($_POST['new_password']) ? trim($_POST['new_password']) : '';
+        $confirmPassword = isset($_POST['confirm_password']) ? trim($_POST['confirm_password']) : '';
+
+        if ($rawToken === '' || strlen($rawToken) < 20) {
+            throw new Exception('קישור האיפוס אינו תקין');
+        }
+        if (strlen($newPassword) < 3) {
+            throw new Exception('הסיסמה החדשה חייבת להכיל לפחות 3 תווים');
+        }
+        if ($newPassword !== $confirmPassword) {
+            throw new Exception('אימות הסיסמה אינו תואם לסיסמה החדשה');
+        }
+
+        $tokenHash = hash('sha256', $rawToken);
+        $nowStr = date('Y-m-d H:i:s');
+
+        $stmt = $conn->prepare("
+            SELECT pr.id, pr.runner_id, pr.expires_at, pr.used_at
+            FROM tl_password_resets pr
+            WHERE pr.token_hash = :th
+            LIMIT 1
+        ");
+        $stmt->execute(array(':th' => $tokenHash));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row || !empty($row['used_at']) || $row['expires_at'] < $nowStr) {
+            throw new Exception('קישור האיפוס פג תוקף או כבר נוצל. אנא בקש/י קישור חדש.');
+        }
+
+        $runnerId = (int)$row['runner_id'];
+
+        $conn->prepare("UPDATE tl_runners SET member_num = :pwd WHERE id = :rid")
+             ->execute(array(':pwd' => $newPassword, ':rid' => $runnerId));
+
+        $conn->prepare("UPDATE tl_password_resets SET used_at = NOW() WHERE runner_id = :rid AND used_at IS NULL")
+             ->execute(array(':rid' => $runnerId));
+
+        echo json_encode(array(
+            'status' => array('ecode' => 0, 'emessage' => ''),
+            'data' => array('reset' => true)
+        ));
+        exit;
+    }
+
+    throw new Exception('פעולה לא מוכרת');
+} catch (Exception $e) {
+    echo json_encode(array(
+        'status' => array('ecode' => 1, 'emessage' => $e->getMessage()),
+        'data' => null
+    ));
+}
