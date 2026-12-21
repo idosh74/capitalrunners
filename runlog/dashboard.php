@@ -182,7 +182,7 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <span id="dashCountdownBadge" class="rl_dash_countdown_pill" style="display:none;"></span>
         </div>
         <div class="rl_dash_header_left">
-                    <div id="garminConnectWidget" class="rl_garmin_connect_box">
+            <div id="garminConnectWidget" class="rl_garmin_connect_box">
                 <button type="button" id="garminConnectBtn" class="rl_garmin_btn" onclick="handleGarminConnectClick();">⌚ חיבור שעון Garmin</button>
                 <button type="button" id="appleConnectBtn" class="rl_garmin_btn" onclick="openAppleWatchModal();">🍎 חיבור Apple Watch</button>
                 <button type="button" id="garminSimBtn" class="rl_garmin_sim_btn" style="display:none;" onclick="simulateGarminSync();" title="בדיקת בועת אימון ממתין מגרמין">⚡ בדיקת Garmin</button>
@@ -469,6 +469,54 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <div id="coachCommentsList" class="rl_coach_comments_list"></div>
         </article>
     </section>
+
+    <!-- חלון חיבור Apple Watch (Apple Fitness -> יומן רצי הבירה) -->
+    <div id="appleWatchModalBackdrop" onclick="if(event.target===this) closeAppleWatchModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+        <div style="width:100%; max-width:600px; max-height:90vh; overflow-y:auto; background:#ffffff; border-radius:20px; padding:24px 26px; box-shadow:0 24px 60px rgba(0,0,0,0.32); font-family:'Assistant',sans-serif; color:#1e1b4b; direction:rtl; text-align:right; box-sizing:border-box;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid #f3e8ff; padding-bottom:12px; margin-bottom:14px;">
+                <h2 style="margin:0; font-family:'Rubik',sans-serif; font-size:20px; font-weight:800; color:#2e1065;">🍎 חיבור Apple Watch (אפליקציית Fitness)</h2>
+                <button type="button" onclick="closeAppleWatchModal();" style="width:30px; height:30px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; font-weight:800; cursor:pointer;">✕</button>
+            </div>
+
+            <p style="font-size:14.5px; line-height:1.55; color:#334155; margin:0 0 12px;">
+                אימונים מ-<strong>Workout</strong> ב-Apple Watch נשמרים באפליקציית <strong>Fitness / Health</strong> באייפון שלך. העתק את קישור הסנכרון האישי שלך וחבר אותו באייפון פעם אחת — ומאותו רגע כל אימון ימתין לך בראש היומן לאישור כמו בשעון Garmin.
+            </p>
+
+            <div style="background:#faf5ff; border:1px solid #d8b4fe; border-radius:14px; padding:12px 14px; margin-bottom:16px;">
+                <label for="appleWebhookUrlInput" style="display:block; font-size:12.5px; font-weight:800; color:#4c1d95; margin-bottom:6px;">כתובת הסנכרון האישית שלך (Webhook URL):</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" id="appleWebhookUrlInput" readonly dir="ltr" style="flex:1; min-height:38px; padding:6px 10px; border:1px solid #c4b5fd; border-radius:10px; background:#ffffff; font-size:12.5px; font-family:monospace; color:#1e293b;">
+                    <button type="button" id="copyAppleUrlBtn" onclick="copyAppleWebhookUrl();" class="rl_save_pill_btn" style="white-space:nowrap;">העתק קישור</button>
+                </div>
+                <div id="appleLastSyncNote" style="font-size:12px; color:#64748b; margin-top:6px;"></div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px; margin-bottom:12px; font-size:14px; line-height:1.6;">
+                <strong style="color:#2e1065; display:block; margin-bottom:6px;">אפשרות א׳ (חינם ומובנה באייפון — ללא התקנת אפליקציה): Apple Shortcuts</strong>
+                <ol style="margin:0; padding-right:18px; color:#334155;">
+                    <li>פתח באייפון את אפליקציית <strong>קיצורי דרך (Shortcuts)</strong> ולחץ על <strong>+</strong> ליצירת קיצור חדש.</li>
+                    <li>הוסף את הפעולה <strong>Find Health Samples (חפש דגימות בריאות)</strong> מסוג <strong>Workouts</strong>, ממוין לפי <em>Start Date (Latest First)</em>, והגבל ל-<em>Limit: 1</em>.</li>
+                    <li>הוסף את הפעולה <strong>Get Contents of URL (קבל תוכן של כתובת)</strong>, הדבק את הקישור האישי מלמעלה, שנה ל-<strong>Method: POST</strong> וגוף <strong>JSON</strong> עם השדות מהאימון:
+                        <code dir="ltr" style="display:block; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:6px 8px; margin-top:4px; font-size:12px;">type (Workout Type), start_time (Start Date), duration (Duration), distance (Total Distance)</code>
+                    </li>
+                    <li><strong>לסנכרון אוטומטי בסיום אימון:</strong> בטאב <strong>Automation</strong> באפליקציית Shortcuts בחר <em>App → Fitness → Is Closed → Run Immediately</em> והפעל את הקיצור שיצרת.</li>
+                </ol>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px; margin-bottom:16px; font-size:14px; line-height:1.55;">
+                <strong style="color:#2e1065; display:block; margin-bottom:4px;">אפשרות ב׳ (כולל דופק ממוצע/מקס׳ וטיפוס אוטומטית ברקע): Health Auto Export</strong>
+                באפליקציית <strong>Health Auto Export</strong> באייפון: צור <em>New Automation → REST API</em>, הדבק את הקישור האישי מלמעלה, סמן <strong>Workouts</strong> (פורמט JSON) והפעל סנכרון ברקע.
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="appleDisconnectBtn" onclick="disconnectAppleWatch();" style="padding:6px 13px; border-radius:999px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:12.5px; font-weight:700; cursor:pointer;">נתק שעון Apple</button>
+                    <button type="button" onclick="regenerateAppleWatchToken();" style="padding:6px 13px; border-radius:999px; border:1px solid #cbd5e1; background:#ffffff; color:#475569; font-size:12.5px; font-weight:700; cursor:pointer;">החלף קישור סודי</button>
+                </div>
+                <button type="button" onclick="closeAppleWatchModal();" class="rl_save_pill_btn">סיום ✓</button>
+            </div>
+        </div>
+    </div>
 </main>
 
 <script type="text/javascript">
@@ -571,7 +619,6 @@ function renderClubEventsAlertsAndCube(clubEventsData) {
     var alerts = clubEventsData.week_alerts || [];
     var $tray = $('#clubEventWeekAlertTray').empty();
 
-    // 1. התרעה בראש הדף שבוע לפני תאריך האירוע ("עוד X ימים לאירוע ב-Y")
     if (alerts.length) {
         $.each(alerts, function (_, ev) {
             var days = parseInt(ev.days_until, 10);
@@ -599,8 +646,10 @@ function renderClubEventsAlertsAndCube(clubEventsData) {
         $tray.hide();
     }
 
-    // 2. קוביית הגרף של האירועים הקרובים
     renderUpcomingEventsCube(clubEventsData);
+    if (typeof window.syncTopBannersLayout === 'function') {
+        window.syncTopBannersLayout();
+    }
 }
 
 function renderUpcomingEventsCube(clubEventsData) {
@@ -672,7 +721,6 @@ function renderUpcomingEventsCube(clubEventsData) {
 }
 
 function renderDashboard(d) {
-    // באנר התרעת שבוע + קוביית האירועים הקרובים
     renderClubEventsAlertsAndCube(d.upcoming_club_events || {});
 
     var $raceSel = $('#goalRaceSelect');
@@ -1381,6 +1429,7 @@ $(document).ready(function () {
     });
 });
 
+// סנכרון סטטוס שעוני Garmin ו-Apple Watch בראש הדשבורד
 $(document).on('garminStatusLoaded', function (_, gStatus) {
     if (!gStatus) return;
     if (gStatus.is_connected) {
@@ -1388,8 +1437,15 @@ $(document).on('garminStatusLoaded', function (_, gStatus) {
     } else {
         $('#garminConnectBtn').text('⌚ חיבור שעון Garmin').removeClass('connected').attr('data-connected', '0');
     }
+
+    if (gStatus.apple_is_connected) {
+        $('#appleConnectBtn').text('🍎 Apple Watch מחובר ✓').addClass('connected').attr('data-connected', '1');
+    } else {
+        $('#appleConnectBtn').text('🍎 חיבור Apple Watch').removeClass('connected').attr('data-connected', '0');
+    }
+
     if (gStatus.is_admin) {
-        $('#garminSimBtn').show();
+        $('#garminSimBtn, #appleSimBtn').show();
     }
 });
 
@@ -1397,7 +1453,9 @@ function handleGarminConnectClick() {
     if ($('#garminConnectBtn').attr('data-connected') === '1') {
         if (!confirm('לנתק את הסנכרון האוטומטי משעון Garmin?')) return;
         $.post('php/garmin_pending_api.php', { action: 'disconnect' }, function () {
-            window.refreshGarminPendingBanner();
+            if (typeof window.refreshGarminPendingBanner === 'function') {
+                window.refreshGarminPendingBanner();
+            }
         });
         return;
     }
@@ -1407,7 +1465,7 @@ function handleGarminConnectClick() {
         data: { action: 'start_oauth' },
         success: function (res) {
             if (!res || res.status.ecode === 0) {
-                alert((res && res.status ? res.status.emessage : 'חיבור Garmin יופעל ברגע שיוזנו מפתחות ה-API מגרמין.') + '\nבינתיים ניתן ללחוץ על "⚡ בדיקת סנכרון" כדי לבדוק את תהליך אישור האימון!');
+                alert((res && res.status ? res.status.emessage : 'חיבור Garmin יופעל ברגע שיוזנו מפתחות ה-API מגרמין.') + '\nבינתיים ניתן ללחוץ על "⚡ בדיקת Garmin" כדי לבדוק את תהליך אישור האימון!');
                 return;
             }
             window.location.href = res.data.auth_url;
@@ -1417,6 +1475,71 @@ function handleGarminConnectClick() {
 
 function simulateGarminSync() {
     $.post('php/garmin_pending_api.php', { action: 'simulate_workout' }, function () {
+        if (typeof window.refreshGarminPendingBanner === 'function') {
+            window.refreshGarminPendingBanner();
+        }
+    });
+}
+
+function openAppleWatchModal() {
+    $.post('php/garmin_pending_api.php', { action: 'apple_setup' }, function (res) {
+        if (!res || res.status.ecode !== 1 || !res.data) {
+            alert('שגיאה בפתיחת הגדרות Apple Watch');
+            return;
+        }
+        $('#appleWebhookUrlInput').val(res.data.webhook_url || '');
+        if (res.data.last_sync) {
+            $('#appleLastSyncNote').text('סנכרון אחרון התקבל: ' + res.data.last_sync);
+        } else {
+            $('#appleLastSyncNote').text('ממתין לאימון הראשון שישודר מהאייפון...');
+        }
+        $('#appleWatchModalBackdrop').css('display', 'flex');
+        if (typeof window.refreshGarminPendingBanner === 'function') {
+            window.refreshGarminPendingBanner();
+        }
+    }, 'json');
+}
+
+function closeAppleWatchModal() {
+    $('#appleWatchModalBackdrop').hide();
+}
+
+function copyAppleWebhookUrl() {
+    var el = document.getElementById('appleWebhookUrlInput');
+    if (!el) return;
+    el.select();
+    el.setSelectionRange(0, 99999);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value);
+    } else {
+        document.execCommand('copy');
+    }
+    $('#copyAppleUrlBtn').text('הועתק ✓');
+    setTimeout(function () { $('#copyAppleUrlBtn').text('העתק קישור'); }, 2200);
+}
+
+function regenerateAppleWatchToken() {
+    if (!confirm('לייצר קישור סנכרון חדש? (תצטרך לעדכן את הקישור החדש באייפון)')) return;
+    $.post('php/garmin_pending_api.php', { action: 'apple_regenerate' }, function (res) {
+        if (res && res.data && res.data.webhook_url) {
+            $('#appleWebhookUrlInput').val(res.data.webhook_url);
+            alert('נוצר קישור חדש. העתק והדבק אותו באייפון.');
+        }
+    }, 'json');
+}
+
+function disconnectAppleWatch() {
+    if (!confirm('לנתק את הסנכרון מ-Apple Watch?')) return;
+    $.post('php/garmin_pending_api.php', { action: 'apple_disconnect' }, function () {
+        closeAppleWatchModal();
+        if (typeof window.refreshGarminPendingBanner === 'function') {
+            window.refreshGarminPendingBanner();
+        }
+    }, 'json');
+}
+
+function simulateAppleSync() {
+    $.post('php/garmin_pending_api.php', { action: 'simulate_apple_workout' }, function () {
         if (typeof window.refreshGarminPendingBanner === 'function') {
             window.refreshGarminPendingBanner();
         }
