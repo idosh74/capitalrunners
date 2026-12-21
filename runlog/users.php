@@ -444,7 +444,10 @@ function renderAdminUsersTable() {
     $.each(filtered, function (_, u) {
         var $tr = $('<tr></tr>').toggleClass('is-inactive', u.active_runner !== 1);
         $tr.append($('<td style="font-weight:800; color:#2e1065;"></td>').text(u.member_name));
-
+        var $resetBtn = $('<button type="button" class="adm_btn_secondary" style="margin-left:6px;" title="שלח קישור איפוס סיסמה למייל">✉️ איפוס למייל</button>');
+        $resetBtn.on('click', function () { adminSendResetEmail(u.user_id, u.member_name, u.email); });
+        $actTd.append($resetBtn);
+        
         var $rolesTd = $('<td></td>');
         if (u.active_runner === 1) {
             $rolesTd.append('<span class="adm_role_badge role-active">פעיל</span>');
