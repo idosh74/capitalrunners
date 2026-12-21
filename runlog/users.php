@@ -584,6 +584,30 @@ $(document).ready(function () {
     loadAdminUsers();
     $('#admSearchInput, #admStatusFilter').on('input change', renderAdminUsersTable);
 });
+    function adminSendResetEmail(userId, memberName, email) {
+    if (!email) {
+        alert('למשתמש "' + memberName + '" לא מוגדרת כתובת אימייל.');
+        return;
+    }
+    if (!confirm('לשלוח מייל איפוס סיסמה ל-' + memberName + ' (' + email + ')?')) {
+        return;
+    }
+    $.post('php/password_reset_api.php', {
+        action: 'admin_send_reset',
+        user_id: userId
+    }, function (res) {
+        if (!res || res.status.ecode !== 0) {
+            alert('שליחת האיפוס נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        if (res.data.mail_sent) {
+            alert('✓ מייל איפוס סיסמה נשלח בהצלחה לכתובת ' + res.data.email);
+        } else {
+            prompt('שרת הדואר לא אישר שליחה אוטומטית, אך קישור האיפוס נוצר ותקף לשעה הקרובה. ניתן להעתיק ולשלוח למתאמן:', res.data.reset_link);
+        }
+    }, 'json');
+}
+
 </script>
 </body>
 </html>
