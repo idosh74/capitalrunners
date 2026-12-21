@@ -1,225 +1,226 @@
 <?php
 error_reporting(0);
 require_once 'php/constants.php';
+require_once 'php/member_authentication.php';
+$memberAuthentication = new memberAuthentication();
+
 $token = isset($_GET['token']) ? trim($_GET['token']) : '';
+$prefillEmail = isset($_GET['email']) ? trim($_GET['email']) : '';
 ?>
 <!DOCTYPE HTML>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
 <html dir="RTL" lang="he">
 <head>
-<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>רצי הבירה - איפוס סיסמה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
+<link href="./css/runlog.css?v=<?php echo CSS_VERSION;?>" rel="stylesheet" type="text/css"/>
 <script src="./js/jquery.min.js" type="text/javascript"></script>
 
 <style>
-body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    box-sizing: border-box;
-    font-family: "Assistant", sans-serif;
-    background: radial-gradient(circle at top right, #4c1d95 0%, #1e1b4b 55%, #0f172a 100%);
-    color: #1e1b4b;
-}
-
-.rp_card {
+#resetContainer {
     width: 100%;
-    max-width: 450px;
-    background: #ffffff;
-    border-radius: 22px;
-    padding: 30px 28px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    max-width: 420px;
+    margin: 52px auto 48px;
+    padding: 28px 26px;
     box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    border-radius: 18px;
+    box-shadow: 0 14px 36px rgba(76, 29, 149, 0.10);
+    font-family: "Assistant", sans-serif;
 }
 
-.rp_brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
+.rpBrandHeader {
+    text-align: center;
+    margin-bottom: 20px;
 }
 
-.rp_brand img {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    object-fit: cover;
+.rpBrandHeader img {
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+    border-radius: 16px;
+    background: #faf8ff;
+    border: 1px solid #e9d5ff;
+    padding: 6px;
+    margin-bottom: 10px;
 }
 
-.rp_brand_txt {
-    font-family: "Rubik", sans-serif;
-    font-size: 15px;
-    font-weight: 800;
-    color: #6d28d9;
-}
-
-.rp_title {
+.rpBrandHeader h1 {
     font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
-    color: #2e1065;
-    margin: 0 0 6px;
+    color: #1e1035;
+    margin-bottom: 6px;
 }
 
-.rp_sub {
+.rpBrandHeader p {
     font-size: 14.5px;
-    color: #64748b;
-    line-height: 1.5;
-    margin: 0 0 20px;
+    color: #6b587b;
+    line-height: 1.45;
 }
 
-.rp_field {
+.rpField {
+    margin-top: 14px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-bottom: 14px;
 }
 
-.rp_field label {
-    font-size: 13.5px;
+.rpField label {
+    display: block;
     font-weight: 700;
-    color: #334155;
+    font-size: 14.5px;
+    color: #4c1d95;
+    margin-bottom: 6px;
 }
 
-.rp_field input {
+.rpField input {
+    width: 100%;
     min-height: 44px;
-    padding: 8px 14px;
+    padding: 8px 12px;
+    font-size: 16px;
     border: 1px solid #d8b4fe;
-    border-radius: 12px;
-    font-family: "Assistant", sans-serif;
-    font-size: 15.5px;
-    font-weight: 600;
-    color: #1e1b4b;
-    outline: none;
+    border-radius: 10px;
+    background: #faf8ff;
     box-sizing: border-box;
+    outline: none;
 }
 
-.rp_field input:focus {
-    border-color: #7c3aed;
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
+.rpField input:focus {
+    background: #ffffff;
+    border-color: #6d28d9;
+    box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.28);
 }
 
-.rp_field input[type="email"] {
-    direction: ltr;
-    text-align: right;
-}
-
-.rp_btn {
+.rpBtn {
     width: 100%;
     min-height: 46px;
-    margin-top: 6px;
+    margin-top: 18px;
     border: none;
     border-radius: 999px;
-    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%);
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
     color: #ffffff;
     font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 15.5px;
-    font-weight: 700;
+    font-size: 16.5px;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 8px 20px rgba(109, 40, 217, 0.3);
+    box-shadow: 0 6px 18px rgba(109, 40, 217, 0.25);
 }
 
-.rp_btn:disabled {
+.rpBtn:hover {
+    background: linear-gradient(135deg, #5b21b6, #7c3aed 45%, #ec4899);
+}
+
+.rpBtn:disabled {
     opacity: 0.65;
     cursor: wait;
 }
 
-.rp_msg {
+.rpMsg {
     display: none;
     margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-size: 14px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    font-size: 14.5px;
     font-weight: 700;
     line-height: 1.5;
+    text-align: right;
 }
 
-.rp_msg.is-ok {
+.rpMsg.is-ok {
     display: block;
     background: #ecfdf5;
     border: 1px solid #6ee7b7;
     color: #065f46;
 }
 
-.rp_msg.is-err {
+.rpMsg.is-err {
     display: block;
     background: #fef2f2;
     border: 1px solid #fca5a5;
     color: #991b1b;
 }
 
-.rp_footer {
+.rpFooter {
     margin-top: 20px;
     padding-top: 14px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid #f3e8ff;
     text-align: center;
 }
 
-.rp_footer a {
+.rpFooter a {
     color: #6d28d9;
     text-decoration: none;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 14.5px;
+}
+
+.rpFooter a:hover {
+    text-decoration: underline;
+}
+
+@media screen and (max-width: 767px) {
+    #resetContainer {
+        width: calc(100% - 24px);
+        margin-top: 24px;
+        padding: 22px 18px;
+    }
 }
 </style>
 </head>
 <body>
+<?php require 'widgets/header.php'; ?>
 
-<main class="rp_card">
-    <div class="rp_brand">
-        <img src="../logo.jpeg" alt="רצי הבירה" onerror="this.style.display='none'">
-        <span class="rp_brand_txt">מועדון רצי הבירה • יומן אימונים</span>
+<div id="resetContainer">
+    <div class="rpBrandHeader">
+        <img src="../logo.jpeg" alt="מועדון רצי הבירה" onerror="this.style.display='none'">
+        <?php if ($token === '') { ?>
+            <h1>איפוס סיסמה במייל</h1>
+            <p>הזן/י את כתובת האימייל שאיתה את/ה רשום/ה ליומן הריצה ונשלח אליך קישור לבחירת סיסמה חדשה.</p>
+        <?php } else { ?>
+            <h1>בחירת סיסמה חדשה</h1>
+            <p id="rpTokenSub">מאמת את קישור האיפוס...</p>
+        <?php } ?>
     </div>
 
     <?php if ($token === '') { ?>
-        <!-- מצב 1: בקשת קישור איפוס למייל -->
-        <h1 class="rp_title">שכחת סיסמה?</h1>
-        <p class="rp_sub">הזן/י את כתובת האימייל שאיתה את/ה רשום/ה למערכת ונשלח אליך קישור לבחירת סיסמה חדשה.</p>
-
         <form id="rpRequestForm" onsubmit="submitResetRequest(); return false;">
-            <div class="rp_field">
+            <div class="rpField">
                 <label for="rpEmail">כתובת אימייל</label>
-                <input type="email" id="rpEmail" required placeholder="name@example.com" autocomplete="email">
+                <input type="email" id="rpEmail" required dir="ltr" placeholder="name@example.com" value="<?php echo htmlspecialchars($prefillEmail, ENT_QUOTES, 'UTF-8'); ?>" autocomplete="email">
             </div>
-            <button type="submit" id="rpReqBtn" class="rp_btn">שלח קישור לאיפוס סיסמה</button>
+            <button type="submit" id="rpReqBtn" class="rpBtn">שלח קישור לאיפוס סיסמה</button>
         </form>
-        <div id="rpReqMsg" class="rp_msg"></div>
-
+        <div id="rpReqMsg" class="rpMsg"></div>
     <?php } else { ?>
-        <!-- מצב 2: בחירת סיסמה חדשה באמצעות הטוקן מהמייל -->
-        <h1 class="rp_title">בחירת סיסמה חדשה</h1>
-        <p id="rpTokenSub" class="rp_sub">מאמת את קישור האיפוס...</p>
-
         <form id="rpSetNewForm" style="display:none;" onsubmit="submitNewPassword(); return false;">
             <input type="hidden" id="rpTokenVal" value="<?php echo htmlspecialchars($token, ENT_QUOTES, 'UTF-8'); ?>">
-            <div class="rp_field">
+            <div class="rpField">
                 <label for="rpNewPwd">סיסמה חדשה</label>
-                <input type="password" id="rpNewPwd" required minlength="3" placeholder="לפחות 3 תווים" autocomplete="new-password">
+                <input type="password" id="rpNewPwd" required minlength="3" dir="ltr" placeholder="לפחות 3 תווים" autocomplete="new-password">
             </div>
-            <div class="rp_field">
+            <div class="rpField">
                 <label for="rpConfPwd">אימות סיסמה חדשה</label>
-                <input type="password" id="rpConfPwd" required minlength="3" placeholder="הקלד/י שוב את הסיסמה" autocomplete="new-password">
+                <input type="password" id="rpConfPwd" required minlength="3" dir="ltr" placeholder="הקלד/י שוב את הסיסמה" autocomplete="new-password">
             </div>
-            <button type="submit" id="rpSetBtn" class="rp_btn">עדכון סיסמה וכניסה ✓</button>
+            <button type="submit" id="rpSetBtn" class="rpBtn">שמירת סיסמה חדשה ✓</button>
         </form>
 
-        <div id="rpSetMsg" class="rp_msg"></div>
+        <div id="rpSetMsg" class="rpMsg"></div>
         <div id="rpRequestAnotherWrap" style="display:none; margin-top:12px; text-align:center;">
             <a href="reset_password.php" style="color:#be185d; font-weight:800; font-size:14px;">בקשת קישור איפוס חדש ←</a>
         </div>
     <?php } ?>
 
-    <div class="rp_footer">
+    <div class="rpFooter">
         <a href="login.php">← חזרה למסך ההתחברות</a>
     </div>
-</main>
+</div>
 
 <script type="text/javascript">
 function submitResetRequest() {
@@ -305,11 +306,7 @@ function submitNewPassword() {
                 $msg.addClass('is-err').text(res && res.status ? res.status.emessage : 'איפוס הסיסמה נכשל').show();
                 return;
             }
-            $('#rpSetNewForm').slideUp(150);
-            $msg.addClass('is-ok').html('✓ הסיסמה עודכנה בהצלחה! מעביר אותך למסך ההתחברות...').show();
-            setTimeout(function () {
-                window.location.href = 'login.php';
-            }, 1800);
+            window.location.href = 'login.php?reset=success';
         },
         error: function () {
             $('#rpSetBtn').prop('disabled', false);
