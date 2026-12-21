@@ -58,7 +58,7 @@ function sendPasswordResetEmail($toEmail, $runnerName, $resetLink) {
 
     $subjectText = 'רצי הבירה - איפוס סיסמה ליומן הריצה';
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subjectText) . '?=';
-    $ encodedFromName = '=?UTF-8?B?' . base64_encode('מועדון רצי הבירה') . '?=';
+    $encodedFromName = '=?UTF-8?B?' . base64_encode('מועדון רצי הבירה') . '?=';
 
     $safeName = htmlspecialchars($runnerName, ENT_QUOTES, 'UTF-8');
     $safeLink = htmlspecialchars($resetLink, ENT_QUOTES, 'UTF-8');
