@@ -182,9 +182,11 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <span id="dashCountdownBadge" class="rl_dash_countdown_pill" style="display:none;"></span>
         </div>
         <div class="rl_dash_header_left">
-            <div id="garminConnectWidget" class="rl_garmin_connect_box">
+                    <div id="garminConnectWidget" class="rl_garmin_connect_box">
                 <button type="button" id="garminConnectBtn" class="rl_garmin_btn" onclick="handleGarminConnectClick();">⌚ חיבור שעון Garmin</button>
-                <button type="button" id="garminSimBtn" class="rl_garmin_sim_btn" style="display:none;" onclick="simulateGarminSync();" title="בדיקת בועת אימון ממתין לאישור">⚡ בדיקת סנכרון</button>
+                <button type="button" id="appleConnectBtn" class="rl_garmin_btn" onclick="openAppleWatchModal();">🍎 חיבור Apple Watch</button>
+                <button type="button" id="garminSimBtn" class="rl_garmin_sim_btn" style="display:none;" onclick="simulateGarminSync();" title="בדיקת בועת אימון ממתין מגרמין">⚡ בדיקת Garmin</button>
+                <button type="button" id="appleSimBtn" class="rl_garmin_sim_btn" style="display:none;" onclick="simulateAppleSync();" title="בדיקת בועת אימון ממתין מ-Apple Watch">⚡ בדיקת Apple</button>
             </div>
             <div id="dashPeriodLabel" class="rl_dash_period_sub">ניתוח 30 ימים אחורה</div>
         </div>
