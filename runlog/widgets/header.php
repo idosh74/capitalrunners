@@ -631,7 +631,7 @@ $(window).on('resize', function () {
         $('#create_update_event_dialog').dialog({
             height: 550,
             width: 500,
-            title: 'אישור והשלמת אימון משעון Garmin (' + Time.jsDateToHebDate(jsDate) + ')',
+title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_activity_id || '').indexOf('apple_') === 0 ? 'Apple Watch' : 'שעון Garmin') + ' (' + Time.jsDateToHebDate(jsDate) + ')',
             dialogClass: 'mobileWorkoutDialog',
             open: (typeof Calendar !== 'undefined' && Calendar.openWorkoutDialog) ? Calendar.openWorkoutDialog : null,
             close: (typeof Calendar !== 'undefined' && Calendar.closeWorkoutDialog) ? Calendar.closeWorkoutDialog : null,
@@ -800,7 +800,8 @@ $(window).on('resize', function () {
                     var noun = isSwimItem ? 'נמצאה שחייה חדשה מהשעון' : (distVal > 0 ? 'נמצאה ריצה חדשה מהשעון' : 'נמצא אימון חדש מהשעון');
 
                     var $pill = $('<div class="rl_garmin_bubble" role="button" tabindex="0"></div>');
-                    $pill.append('<span class="rl_garmin_badge">GARMIN</span>');
+var watchBrand = (String(item.garmin_activity_id || '').indexOf('apple_') === 0) ? 'APPLE WATCH' : 'GARMIN';
+$pill.append('<span class="rl_garmin_badge">' + watchBrand + '</span>');
                     $pill.append(
                         $('<span class="rl_garmin_text"></span>').html(
                             noun + ' (<strong>' + summary + '</strong>) — לחץ להשלמת סוג אימון והערות'
