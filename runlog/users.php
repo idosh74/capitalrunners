@@ -294,7 +294,7 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
         <div class="adm_header_row">
             <div>
                 <h1 class="adm_title">ניהול משתמשים (אדמין בלבד)</h1>
-                <div class="adm_sub">הוספה, עריכה, השבתה והסרה של מתאמני המועדון</div>
+                <div class="adm_sub">הוספה, עריכה, שליחת איפוס סיסמה למייל, השבתה והסרה של מתאמני המועדון</div>
             </div>
             <button type="button" class="adm_btn_primary" onclick="openAdminUserEditor(0);">+ הוספת משתמש חדש</button>
         </div>
@@ -444,10 +444,7 @@ function renderAdminUsersTable() {
     $.each(filtered, function (_, u) {
         var $tr = $('<tr></tr>').toggleClass('is-inactive', u.active_runner !== 1);
         $tr.append($('<td style="font-weight:800; color:#2e1065;"></td>').text(u.member_name));
-        var $resetBtn = $('<button type="button" class="adm_btn_secondary" style="margin-left:6px;" title="שלח קישור איפוס סיסמה למייל">✉️ איפוס למייל</button>');
-        $resetBtn.on('click', function () { adminSendResetEmail(u.user_id, u.member_name, u.email); });
-        $actTd.append($resetBtn);
-        
+
         var $rolesTd = $('<td></td>');
         if (u.active_runner === 1) {
             $rolesTd.append('<span class="adm_role_badge role-active">פעיל</span>');
@@ -468,9 +465,14 @@ function renderAdminUsersTable() {
         $tr.append($('<td></td>').text(u.show_weight === 1 ? 'מוצג' : 'מוסתר'));
 
         var $actTd = $('<td style="white-space:nowrap;"></td>');
+
         var $editBtn = $('<button type="button" class="adm_btn_secondary" style="margin-left:6px;">עריכה</button>');
         $editBtn.on('click', function () { openAdminUserEditor(u.user_id); });
         $actTd.append($editBtn);
+
+        var $resetBtn = $('<button type="button" class="adm_btn_secondary" style="margin-left:6px;" title="שלח קישור איפוס סיסמה למייל">✉️ איפוס למייל</button>');
+        $resetBtn.on('click', function () { adminSendResetEmail(u.user_id, u.member_name, u.email); });
+        $actTd.append($resetBtn);
 
         if (u.user_id !== gLoggedAdminId) {
             var $delBtn = $('<button type="button" class="adm_btn_danger">הסר</button>');
@@ -583,11 +585,7 @@ function confirmDeleteUser(userId, memberName) {
     }, 'json');
 }
 
-$(document).ready(function () {
-    loadAdminUsers();
-    $('#admSearchInput, #admStatusFilter').on('input change', renderAdminUsersTable);
-});
-    function adminSendResetEmail(userId, memberName, email) {
+function adminSendResetEmail(userId, memberName, email) {
     if (!email) {
         alert('למשתמש "' + memberName + '" לא מוגדרת כתובת אימייל.');
         return;
@@ -611,6 +609,10 @@ $(document).ready(function () {
     }, 'json');
 }
 
+$(document).ready(function () {
+    loadAdminUsers();
+    $('#admSearchInput, #admStatusFilter').on('input change', renderAdminUsersTable);
+});
 </script>
 </body>
 </html>
