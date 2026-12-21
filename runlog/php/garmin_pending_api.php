@@ -12,18 +12,53 @@ if ($loggedRunnerId <= 0) {
     exit;
 }
 
+function ensureAppleWatchConnTable($conn) {
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_apple_watch_connections (
+        runner_id INT NOT NULL PRIMARY KEY,
+        webhook_token VARCHAR(80) NOT NULL,
+        is_active TINYINT(1) NOT NULL DEFAULT 1,
+        connected_at DATETIME NOT NULL,
+        last_sync_at DATETIME NULL,
+        UNIQUE INDEX idx_aw_token (webhook_token)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function generateAppleWebhookToken() {
+    if (function_exists('random_bytes')) {
+        return bin2hex(random_bytes(20));
+    }
+    return sha1(uniqid(mt_rand(), true) . microtime(true));
+}
+
+function buildAppleWebhookFullUrl($token) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    $scheme = $isHttps ? 'https' : 'http';
+    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'cp-runners.com';
+    $phpDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+    return $scheme . '://' . $host . $phpDir . '/apple_webhook.php?token=' . urlencode($token);
+}
+
 try {
     $conn = getConnection();
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     ensureGarminTables($conn);
+    ensureAppleWatchConnTable($conn);
 
     $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : 'list_pending';
 
     if ($action === 'list_pending') {
-        // שלוף אימונים ממתינים של הרץ המחובר + סטטוס החיבור שלו לגרמין
+        // 1. סטטוס חיבור Garmin
         $stmtConn = $conn->prepare("SELECT garmin_user_id, default_shoe_id, is_active, connected_at FROM tl_garmin_connections WHERE runner_id = :rid LIMIT 1");
         $stmtConn->execute(array(':rid' => $loggedRunnerId));
         $gConn = $stmtConn->fetch(PDO::FETCH_ASSOC);
+
+        // 2. סטטוס חיבור Apple Watch
+        $stmtApple = $conn->prepare("SELECT webhook_token, is_active, connected_at, last_sync_at FROM tl_apple_watch_connections WHERE runner_id = :rid LIMIT 1");
+        $stmtApple->execute(array(':rid' => $loggedRunnerId));
+        $aConn = $stmtApple->fetch(PDO::FETCH_ASSOC);
+        $appleActive = ($aConn && (int)$aConn['is_active'] === 1);
 
         $defaultShoeId = ($gConn && (int)$gConn['default_shoe_id'] > 0) ? (int)$gConn['default_shoe_id'] : 0;
         if ($defaultShoeId === 0) {
@@ -48,16 +83,58 @@ try {
         $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         echo json_encode(array(
-            'status' => array('ecode' => 1, 'emessage' => ''), // STATUS_OK = 1 in constants.js
+            'status' => array('ecode' => 1, 'emessage' => ''),
             'data' => array(
                 'is_connected' => ($gConn && (int)$gConn['is_active'] === 1),
                 'garmin_user_id' => $gConn ? $gConn['garmin_user_id'] : '',
                 'api_configured' => (GARMIN_CLIENT_ID !== ''),
+                'apple_is_connected' => $appleActive,
+                'apple_last_sync' => ($aConn && !empty($aConn['last_sync_at'])) ? $aConn['last_sync_at'] : '',
+                'apple_webhook_url' => ($appleActive && !empty($aConn['webhook_token'])) ? buildAppleWebhookFullUrl($aConn['webhook_token']) : '',
                 'is_admin' => $isAdmin,
                 'default_shoe_id' => $defaultShoeId,
                 'pending' => $items
             )
         ));
+
+    } elseif ($action === 'apple_setup' || $action === 'apple_regenerate') {
+        $stmtApple = $conn->prepare("SELECT webhook_token, is_active, last_sync_at FROM tl_apple_watch_connections WHERE runner_id = :rid LIMIT 1");
+        $stmtApple->execute(array(':rid' => $loggedRunnerId));
+        $existing = $stmtApple->fetch(PDO::FETCH_ASSOC);
+
+        if (!$existing || $action === 'apple_regenerate' || empty($existing['webhook_token'])) {
+            $newTok = generateAppleWebhookToken();
+            $stUp = $conn->prepare("
+                INSERT INTO tl_apple_watch_connections (runner_id, webhook_token, is_active, connected_at)
+                VALUES (:rid, :tok, 1, NOW())
+                ON DUPLICATE KEY UPDATE webhook_token = VALUES(webhook_token), is_active = 1, connected_at = NOW()
+            ");
+            $stUp->execute(array(':rid' => $loggedRunnerId, ':tok' => $newTok));
+            $tokenToUse = $newTok;
+            $lastSync = $existing ? (string)$existing['last_sync_at'] : '';
+        } else {
+            if ((int)$existing['is_active'] !== 1) {
+                $conn->prepare("UPDATE tl_apple_watch_connections SET is_active = 1, connected_at = NOW() WHERE runner_id = :rid")
+                     ->execute(array(':rid' => $loggedRunnerId));
+            }
+            $tokenToUse = $existing['webhook_token'];
+            $lastSync = (string)$existing['last_sync_at'];
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data' => array(
+                'apple_is_connected' => true,
+                'webhook_url' => buildAppleWebhookFullUrl($tokenToUse),
+                'last_sync' => $lastSync
+            )
+        ));
+
+    } elseif ($action === 'apple_disconnect') {
+        $stmt = $conn->prepare("UPDATE tl_apple_watch_connections SET is_active = 0 WHERE runner_id = :rid");
+        $stmt->execute(array(':rid' => $loggedRunnerId));
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('ok' => true)));
+
     } elseif ($action === 'mark_approved') {
         $pendingId = isset($_POST['pending_id']) ? (int)$_POST['pending_id'] : 0;
         $stmt = $conn->prepare("UPDATE tl_garmin_pending_workouts SET status = 'approved' WHERE id = :id AND runner_id = :rid");
@@ -75,12 +152,11 @@ try {
         $stmt->execute(array(':rid' => $loggedRunnerId));
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('ok' => true)));
 
-        } elseif ($action === 'start_oauth') {
+    } elseif ($action === 'start_oauth') {
         if (GARMIN_CLIENT_ID === '') {
             throw new Exception('מפתחות Garmin API טרם הוגדרו ב-garmin_config.php');
         }
 
-        // ניקוי טוקני אימות ישנים בני יותר משעה
         $conn->exec("DELETE FROM tl_garmin_oauth_states WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 HOUR)");
 
         $verifier = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
@@ -106,8 +182,8 @@ try {
             'code_challenge_method' => 'S256'
         ));
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('auth_url' => $authUrl)));
+
     } elseif ($action === 'simulate_workout') {
-        // סימולציה לבדיקת הבועה הסגולה וחלון האישור עוד לפני הגעת המפתחות מגרמין
         $fakeActId = 'sim_' . time();
         $nowLocal = date('Y-m-d H:i:s');
         $stmt = $conn->prepare("
@@ -115,13 +191,4 @@ try {
                 (runner_id, garmin_activity_id, activity_type, suggested_run_type_id, activity_name,
                  start_time_local, distance_km, duration_sec, avg_hr, max_hr, elevation_m, laps_summary, status)
             VALUES
-                (:rid, :aid, 'RUNNING', 1, 'ריצת בוקר - גבעת רם', :stime, 16.2, 4450, 152, 171, 185, '', 'pending')
-        ");
-        $stmt->execute(array(':rid' => $loggedRunnerId, ':aid' => $fakeActId, ':stime' => $nowLocal));
-        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('simulated' => true)));
-    }
-
-    $conn = null;
-} catch (Exception $e) {
-    echo json_encode(array('status' => array('ecode' => 0, 'emessage' => $e->getMessage()), 'data' => null));
-}
+                (:rid, :aid, 'RUNNING', 1, 'ריצת בוקר - גבע
