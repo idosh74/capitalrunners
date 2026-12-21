@@ -269,7 +269,7 @@
                 <a id="logout" href="logout.php">התנתק</a>
             </div>
             <div id="tabs">
-           <ul class="tabrow">
+                <ul class="tabrow">
                     <li><a id="dashboard_tab" href="dashboard.php">דשבורד</a></li>
                     <li><a id="runlog" href="runlog.php">יומן ריצה</a></li>
                     <li><a id="fedd" href="feed.php">מה עשו החבר'ה</a></li>
@@ -312,7 +312,6 @@
 
 <?php if (!empty($runner_id)) { ?>
 <style>
-/* מיכל מאוחד לכל הבאנרים בראש הדף - רוחב ומרווחים אחידים לגמרי */
 #rl_top_banners_stack {
     width: 94%;
     max-width: 1140px;
@@ -327,7 +326,6 @@
     margin-bottom: 10px;
 }
 
-/* כאשר מופיעים באנרים בראש הדף, נצמצם את הרווח העליון הכפול של עטיפת הדשבורד/העמוד כך שהרווח לבאנר הבא יהיה בדיוק 10px */
 body.rl-has-top-banners .rl_dash_wrap,
 body.rl-has-top-banners .ue_wrap,
 body.rl-has-top-banners .rf_wrap,
@@ -397,6 +395,11 @@ body.rl-has-top-banners .rl_club_event_alert_tray {
     border: 1px solid rgba(253, 224, 71, 0.45);
 }
 
+.rl_refreshment_banner.is-swap-request {
+    background: linear-gradient(135deg, #1e1b4b 0%, #5b21b6 52%, #0284c7 100%);
+    border-color: rgba(125, 211, 252, 0.65);
+}
+
 .rl_garmin_badge,
 .rl_refreshment_badge {
     flex-shrink: 0;
@@ -438,6 +441,34 @@ body.rl-has-top-banners .rl_club_event_alert_tray {
     font-family: "Rubik", sans-serif;
     font-size: 12.5px;
     font-weight: 800;
+    white-space: nowrap;
+}
+
+.rl_swap_banner_approve {
+    flex-shrink: 0;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: none;
+    background: #22c55e;
+    color: #ffffff !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.rl_swap_banner_reject {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(15, 23, 42, 0.35);
+    color: #ffffff !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
     white-space: nowrap;
 }
 
@@ -519,14 +550,13 @@ body.rl-has-top-banners .rl_club_event_alert_tray {
 }
 </style>
 
-<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + כיבוד קבוצתי) -->
+<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + כיבוד קבוצתי + בקשות החלפת כיבוד) -->
 <div id="rl_top_banners_stack">
     <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
     <div id="refreshment_alert_tray" class="rl_refreshment_tray" style="display:none;" role="status" aria-live="polite"></div>
 </div>
 
 <script>
-// פונקציית סנכרון שמיישרת את רוחב הבאנרים פיקסל-לפיקסל לרוחב התוכן של העמוד הפעיל ומסדרת מרווחים אחידים
 window.syncTopBannersLayout = function () {
     var $stack = $('#rl_top_banners_stack');
     if (!$stack.length) return;
@@ -538,8 +568,7 @@ window.syncTopBannersLayout = function () {
     $stack.toggleClass('has-banners', anyVisible);
     $('body').toggleClass('rl-has-top-banners', anyVisible);
 
-    // איתור מיכל התוכן הראשי של העמוד (למשל באנר אירוע מתקרב בדשבורד או עטיפת העמוד) כדי לנעול רוחב זהה על הפיקסל
-    var $ref = $('#clubEventWeekAlertTray:visible, .rl_dash_wrap:visible, .ue_wrap:visible, .rf_wrap:visible, .statistics_page:visible').first();
+    var $ref = $('#clubEventWeekAlertTray:visible, .rl_dash_wrap:visible, .ue_wrap:visible, .rf_wrap:visible, .adm_users_wrap:visible, .statistics_page:visible').first();
     if ($ref.length) {
         var refEl = $ref[0];
         var cs = window.getComputedStyle ? window.getComputedStyle(refEl) : null;
@@ -823,16 +852,40 @@ $(window).on('resize', function () {
     });
 })();
 
-// 2. לוגיקת התראה למביאי הכיבוד ולאדמין (פעיל החל מיום שני שבוע קודם)
+// 2. לוגיקת התראות כיבוד + בקשות החלפה דו-צדדיות בראש כל דפי האתר
 (function () {
     function fmtHebDateShort(iso) {
         var p = String(iso || '').split('-');
         return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
     }
 
+    function escHtml(s) {
+        return $('<div>').text(String(s || '')).html();
+    }
+
     function todayKeyStr() {
         var n = new Date();
         return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate();
+    }
+
+    function handleBannerSwapDecision(swapId, decision) {
+        if (decision === 'reject' && !confirm('לדחות את בקשת ההחלפה?')) {
+            return;
+        }
+        $.post('php/refreshments_api.php', {
+            action: 'respond_swap',
+            swap_id: swapId,
+            decision: decision
+        }, function (res) {
+            if (!res || res.status.ecode !== 0) {
+                alert('הפעולה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            window.refreshRefreshmentAlertBanner();
+            if (typeof window.loadRefreshmentsSchedule === 'function') {
+                window.loadRefreshmentsSchedule();
+            }
+        }, 'json');
     }
 
     window.refreshRefreshmentAlertBanner = function () {
@@ -843,17 +896,38 @@ $(window).on('resize', function () {
             data: { action: 'my_alerts' },
             success: function (res) {
                 var $tray = $('#refreshment_alert_tray').empty();
-                var list = (res && res.data && res.data.alerts) ? res.data.alerts : [];
-                if (!list.length) {
-                    $tray.hide();
-                    window.syncTopBannersLayout();
-                    return;
-                }
+                var alertsList = (res && res.data && res.data.alerts) ? res.data.alerts : [];
+                var swapsList = (res && res.data && res.data.pending_swaps) ? res.data.pending_swaps : [];
 
                 var todayKey = todayKeyStr();
                 var shownCount = 0;
 
-                $.each(list, function (_, item) {
+                // א. בקשות החלפה שממתינות לאישור המשתמש המחובר
+                $.each(swapsList, function (_, sw) {
+                    var myDt = fmtHebDateShort(sw.target_date);
+                    var theirDt = fmtHebDateShort(sw.requester_date);
+                    var noteTxt = sw.note ? (' ("' + escHtml(sw.note) + '")') : '';
+
+                    var swapHtml = 'בקשת החלפת כיבוד: <strong>' + escHtml(sw.requester_name) + '</strong> מבקש/ת להחליף איתך תורנות ' +
+                                   '(שלך ב-<strong>' + myDt + '</strong> ↔ תמורת <strong>' + theirDt + '</strong>)' + noteTxt;
+
+                    var $bar = $('<div class="rl_refreshment_banner is-swap-request"></div>');
+                    $bar.append('<span class="rl_refreshment_badge">🔄 בקשת החלפה</span>');
+                    $bar.append($('<span class="rl_refreshment_msg"></span>').html(swapHtml));
+
+                    var $approveBtn = $('<button type="button" class="rl_swap_banner_approve">אשר החלפה ✓</button>');
+                    $approveBtn.on('click', function () { handleBannerSwapDecision(sw.id, 'approve'); });
+
+                    var $rejectBtn = $('<button type="button" class="rl_swap_banner_reject">דחה ✕</button>');
+                    $rejectBtn.on('click', function () { handleBannerSwapDecision(sw.id, 'reject'); });
+
+                    $bar.append($approveBtn).append($rejectBtn);
+                    $tray.append($bar);
+                    shownCount++;
+                });
+
+                // ב. תזכורות כיבוד שבועיות (מיום שני שבוע קודם) ל-2 מביאי הכיבוד ולאדמין
+                $.each(alertsList, function (_, item) {
                     var dismissKey = 'rl_ref_ack_' + item.id + '_' + todayKey;
                     try {
                         if (window.localStorage && localStorage.getItem(dismissKey) === '1') {
@@ -864,15 +938,15 @@ $(window).on('resize', function () {
                     var dateTxt = fmtHebDateShort(item.event_date);
                     var pairTxt = (item.runner1_name || '') + ' ו-' + (item.runner2_name || '');
                     var whenTxt = (item.days_until === 0) ? 'היום' : ((item.days_until === 1) ? 'מחר' : ('בעוד ' + item.days_until + ' ימים'));
-                    var notesPart = item.notes ? (' (' + $('<div>').text(item.notes).html() + ')') : '';
+                    var notesPart = item.notes ? (' (' + escHtml(item.notes) + ')') : '';
                     var htmlText = '';
 
                     if (item.is_assigned_to_me) {
                         htmlText = 'תזכורת כיבוד: את/ה משובץ/ת להבאת כיבוד ב-<strong>' + dateTxt + '</strong> (' + whenTxt + ') יחד עם <strong>' +
-                                   $('<div>').text(pairTxt).html() + '</strong>' + notesPart;
+                                   escHtml(pairTxt) + '</strong>' + notesPart;
                     } else {
                         htmlText = 'תזכורת מנהל — מביאי הכיבוד ל-<strong>' + dateTxt + '</strong> (' + whenTxt + '): <strong>' +
-                                   $('<div>').text(pairTxt).html() + '</strong>' + notesPart;
+                                   escHtml(pairTxt) + '</strong>' + notesPart;
                     }
 
                     var $bar = $('<div class="rl_refreshment_banner"></div>');
@@ -911,7 +985,7 @@ $(window).on('resize', function () {
 
     $(function () {
         var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
-        if (page !== 'login.php') {
+        if (page !== 'login.php' && page !== 'reset_password.php') {
             window.refreshRefreshmentAlertBanner();
             setTimeout(window.syncTopBannersLayout, 250);
         }
@@ -947,7 +1021,7 @@ $(function() {
     });
 
     if (matched || <?php echo !empty($runner_id) ? 'true' : 'false'; ?>) {
-        if (page !== 'login.php') {
+        if (page !== 'login.php' && page !== 'reset_password.php') {
             $('#content').show();
         }
     }
