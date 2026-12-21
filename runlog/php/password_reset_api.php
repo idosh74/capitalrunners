@@ -118,7 +118,6 @@ function createAndSendResetForRunner($conn, $runnerRow, $ignoreRateLimit = false
     $expiresAt = date('Y-m-d H:i:s', time() + 3600);
     $ip = isset($_SERVER['REMOTE_ADDR']) ? substr((string)$_SERVER['REMOTE_ADDR'], 0, 60) : '';
 
-    // ביטול טוקנים פתוחים קודמים של אותו משתמש
     $conn->prepare("UPDATE tl_password_resets SET used_at = NOW() WHERE runner_id = :rid AND used_at IS NULL")
          ->execute(array(':rid' => $runnerId));
 
@@ -151,7 +150,6 @@ try {
 
     $action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : '';
 
-    // 1. בקשת איפוס סיסמה על ידי המשתמש לפי כתובת אימייל
     if ($action === 'request_reset') {
         $email = isset($_POST['email']) ? trim($_POST['email']) : '';
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -162,7 +160,6 @@ try {
         $stmt->execute(array(':em' => $email));
         $runner = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        // מטעמי אבטחה מחזירים הודעה זהה גם אם האימייל לא נמצא כדי לא לחשוף רשימת כתובות
         if ($runner) {
             createAndSendResetForRunner($conn, $runner, false);
         }
@@ -174,7 +171,6 @@ try {
         exit;
     }
 
-    // 2. שליחת מייל איפוס יזומה על ידי אדמין מתוך מסך ניהול המשתמשים
     if ($action === 'admin_send_reset') {
         if (!$isAdmin) {
             throw new Exception('פעולה זו מורשית לאדמין בלבד');
@@ -208,7 +204,6 @@ try {
         exit;
     }
 
-    // 3. בדיקת תקינות טוקן בעת פתיחת הקישור מהמייל
     if ($action === 'verify_token') {
         $rawToken = isset($_GET['token']) ? trim($_GET['token']) : '';
         if ($rawToken === '' || strlen($rawToken) < 20) {
@@ -247,7 +242,6 @@ try {
         exit;
     }
 
-    // 4. שמירת הסיסמה החדשה באמצעות הטוקן
     if ($action === 'perform_reset') {
         $rawToken = isset($_POST['token']) ? trim($_POST['token']) : '';
         $newPassword = isset($_POST['new_password']) ? trim($_POST['new_password']) : '';
