@@ -39,7 +39,6 @@ function ensureRefreshmentsSchema($conn) {
 
 function normalizeHebNameForMatch($name) {
     $s = trim((string)$name);
-    // הסרת גרשיים, מקפים ורווחים מיותרים והאחדת יו"דים/ו"וים כפולים לצורך השוואה גמישה
     $s = str_replace(array('"', "'", '״', '׳', '`', '-'), ' ', $s);
     $s = preg_replace('/\s+/u', ' ', $s);
     return trim($s);
@@ -58,8 +57,7 @@ function matchRunnerIdByName($name, $runnersMapExact, $runnersMapLoose) {
         return (int)$runnersMapLoose[$norm];
     }
 
-    // בדיקת וריאציות כתיב נפוצות (יי <-> י, וו <-> ו)
-    $ collapsed = str_replace(array('ייי', 'יי', 'וו'), array('י', 'י', 'ו'), $norm);
+    $collapsed = str_replace(array('ייי', 'יי', 'וו'), array('י', 'י', 'ו'), $norm);
     foreach ($runnersMapLoose as $candNorm => $rid) {
         $candCollapsed = str_replace(array('ייי', 'יי', 'וו'), array('י', 'י', 'ו'), $candNorm);
         if ($candCollapsed === $collapsed) {
@@ -84,7 +82,6 @@ function seedInitialRefreshmentScheduleIfNeeded($conn, $forceReseed = false) {
         }
     }
 
-    // שליפת כל הרצים הקיימים לצורך שיוך אוטומטי של runner_id לפי השם
     $runnersExact = array();
     $runnersLoose = array();
     $stRunners = $conn->query("SELECT id, member_name FROM tl_runners WHERE id <> 18600162 ORDER BY COALESCE(m_show_profile, 0) DESC, id DESC");
@@ -101,7 +98,6 @@ function seedInitialRefreshmentScheduleIfNeeded($conn, $forceReseed = false) {
         }
     }
 
-    // 22 הסבבים מתוך הטבלה: תאריך, רץ/ה 1, רץ/ה 2, הערה/חג
     $seedRows = array(
         array('2026-10-05', 'אבי שיר',        'הלן איזנברג',     'סבב 1'),
         array('2026-10-12', 'איציק כהן',      'רמי כהן',         'סבב 2'),
@@ -127,7 +123,6 @@ function seedInitialRefreshmentScheduleIfNeeded($conn, $forceReseed = false) {
         array('2027-03-01', 'רמי שמש',        'דן אריאל',        'סבב 22')
     );
 
-    // מחיקת שורות "ניסוי" אם הוזנו קודם לבדיקה
     $conn->exec("DELETE FROM tl_refreshment_schedule WHERE notes LIKE '%ניסוי%'");
 
     $stCheckDate = $conn->prepare("SELECT id FROM tl_refreshment_schedule WHERE event_date = :ed LIMIT 1");
@@ -176,17 +171,12 @@ function requireRefreshmentAdmin($isAdmin) {
     }
 }
 
-/**
- * מחשב את תאריך יום שני של השבוע הקודם לתאריך הכיבוד:
- * השבוע בישראל מתחיל ביום ראשון -> מוצאים את יום ראשון של שבוע האירוע, ומחסירים 6 ימים ליום שני של השבוע הקודם.
- * עבור אימוני יום שני (כמו בטבלה זו), ההתראה נפתחת בדיוק ביום שני שבוע קודם (7 ימים לפני)!
- */
 function getAlertStartMondayIso($eventDateIso) {
     $evTs = strtotime($eventDateIso . ' 12:00:00');
     if ($evTs === false) {
         return $eventDateIso;
     }
-    $dow = (int)date('w', $evTs); // 0 = Sunday .. 6 = Saturday
+    $dow = (int)date('w', $evTs);
     $weekSundayTs = strtotime('-' . $dow . ' days', $evTs);
     $prevMondayTs = strtotime('-6 days', $weekSundayTs);
     return date('Y-m-d', $prevMondayTs);
@@ -432,7 +422,7 @@ try {
             'runner1_id' => $r1Id,
             'runner1_name' => (string)$r['runner1_name'],
             'runner2_id' => $r2Id,
-            'runner2_name' => (string)$rowRunner2 = $r['runner2_name'],
+            'runner2_name' => (string)$r['runner2_name'],
             'notes' => (string)$r['notes']
         );
     }
