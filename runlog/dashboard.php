@@ -479,11 +479,11 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             </div>
 
             <p style="font-size:14.5px; line-height:1.55; color:#334155; margin:0 0 12px;">
-                אימונים מ-<strong>Workout</strong> ב-Apple Watch נשמרים באפליקציית <strong>Fitness / Health</strong> באייפון שלך. העתק את קישור הסנכרון האישי שלך וחבר אותו באייפון פעם אחת — ומאותו רגע כל אימון ימתין לך בראש היומן לאישור כמו בשעון Garmin.
+                אימונים מ-<strong>Workout</strong> ב-Apple Watch נשמרים באפליקציית <strong>Fitness / Health</strong> באייפון שלך. העתק את הקישור האישי שלך והתקן את קיצור הדרך המוכן באייפון בלחיצה — ומאותו רגע כל אימון ימתין לך בראש היומן לאישור כמו בשעון Garmin.
             </p>
 
             <div style="background:#faf5ff; border:1px solid #d8b4fe; border-radius:14px; padding:12px 14px; margin-bottom:16px;">
-                <label for="appleWebhookUrlInput" style="display:block; font-size:12.5px; font-weight:800; color:#4c1d95; margin-bottom:6px;">כתובת הסנכרון האישית שלך (Webhook URL):</label>
+                <label for="appleWebhookUrlInput" style="display:block; font-size:12.5px; font-weight:800; color:#4c1d95; margin-bottom:6px;">שלב 1 — העתק את כתובת הסנכרון האישית שלך (Webhook URL):</label>
                 <div style="display:flex; gap:8px; align-items:center;">
                     <input type="text" id="appleWebhookUrlInput" readonly dir="ltr" style="flex:1; min-height:38px; padding:6px 10px; border:1px solid #c4b5fd; border-radius:10px; background:#ffffff; font-size:12.5px; font-family:monospace; color:#1e293b;">
                     <button type="button" id="copyAppleUrlBtn" onclick="copyAppleWebhookUrl();" class="rl_save_pill_btn" style="white-space:nowrap;">העתק קישור</button>
@@ -491,21 +491,22 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
                 <div id="appleLastSyncNote" style="font-size:12px; color:#64748b; margin-top:6px;"></div>
             </div>
 
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px; margin-bottom:12px; font-size:14px; line-height:1.6;">
-                <strong style="color:#2e1065; display:block; margin-bottom:6px;">אפשרות א׳ (חינם ומובנה באייפון — ללא התקנת אפליקציה): Apple Shortcuts</strong>
+            <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:14px; padding:14px 16px; margin-bottom:12px; font-size:14px; line-height:1.6;">
+                <strong style="color:#1e3a8a; display:block; margin-bottom:8px;">שלב 2 — התקנה מהירה באייפון בלחיצה אחת (מומלץ, חינם וללא אפליקציה חיצונית):</strong>
+                <div style="margin-bottom:10px;">
+                    <a href="https://www.icloud.com/shortcuts/cb66e5c6972b4c4c8ff59baa2081755b" target="_blank" rel="noopener noreferrer" onclick="copyAppleWebhookUrl();" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; box-sizing:border-box; padding:10px 16px; border-radius:12px; background:linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color:#ffffff !important; text-decoration:none; font-family:'Rubik',sans-serif; font-size:14.5px; font-weight:700; box-shadow:0 6px 16px rgba(37,99,235,0.24);">📲 התקן קיצור דרך מוכן לאייפון (Apple Shortcuts)</a>
+                </div>
                 <ol style="margin:0; padding-right:18px; color:#334155;">
-                    <li>פתח באייפון את אפליקציית <strong>קיצורי דרך (Shortcuts)</strong> ולחץ על <strong>+</strong> ליצירת קיצור חדש.</li>
-                    <li>הוסף את הפעולה <strong>Find Health Samples (חפש דגימות בריאות)</strong> מסוג <strong>Workouts</strong>, ממוין לפי <em>Start Date (Latest First)</em>, והגבל ל-<em>Limit: 1</em>.</li>
-                    <li>הוסף את הפעולה <strong>Get Contents of URL (קבל תוכן של כתובת)</strong>, הדבק את הקישור האישי מלמעלה, שנה ל-<strong>Method: POST</strong> וגוף <strong>JSON</strong> עם השדות מהאימון:
-                        <code dir="ltr" style="display:block; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:6px 8px; margin-top:4px; font-size:12px;">type (Workout Type), start_time (Start Date), duration (Duration), distance (Total Distance)</code>
-                    </li>
-                    <li><strong>לסנכרון אוטומטי בסיום אימון:</strong> בטאב <strong>Automation</strong> באפליקציית Shortcuts בחר <em>App → Fitness → Is Closed → Run Immediately</em> והפעל את הקיצור שיצרת.</li>
+                    <li>ודא שלחצת על <strong>העתק קישור</strong> בשלב 1 למעלה, ואז לחץ מהאייפון על הכפתור הכחול.</li>
+                    <li>באפליקציית <strong>קיצורי דרך (Shortcuts)</strong> שתיפתח: לחץ <strong>הגדרת קיצור (Set Up Shortcut)</strong>, הדבק בתיבה את הקישור האישי שלך ולחץ <strong>הוספת קיצור (Add Shortcut)</strong>.</li>
+                    <li>לחץ פעם אחת על הקיצור החדש להרצת בדיקה: אשר גישה ל-<strong>מרחק הליכה + ריצה</strong> בבריאות (Health), ובשליחה ל-<code>cp-runners.com</code> בחר <strong>אפשר תמיד (Always Allow)</strong>.</li>
+                    <li><strong>לסנכרון אוטומטי בסיום כל אימון:</strong> בתחתית אפליקציית Shortcuts עבור ללשונית <strong>אוטומציה (Automation)</strong> ← לחץ <strong>+</strong> ← בחר <strong>יישום (App)</strong> ← סמן את <strong>כושר (Fitness)</strong> במצב <strong>נסגר (Is Closed)</strong> + <strong>הפעל באופן מיידי (Run Immediately)</strong> ← בחר בקיצור שהתקנת.</li>
                 </ol>
             </div>
 
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px; margin-bottom:16px; font-size:14px; line-height:1.55;">
-                <strong style="color:#2e1065; display:block; margin-bottom:4px;">אפשרות ב׳ (כולל דופק ממוצע/מקס׳ וטיפוס אוטומטית ברקע): Health Auto Export</strong>
-                באפליקציית <strong>Health Auto Export</strong> באייפון: צור <em>New Automation → REST API</em>, הדבק את הקישור האישי מלמעלה, סמן <strong>Workouts</strong> (פורמט JSON) והפעל סנכרון ברקע.
+                <strong style="color:#2e1065; display:block; margin-bottom:4px;">אפשרות חלופית (כולל דופק ממוצע/מקס׳ וטיפוס ברקע): Health Auto Export</strong>
+                באפליקציית <strong>Health Auto Export</strong> באייפון: צור <em>New Automation → REST API</em>, הדבק את הקישור האישי משלב 1, סמן <strong>Workouts</strong> (פורמט JSON) והפעל סנכרון ברקע.
             </div>
 
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-top:8px; border-top:1px solid #f1f5f9;">
