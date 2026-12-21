@@ -4,7 +4,7 @@ $isPostback = (isset($_POST['isPostBack']) && $_POST['isPostBack'] == 1);
 
 $memberEmail = null;
 if (isset($_POST['memberEmail'])) {
-    $memberEmail = $_POST['memberEmail'];
+    $memberEmail = trim($_POST['memberEmail']);
 }
 
 $memberPassword = null;
@@ -29,6 +29,8 @@ if ($isPostback) {
     }
 }
 
+$resetSuccess = (isset($_GET['reset']) && $_GET['reset'] === 'success');
+
 require_once 'php/html_page_init.php';
 ?>
 <!DOCTYPE HTML>
@@ -45,6 +47,30 @@ require_once 'php/html_page_init.php';
 <link href='./css/runlog.css?v=<?php echo CSS_VERSION;?>' rel='stylesheet' type='text/css'/>
 <script src="./js/jquery.min.js" type="text/javascript"></script>
 <script>
+    function goToResetPassword(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var typedEmail = $.trim($('#memberEmail').val() || '');
+        var url = 'reset_password.php';
+        if (typedEmail !== '') {
+            url += '?email=' + encodeURIComponent(typedEmail);
+        }
+        window.location.href = url;
+        return false;
+    }
+
+    function toggleLoginPasswordVisibility() {
+        var el = document.getElementById('memberPassword');
+        var btn = document.getElementById('toggleLoginPwdBtn');
+        if (!el || !btn) return;
+        if (el.type === 'password') {
+            el.type = 'text';
+            btn.textContent = 'הסתר';
+        } else {
+            el.type = 'password';
+            btn.textContent = 'הצג';
+        }
+    }
+
     $(document).ready(function() {
         $('#memberEmail').bind('invalid', function() {
             this.setCustomValidity("");
@@ -67,7 +93,7 @@ require_once 'php/html_page_init.php';
 <style>
     #loginContainer {
         width: 100%;
-        max-width: 400px;
+        max-width: 410px;
         margin: 56px auto 48px;
         padding: 28px 26px;
         box-sizing: border-box;
@@ -75,6 +101,7 @@ require_once 'php/html_page_init.php';
         border: 1px solid #e9d5ff;
         border-radius: 18px;
         box-shadow: 0 14px 36px rgba(76, 29, 149, 0.10);
+        font-family: "Assistant", sans-serif;
     }
 
     .loginBrandHeader {
@@ -130,6 +157,30 @@ require_once 'php/html_page_init.php';
         border-radius: 10px;
         background: #faf8ff;
         box-sizing: border-box;
+        outline: none;
+    }
+
+    .loginPwdWrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .loginPwdWrap #memberPassword {
+        padding-right: 58px;
+    }
+
+    .loginPwdToggle {
+        position: absolute;
+        right: 10px;
+        background: none;
+        border: none;
+        color: #6d28d9;
+        font-family: "Assistant", sans-serif;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        padding: 4px 6px;
     }
 
     #memberEmail:focus,
@@ -141,7 +192,7 @@ require_once 'php/html_page_init.php';
 
     #errorMsg {
         display: block;
-        padding: 9px 12px;
+        padding: 10px 12px;
         border-radius: 10px;
         background: #fef2f2;
         border: 1px solid #fecaca;
@@ -149,23 +200,62 @@ require_once 'php/html_page_init.php';
         font-weight: 700;
         font-size: 14.5px;
         text-align: center;
+        line-height: 1.45;
     }
 
-    #rememberMeRow {
-        flex-direction: row !important;
-        align-items: center;
-        gap: 8px;
+    .resetSuccessBanner {
+        display: block;
+        margin-bottom: 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #ecfdf5;
+        border: 1px solid #6ee7b7;
+        color: #065f46;
+        font-weight: 700;
+        font-size: 14.5px;
+        text-align: center;
+    }
+
+    .rememberAndForgotRow {
         margin-top: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #rememberMeWrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
         color: #49365c;
         font-size: 14.5px;
+        font-weight: 600;
+    }
+
+    .forgotPwdInlineLink {
+        color: #6d28d9;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .forgotPwdInlineLink:hover {
+        color: #be185d;
+        text-decoration: underline;
     }
 
     #login input[type="submit"] {
         width: 100%;
         min-height: 46px;
         margin-top: 6px;
+        font-family: "Rubik", "Assistant", sans-serif;
         font-size: 17px;
         font-weight: 800;
+        color: #ffffff;
+        border: none;
+        cursor: pointer;
         border-radius: 999px;
         background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
         box-shadow: 0 6px 18px rgba(109, 40, 217, 0.25);
@@ -173,6 +263,26 @@ require_once 'php/html_page_init.php';
 
     #login input[type="submit"]:hover {
         background: linear-gradient(135deg, #5b21b6, #7c3aed 45%, #ec4899);
+    }
+
+    .loginBottomResetBox {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #f3e8ff;
+        text-align: center;
+        font-size: 14px;
+        color: #64748b;
+    }
+
+    .loginBottomResetBox a {
+        color: #be185d;
+        font-weight: 800;
+        text-decoration: none;
+        margin-right: 4px;
+    }
+
+    .loginBottomResetBox a:hover {
+        text-decoration: underline;
     }
 
     @media screen and (max-width: 767px) {
@@ -192,6 +302,11 @@ require_once 'php/html_page_init.php';
             <h1>כניסה ליומן הריצה</h1>
             <p>מועדון רצי הבירה • Capital Runners</p>
         </div>
+
+        <?php if ($resetSuccess) { ?>
+            <div class="resetSuccessBanner">✓ הסיסמה עודכנה בהצלחה! כעת ניתן להתחבר עם הסיסמה החדשה.</div>
+        <?php } ?>
+
         <form id="login" method="post">
             <div class="formRow">
                 <label class="formRowCaption" for="memberEmail">אימייל</label>
@@ -199,20 +314,36 @@ require_once 'php/html_page_init.php';
             </div>
             <div class="formRow">
                 <label class="formRowCaption" for="memberPassword">סיסמא</label>
-                <input type="password" id="memberPassword" name="memberPassword" value="" required dir="ltr">
+                <div class="loginPwdWrap">
+                    <input type="password" id="memberPassword" name="memberPassword" value="" required dir="ltr">
+                    <button type="button" id="toggleLoginPwdBtn" class="loginPwdToggle" onclick="toggleLoginPasswordVisibility();">הצג</button>
+                </div>
             </div>
             <div class="formRow" <?php if (!$loginError) {?>style="display:none;"<?php } ?>>
-                <span id="errorMsg">אימייל או סיסמא שגויים</span>
+                <span id="errorMsg">
+                    אימייל או סיסמא שגויים —
+                    <a href="reset_password.php" onclick="return goToResetPassword(event);" style="color:#991b1b; text-decoration:underline;">איפוס סיסמה במייל</a>
+                </span>
             </div>
-            <div class="formRow" id="rememberMeRow">
-                <input type="checkbox" id="rememberMe" name="rememberMe" <?php if ($rememberMe){ ?>checked<?php } ?>>
-                <label for="rememberMe">זכור אותי במחשב זה</label>
+
+            <div class="rememberAndForgotRow">
+                <div id="rememberMeWrap">
+                    <input type="checkbox" id="rememberMe" name="rememberMe" <?php if ($rememberMe){ ?>checked<?php } ?>>
+                    <label for="rememberMe">זכור אותי במחשב זה</label>
+                </div>
+                <a href="reset_password.php" class="forgotPwdInlineLink" onclick="return goToResetPassword(event);">שכחת סיסמה?</a>
             </div>
+
             <div class="formRow">
                 <input type="submit" value="כניסה ליומן">
             </div>
             <input type="hidden" id="isPostBack" name="isPostBack" value="1">
         </form>
+
+        <div class="loginBottomResetBox">
+            מתקשה בהתחברות?
+            <a href="reset_password.php" onclick="return goToResetPassword(event);">שלח קישור לאיפוס סיסמה למייל ←</a>
+        </div>
     </div>
 </body>
 </html>
