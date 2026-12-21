@@ -26,7 +26,7 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
 <style>
 .rf_wrap {
     width: 94%;
-    max-width: 1020px;
+    max-width: 1080px;
     margin: 22px auto 52px;
     font-family: "Assistant", sans-serif;
     color: #1e1b4b;
@@ -107,6 +107,19 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
     color: #ffffff;
 }
 
+.rf_btn_approve {
+    min-height: 34px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    border: none;
+    background: #16a34a;
+    color: #ffffff;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .rf_btn_danger {
     min-height: 30px;
     padding: 3px 11px;
@@ -119,7 +132,66 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
     cursor: pointer;
 }
 
-/* טופס שיבוץ לאדמין בלבד */
+.rf_swap_trigger_btn {
+    min-height: 28px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid #c084fc;
+    background: #ffffff;
+    color: #6d28d9;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-right: 6px;
+    transition: all 0.14s ease;
+}
+
+.rf_swap_trigger_btn:hover {
+    background: #6d28d9;
+    color: #ffffff;
+}
+
+/* אזור בקשות החלפה פעילות של המשתמש */
+.rf_swaps_box {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.rf_swap_notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: #fdf4ff;
+    border: 1px solid #e879f9;
+}
+
+.rf_swap_notice.is-outgoing {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.rf_swap_notice_txt {
+    flex: 1;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1e1b4b;
+    line-height: 1.45;
+}
+
+.rf_swap_notice_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* טופס שיבוץ אדמין + טופס בקשת החלפה למתאמן */
 .rf_editor_box {
     display: none;
     margin-bottom: 18px;
@@ -131,7 +203,7 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
 
 .rf_form_grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 12px;
     margin-bottom: 12px;
 }
@@ -303,13 +375,41 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
         <div class="rf_header_row">
             <div>
                 <h1 class="rf_title">לוח תורנות מביאי כיבוד</h1>
-                <div class="rf_subtitle">שיבוץ זוגות מביאי הכיבוד לאימונים ומפגשי הקבוצה • תזכורת אוטומטית מופיעה למביאי הכיבוד ולאדמין מיום שני שבוע קודם</div>
+                <div class="rf_subtitle">שיבוץ זוגות מביאי הכיבוד • ניתן לבקש ולאשר החלפת תאריך דו-צדדית בין מתאמנים (ללא צורך באדמין)</div>
             </div>
             <div class="rf_toolbar">
                 <button type="button" id="rfTogglePastBtn" class="rf_btn_secondary" onclick="toggleShowPastSchedule();">הצג גם תאריכים שעברו</button>
                 <?php if ($isAdmin) { ?>
                 <button type="button" class="rf_btn_primary" onclick="openRefreshmentEditor();">+ שיבוץ תאריך חדש</button>
                 <?php } ?>
+            </div>
+        </div>
+
+        <!-- בקשות החלפה שממתינות לי או ששלחתי -->
+        <div id="rfSwapsBox" class="rf_swaps_box"></div>
+
+        <!-- חלונית בקשת החלפה דו-צדדית (למתאמן המשובץ בתורנות עתידית) -->
+        <div id="rfSwapRequestBox" class="rf_editor_box">
+            <h3 id="rfSwapHeading" style="font-family:'Rubik',sans-serif; font-size:16.5px; font-weight:800; color:#4c1d95; margin:0 0 10px;">בקשת החלפת תורנות כיבוד</h3>
+            <input type="hidden" id="rfSwapMyScheduleId" value="0">
+            <div class="rf_form_grid">
+                <div class="rf_field">
+                    <label for="rfSwapTargetSelect">עם מי תרצה/י להתחלף? *</label>
+                    <select id="rfSwapTargetSelect">
+                        <option value="">-- בחר מתאמן/ת ותאריך להחלפה --</option>
+                    </select>
+                </div>
+                <div class="rf_field">
+                    <label for="rfSwapNote">הערה קצרה (תוצג במייל ובבאנר למתאמן השני)</label>
+                    <input type="text" id="rfSwapNote" maxlength="180" placeholder="למשל: אני במילואים / בחו״ל בשבוע הזה, מתאים לך להתחלף?">
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <span style="font-size:12.5px; font-weight:700; color:#6d28d9;">✉️ עם השליחה יישלח מייל אוטומטי ויופיע באנר אישור למתאמן השני. ההחלפה תתבצע אוטומטית ברגע שהוא יאשר.</span>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="rf_btn_secondary" onclick="$('#rfSwapRequestBox').slideUp(150);">ביטול</button>
+                    <button type="button" id="rfSubmitSwapBtn" class="rf_btn_primary" onclick="submitSwapRequest();">שלח בקשת החלפה ✓</button>
+                </div>
             </div>
         </div>
 
@@ -356,7 +456,7 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
                         <th>תאריך</th>
                         <th>מביא/ת כיבוד 1</th>
                         <th>מביא/ת כיבוד 2</th>
-                        <th>הערות / סטטוס תזכורת</th>
+                        <th>הערות / סטטוס והחלפות</th>
                         <?php if ($isAdmin) { ?>
                         <th>ניהול</th>
                         <?php } ?>
@@ -378,6 +478,8 @@ var gRfState = {
     loggedMemberId: <?php echo $loggedMemberId; ?>,
     showPast: false,
     rowsById: {},
+    swappableTargets: [],
+    outgoingBySchedId: {},
     runnersLoaded: false
 };
 
@@ -409,7 +511,7 @@ function calcPrevWeekMondayPreview(isoDate) {
     return dd + '/' + mm + '/' + prevMon.getFullYear();
 }
 
-function loadRefreshmentsSchedule() {
+window.loadRefreshmentsSchedule = function () {
     $.ajax({
         url: 'php/refreshments_api.php',
         dataType: 'json',
@@ -427,10 +529,12 @@ function loadRefreshmentsSchedule() {
                 populateRunnerSelects(res.data.runners);
                 gRfState.runnersLoaded = true;
             }
+            gRfState.swappableTargets = res.data.swappable_targets || [];
+            renderActiveSwapsBox(res.data.incoming_swaps || [], res.data.outgoing_swaps || []);
             renderRefreshmentsTable(res.data.schedule || []);
         }
     });
-}
+};
 
 function populateRunnerSelects(runners) {
     var $s1 = $('#rfRunner1');
@@ -441,6 +545,153 @@ function populateRunnerSelects(runners) {
         $s1.append($('<option></option>').val(r.id).text(r.name));
         $s2.append($('<option></option>').val(r.id).text(r.name));
     });
+}
+
+function renderActiveSwapsBox(incoming, outgoing) {
+    var $box = $('#rfSwapsBox').empty();
+    gRfState.outgoingBySchedId = {};
+
+    $.each(outgoing, function (_, sw) {
+        gRfState.outgoingBySchedId[sw.requester_schedule_id] = sw;
+    });
+
+    if (!incoming.length && !outgoing.length) {
+        $box.hide();
+        return;
+    }
+
+    $.each(incoming, function (_, sw) {
+        var myDt = formatDateHebWithDay(sw.target_date).dateStr;
+        var theirDt = formatDateHebWithDay(sw.requester_date).dateStr;
+        var noteHtml = sw.note ? (' <span style="color:#6b21a8;">("' + Utils.htmlEscape(sw.note) + '")</span>') : '';
+
+        var $item = $('<div class="rf_swap_notice"></div>');
+        $item.append(
+            $('<div class="rf_swap_notice_txt"></div>').html(
+                '🔄 <strong>' + Utils.htmlEscape(sw.requester_name) + '</strong> מבקש/ת להחליף איתך תורנות כיבוד: ' +
+                'התאריך שלך (<strong>' + myDt + '</strong>) ↔ תמורת התאריך שלו/ה (<strong>' + theirDt + '</strong>)' + noteHtml
+            )
+        );
+        var $acts = $('<div class="rf_swap_notice_actions"></div>');
+        var $okBtn = $('<button type="button" class="rf_btn_approve">אשר החלפה ✓</button>');
+        $okBtn.on('click', function () { respondToSwapRequest(sw.id, 'approve'); });
+        var $noBtn = $('<button type="button" class="rf_btn_danger">דחה ✕</button>');
+        $noBtn.on('click', function () { respondToSwapRequest(sw.id, 'reject'); });
+        $acts.append($okBtn).append($noBtn);
+        $item.append($acts);
+        $box.append($item);
+    });
+
+    $.each(outgoing, function (_, sw) {
+        var myDt = formatDateHebWithDay(sw.requester_date).dateStr;
+        var theirDt = formatDateHebWithDay(sw.target_date).dateStr;
+
+        var $item = $('<div class="rf_swap_notice is-outgoing"></div>');
+        $item.append(
+            $('<div class="rf_swap_notice_txt"></div>').html(
+                '⏳ ממתין לאישור של <strong>' + Utils.htmlEscape(sw.target_name) + '</strong> להחלפת התורנות שלך ב-<strong>' + myDt + '</strong> עם התאריך <strong>' + theirDt + '</strong>'
+            )
+        );
+        var $cancelBtn = $('<button type="button" class="rf_btn_danger">ביטול בקשה</button>');
+        $cancelBtn.on('click', function () { cancelMySwapRequest(sw.id); });
+        $item.append($cancelBtn);
+        $box.append($item);
+    });
+
+    $box.css('display', 'flex');
+}
+
+function openSwapRequestDialog(scheduleId) {
+    var row = gRfState.rowsById[scheduleId];
+    if (!row) return;
+
+    $('#rfEditorBox').hide();
+    var myDt = formatDateHebWithDay(row.event_date);
+    $('#rfSwapHeading').text('בקשת החלפה עבור התורנות שלך ב-' + myDt.dateStr + (myDt.dayName ? ' (' + myDt.dayName + ')' : ''));
+    $('#rfSwapMyScheduleId').val(scheduleId);
+    $('#rfSwapNote').val('');
+
+    var $sel = $('#rfSwapTargetSelect');
+    $sel.find('option:not(:first)').remove();
+
+    $.each(gRfState.swappableTargets, function (_, t) {
+        if (Number(t.schedule_id) === Number(scheduleId)) return;
+        // מניעת הצגת בן הזוג שכבר משובץ איתי באותו תאריך
+        if (Number(t.runner_id) === Number(row.runner1_id) || Number(t.runner_id) === Number(row.runner2_id)) return;
+        var dtInfo = formatDateHebWithDay(t.event_date);
+        var label = dtInfo.dateStr + (dtInfo.dayName ? ' (' + dtInfo.dayName + ')' : '') + ' — ' + t.runner_name;
+        $sel.append($('<option></option>').val(t.schedule_id + ':' + t.runner_id).text(label));
+    });
+
+    $('#rfSwapRequestBox').slideDown(160);
+    $('html, body').animate({ scrollTop: $('#rfSwapRequestBox').offset().top - 24 }, 200);
+}
+
+function submitSwapRequest() {
+    var mySchedId = parseInt($('#rfSwapMyScheduleId').val(), 10);
+    var targetVal = $('#rfSwapTargetSelect').val() || '';
+    if (!mySchedId || !targetVal) {
+        alert('נא לבחור מתאמן ותאריך להחלפה מתוך הרשימה');
+        return;
+    }
+    var parts = targetVal.split(':');
+    var targetSchedId = parseInt(parts[0], 10);
+    var targetRunnerId = parseInt(parts[1], 10);
+
+    $('#rfSubmitSwapBtn').prop('disabled', true);
+    $.post('php/refreshments_api.php', {
+        action: 'request_swap',
+        requester_schedule_id: mySchedId,
+        target_schedule_id: targetSchedId,
+        target_runner_id: targetRunnerId,
+        note: $('#rfSwapNote').val()
+    }, function (res) {
+        $('#rfSubmitSwapBtn').prop('disabled', false);
+        if (!res || res.status.ecode !== 0) {
+            alert('שליחת הבקשה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        $('#rfSwapRequestBox').slideUp(150);
+        window.loadRefreshmentsSchedule();
+        alert('✓ בקשת ההחלפה נשלחה! המתאמן השני יקבל מייל והתראת באנר באתר, וברגע שיאשר ההחלפה תתבצע אוטומטית.');
+    }, 'json').fail(function () {
+        $('#rfSubmitSwapBtn').prop('disabled', false);
+        alert('שגיאת תקשורת עם השרת');
+    });
+}
+
+function respondToSwapRequest(swapId, decision) {
+    if (decision === 'reject' && !confirm('לדחות את בקשת ההחלפה?')) {
+        return;
+    }
+    $.post('php/refreshments_api.php', {
+        action: 'respond_swap',
+        swap_id: swapId,
+        decision: decision
+    }, function (res) {
+        if (!res || res.status.ecode !== 0) {
+            alert('הפעולה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        window.loadRefreshmentsSchedule();
+        if (typeof window.refreshRefreshmentAlertBanner === 'function') {
+            window.refreshRefreshmentAlertBanner();
+        }
+    }, 'json');
+}
+
+function cancelMySwapRequest(swapId) {
+    if (!confirm('לבטל את בקשת ההחלפה ששלחת?')) return;
+    $.post('php/refreshments_api.php', {
+        action: 'cancel_swap',
+        swap_id: swapId
+    }, function (res) {
+        if (!res || res.status.ecode !== 0) {
+            alert('ביטול הבקשה נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        window.loadRefreshmentsSchedule();
+    }, 'json');
 }
 
 function renderRefreshmentsTable(rows) {
@@ -461,29 +712,26 @@ function renderRefreshmentsTable(rows) {
         var dtInfo = formatDateHebWithDay(row.event_date);
         var isR1Me = (Number(row.runner1_id) === gRfState.loggedMemberId);
         var isR2Me = (Number(row.runner2_id) === gRfState.loggedMemberId);
+        var isMine = !!(isR1Me || isR2Me);
 
-        var $tr = $('<tr></tr>').toggleClass('is-my-turn', !!(isR1Me || isR2Me));
+        var $tr = $('<tr></tr>').toggleClass('is-my-turn', isMine);
 
-        // תאריך
         var $dateTd = $('<td class="rf_date_cell"></td>').text(dtInfo.dateStr);
         if (dtInfo.dayName) {
             $dateTd.append($('<span class="rf_day_sub"></span>').text('(' + dtInfo.dayName + ')'));
         }
         $tr.append($dateTd);
 
-        // מביא כיבוד 1
         var $r1Chip = $('<span class="rf_runner_chip"></span>')
             .toggleClass('is-me', isR1Me)
             .text('🥐 ' + (row.runner1_name || '—'));
         $tr.append($('<td></td>').append($r1Chip));
 
-        // מביא כיבוד 2
         var $r2Chip = $('<span class="rf_runner_chip"></span>')
             .toggleClass('is-me', isR2Me)
             .text('🍉 ' + (row.runner2_name || '—'));
         $tr.append($('<td></td>').append($r2Chip));
 
-        // הערות + סטטוס התראה
         var $infoTd = $('<td></td>');
         var statusTxt = '';
         if (row.days_until === 0) {
@@ -501,6 +749,18 @@ function renderRefreshmentsTable(rows) {
                 .toggleClass('is-alert-active', !!row.is_alert_window)
                 .text(row.is_alert_window ? ('🔔 תזכורת פעילה • ' + statusTxt) : statusTxt);
             $infoTd.append($badge);
+
+            // כפתור בקשת החלפה בשורה העתידית של המתאמן המחובר
+            if (isMine) {
+                var pendingOut = gRfState.outgoingBySchedId[row.id];
+                if (pendingOut) {
+                    $infoTd.append($('<span class="rf_status_badge" style="margin-right:6px; background:#fef3c7; color:#92400e;"></span>').text('⏳ ממתין לאישור ' + pendingOut.target_name));
+                } else {
+                    var $swapBtn = $('<button type="button" class="rf_swap_trigger_btn">🔄 בקש החלפה</button>');
+                    $swapBtn.on('click', function () { openSwapRequestDialog(row.id); });
+                    $infoTd.append($swapBtn);
+                }
+            }
         }
         if (row.notes) {
             $infoTd.append($('<div class="rf_notes_txt" style="margin-top:4px;"></div>').text(row.notes));
@@ -511,7 +771,6 @@ function renderRefreshmentsTable(rows) {
         }
         $tr.append($infoTd);
 
-        // פעולות אדמין
         if (gRfState.isAdmin) {
             var $actTd = $('<td></td>');
             var $wrap = $('<div class="rf_admin_actions"></div>');
@@ -533,7 +792,7 @@ function toggleShowPastSchedule() {
     $('#rfTogglePastBtn')
         .toggleClass('is-active', gRfState.showPast)
         .text(gRfState.showPast ? 'הצג עתידיים בלבד' : 'הצג גם תאריכים שעברו');
-    loadRefreshmentsSchedule();
+    window.loadRefreshmentsSchedule();
 }
 
 function updateAlertMondayPreviewText() {
@@ -547,6 +806,7 @@ function updateAlertMondayPreviewText() {
 }
 
 function openRefreshmentEditor(rowId) {
+    $('#rfSwapRequestBox').hide();
     if (rowId && gRfState.rowsById[rowId]) {
         var r = gRfState.rowsById[rowId];
         $('#rfEditorHeading').text('עריכת שיבוץ כיבוד (' + formatDateHebWithDay(r.event_date).dateStr + ')');
@@ -598,7 +858,7 @@ function saveRefreshmentRow() {
             return;
         }
         $('#rfEditorBox').slideUp(150);
-        loadRefreshmentsSchedule();
+        window.loadRefreshmentsSchedule();
         if (typeof window.refreshRefreshmentAlertBanner === 'function') {
             window.refreshRefreshmentAlertBanner();
         }
@@ -612,7 +872,7 @@ function deleteRefreshmentRow(rowId, dateLabel) {
             alert('המחיקה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
             return;
         }
-        loadRefreshmentsSchedule();
+        window.loadRefreshmentsSchedule();
         if (typeof window.refreshRefreshmentAlertBanner === 'function') {
             window.refreshRefreshmentAlertBanner();
         }
@@ -620,7 +880,7 @@ function deleteRefreshmentRow(rowId, dateLabel) {
 }
 
 $(document).ready(function () {
-    loadRefreshmentsSchedule();
+    window.loadRefreshmentsSchedule();
     $(document).on('change', '#rfDate', updateAlertMondayPreviewText);
 });
 </script>
