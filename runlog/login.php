@@ -22,7 +22,7 @@ if ($isPostback) {
     require_once 'php/member_authentication.php';
     $memberAuthentication = new memberAuthentication();
     if ($memberAuthentication->login($memberEmail, $memberPassword, $rememberMe)) {
-        header("Location: runlog.php");
+        header("Location: dashboard.php");
         exit();
     } else {
         $loginError = true;
