@@ -1430,7 +1430,7 @@ $(document).ready(function () {
 });
 
 // סנכרון סטטוס שעוני Garmin ו-Apple Watch בראש הדשבורד
-$(document).on('garminStatusLoaded', function (_, gStatus) {
+function applyWatchButtonsStatus(gStatus) {
     if (!gStatus) return;
     if (gStatus.is_connected) {
         $('#garminConnectBtn').text('⌚ Garmin מחובר ✓ (ניתוק)').addClass('connected').attr('data-connected', '1');
@@ -1447,6 +1447,29 @@ $(document).on('garminStatusLoaded', function (_, gStatus) {
     if (gStatus.is_admin) {
         $('#garminSimBtn, #appleSimBtn').show();
     }
+}
+
+$(document).on('garminStatusLoaded', function (_, gStatus) {
+    applyWatchButtonsStatus(gStatus);
+});
+
+$(document).ready(function () {
+    // אם header.php כבר טען את הסטטוס לפני שהדשבורד נרשם לאירוע - נעדכן מיד מהזיכרון, אחרת נשלוף ישירות
+    if (window.gGarminPendingCache && window.gGarminPendingCache.status) {
+        applyWatchButtonsStatus(window.gGarminPendingCache.status);
+    } else {
+        $.ajax({
+            url: 'php/garmin_pending_api.php',
+            dataType: 'json',
+            cache: false,
+            data: { action: 'list_pending' },
+            success: function (res) {
+                if (res && res.data) {
+                    applyWatchButtonsStatus(res.data);
+                }
+            }
+        });
+    }
 });
 
 function handleGarminConnectClick() {
@@ -1455,6 +1478,8 @@ function handleGarminConnectClick() {
         $.post('php/garmin_pending_api.php', { action: 'disconnect' }, function () {
             if (typeof window.refreshGarminPendingBanner === 'function') {
                 window.refreshGarminPendingBanner();
+            } else {
+                location.reload();
             }
         });
         return;
@@ -1462,13 +1487,17 @@ function handleGarminConnectClick() {
     $.ajax({
         url: 'php/garmin_pending_api.php',
         dataType: 'json',
+        cache: false,
         data: { action: 'start_oauth' },
         success: function (res) {
-            if (!res || res.status.ecode === 0) {
-                alert((res && res.status ? res.status.emessage : 'חיבור Garmin יופעל ברגע שיוזנו מפתחות ה-API מגרמין.') + '\nבינתיים ניתן ללחוץ על "⚡ בדיקת Garmin" כדי לבדוק את תהליך אישור האימון!');
+            if (!res || res.status.ecode === 0 || !res.data || !res.data.auth_url) {
+                alert((res && res.status && res.status.emessage) ? res.status.emessage : 'חיבור Garmin יופעל ברגע שיוזנו מפתחות ה-API מגרמין.');
                 return;
             }
             window.location.href = res.data.auth_url;
+        },
+        error: function (xhr) {
+            alert('שגיאה בפנייה ל-php/garmin_pending_api.php (קוד ' + xhr.status + '). ודא שהקובץ המעודכן הועלה לתיקיית runlog/php/.');
         }
     });
 }
@@ -1482,22 +1511,31 @@ function simulateGarminSync() {
 }
 
 function openAppleWatchModal() {
-    $.post('php/garmin_pending_api.php', { action: 'apple_setup' }, function (res) {
-        if (!res || res.status.ecode !== 1 || !res.data) {
-            alert('שגיאה בפתיחת הגדרות Apple Watch');
-            return;
+    $.ajax({
+        url: 'php/garmin_pending_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: { action: 'apple_setup' },
+        success: function (res) {
+            if (!res || res.status.ecode !== 1 || !res.data) {
+                alert('שגיאה בפתיחת הגדרות Apple Watch: ' + (res && res.status && res.status.emessage ? res.status.emessage : 'ודא ש-garmin_pending_api.php המעודכן הועלה לתיקיית runlog/php/.'));
+                return;
+            }
+            $('#appleWebhookUrlInput').val(res.data.webhook_url || '');
+            if (res.data.last_sync) {
+                $('#appleLastSyncNote').text('סנכרון אחרון התקבל: ' + res.data.last_sync);
+            } else {
+                $('#appleLastSyncNote').text('ממתין לאימון הראשון שישודר מהאייפון...');
+            }
+            $('#appleWatchModalBackdrop').css('display', 'flex');
+            if (typeof window.refreshGarminPendingBanner === 'function') {
+                window.refreshGarminPendingBanner();
+            }
+        },
+        error: function (xhr) {
+            alert('שגיאה בפנייה ל-php/garmin_pending_api.php (קוד ' + xhr.status + '). ודא ש-garmin_pending_api.php המעודכן הועלה לתיקיית runlog/php/.');
         }
-        $('#appleWebhookUrlInput').val(res.data.webhook_url || '');
-        if (res.data.last_sync) {
-            $('#appleLastSyncNote').text('סנכרון אחרון התקבל: ' + res.data.last_sync);
-        } else {
-            $('#appleLastSyncNote').text('ממתין לאימון הראשון שישודר מהאייפון...');
-        }
-        $('#appleWatchModalBackdrop').css('display', 'flex');
-        if (typeof window.refreshGarminPendingBanner === 'function') {
-            window.refreshGarminPendingBanner();
-        }
-    }, 'json');
+    });
 }
 
 function closeAppleWatchModal() {
