@@ -79,6 +79,9 @@ function mapAppleWorkoutType($rawType) {
     if (strpos($t, 'cross') !== false || strpos($t, 'hiit') !== false || strpos($t, 'highintensity') !== false || strpos($t, 'mixedcardio') !== false || strpos($t, 'קרוספיט') !== false) {
         return array('activity_type' => 'CROSSFIT', 'suggested_id' => 15, 'default_heb_name' => 'אימון קרוספיט - Apple Watch');
     }
+    if (strpos($t, 'pilates') !== false || strpos($t, 'פילאטיס') !== false) {
+        return array('activity_type' => 'PILATES', 'suggested_id' => 16, 'default_heb_name' => 'פילאטיס מכשירים - Apple Watch');
+    }
     if (strpos($t, 'strength') !== false || strpos($t, 'core') !== false || strpos($t, 'functional') !== false || strpos($t, 'traditional') !== false || strpos($t, 'כוח') !== false || strpos($t, 'כח') !== false) {
         return array('activity_type' => 'STRENGTH_TRAINING', 'suggested_id' => 13, 'default_heb_name' => 'אימון כח - Apple Watch');
     }
