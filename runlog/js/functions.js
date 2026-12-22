@@ -1711,26 +1711,193 @@ var FeedSocial = {
     commentReactionsCache: {},
     commentParentsMap: {},
 
+    getReactionMeta: function (rKey) {
+        for (var i = 0; i < FeedSocial.REACTIONS.length; i++) {
+            if (FeedSocial.REACTIONS[i].key === rKey) {
+                return FeedSocial.REACTIONS[i];
+            }
+        }
+        return { key: rKey, emoji: '👍', label: '' };
+    },
+
+    getSummaryFromCache: function (targetType, targetId) {
+        if (targetType === 'event') {
+            return FeedSocial.eventReactionsCache[targetId] || {};
+        }
+        return FeedSocial.commentReactionsCache[targetId] || {};
+    },
+
     buildReactionsBarHtml: function (targetType, targetId, eventId, isCompact) {
         var barId = 'rl_react_bar_' + targetType + '_' + targetId;
         var cls = 'rl_reactions_bar' + (isCompact ? ' rl_reactions_compact' : ' rl_reactions_event');
         var html = '<div id="' + barId + '" class="' + cls + '" data-target-type="' + targetType + '" data-target-id="' + targetId + '" data-event-id="' + eventId + '">';
+
+        // 1. אימוג'ים שכבר קיבלו לחיצה אחת לפחות — לחיצה עליהם פותחת את רשימת "מי פירגן" (עם אפשרות להוסיף/להסיר סימון)
         for (var i = 0; i < FeedSocial.REACTIONS.length; i++) {
             var r = FeedSocial.REACTIONS[i];
-            var titleTxt = isCompact ? r.label : (r.emoji + ' ' + r.label);
-            html += '<button type="button" class="rl_react_btn" data-rkey="' + r.key + '" title="' + titleTxt + '" onclick="FeedSocial.toggleReaction(\'' + targetType + '\',' + Number(targetId) + ',' + Number(eventId) + ',\'' + r.key + '\'); return false;">';
+            var titleTxt = r.emoji + ' ' + r.label;
+            html += '<button type="button" class="rl_react_btn" data-rkey="' + r.key + '" title="' + titleTxt + '" onclick="FeedSocial.openWhoReactedPopover(this,\'' + targetType + '\',' + Number(targetId) + ',' + Number(eventId) + ',\'' + r.key + '\', event); return false;">';
             html += '<span class="rl_react_emoji">' + r.emoji + '</span>';
-            if (!isCompact) {
-                html += '<span class="rl_react_lbl">' + r.label + '</span>';
-            }
             html += '<span class="rl_react_cnt" style="display:none;">0</span>';
             html += '</button>';
         }
+
+        // 2. כפתור עדין וקומפקטי להוספת פרגון — נפתח ב-Hover במחשב או בלחיצה במובייל
+        var pickerTriggerTxt = isCompact ? '☺+' : '☺+ פרגן';
+        html += '<div class="rl_react_picker_wrap">';
+        html += '<button type="button" class="rl_react_add_trigger" title="הוסף פרגון מהיר" onclick="FeedSocial.togglePickerMenu(this, event); return false;">' + pickerTriggerTxt + '</button>';
+        html += '<div class="rl_react_popover" role="toolbar" aria-label="בחירת אימוג׳י">';
+        for (var j = 0; j < FeedSocial.REACTIONS.length; j++) {
+            var rp = FeedSocial.REACTIONS[j];
+            html += '<button type="button" class="rl_picker_emoji_btn" data-rkey="' + rp.key + '" title="' + rp.label + '" onclick="FeedSocial.pickFromPopover(this,\'' + targetType + '\',' + Number(targetId) + ',' + Number(eventId) + ',\'' + rp.key + '\', event); return false;">';
+            html += '<span class="rl_picker_em">' + rp.emoji + '</span>';
+            html += '</button>';
+        }
+        html += '</div>';
+        html += '</div>';
+
         if (targetType === 'comment') {
             html += '<button type="button" class="rl_reply_trigger_btn" onclick="Comments.toggleReplyBox(' + Number(eventId) + ',' + Number(targetId) + '); return false;">↩ השב</button>';
         }
+
+        // מיכל לבועת "מי פירגן" שנפתחת בלחיצה על אימוג'י קיים
+        html += '<div class="rl_who_reacted_popover" style="display:none;" onclick="event.stopPropagation();"></div>';
+
         html += '</div>';
         return html;
+    },
+
+    closeAllPopovers: function () {
+        $('.rl_react_picker_wrap.is-open').removeClass('is-open');
+        $('.rl_who_reacted_popover').hide().removeData('activeKey');
+    },
+
+    togglePickerMenu: function (triggerBtn, ev) {
+        if (ev) {
+            if (ev.stopPropagation) ev.stopPropagation();
+            if (ev.preventDefault) ev.preventDefault();
+        }
+        var $wrap = $(triggerBtn).closest('.rl_react_picker_wrap');
+        var wasOpen = $wrap.hasClass('is-open');
+        FeedSocial.closeAllPopovers();
+        if (!wasOpen) {
+            $wrap.addClass('is-open');
+        }
+    },
+
+    pickFromPopover: function (btnEl, targetType, targetId, eventId, reactionKey, ev) {
+        if (ev) {
+            if (ev.stopPropagation) ev.stopPropagation();
+            if (ev.preventDefault) ev.preventDefault();
+        }
+        FeedSocial.closeAllPopovers();
+        FeedSocial.toggleReaction(targetType, targetId, eventId, reactionKey);
+    },
+
+    openWhoReactedPopover: function (btnEl, targetType, targetId, eventId, reactionKey, ev) {
+        if (ev) {
+            if (ev.stopPropagation) ev.stopPropagation();
+            if (ev.preventDefault) ev.preventDefault();
+        }
+        var $bar = $('#rl_react_bar_' + targetType + '_' + targetId);
+        var $pop = $bar.find('.rl_who_reacted_popover');
+        if (!$pop.length) return;
+
+        // אם אותה בועה כבר פתוחה על אותו אימוג'י — נסגור אותה בלחיצה חוזרת
+        if ($pop.is(':visible') && $pop.data('activeKey') === reactionKey) {
+            $pop.hide().removeData('activeKey');
+            return;
+        }
+
+        FeedSocial.closeAllPopovers();
+        FeedSocial.renderWhoReactedContent($pop, targetType, targetId, eventId, reactionKey);
+        $pop.data('activeKey', reactionKey).show();
+    },
+
+    renderWhoReactedContent: function ($pop, targetType, targetId, eventId, selectedKey) {
+        var summaryObj = FeedSocial.getSummaryFromCache(targetType, targetId);
+        var activeKeys = [];
+        var totalCount = 0;
+
+        for (var i = 0; i < FeedSocial.REACTIONS.length; i++) {
+            var rk = FeedSocial.REACTIONS[i].key;
+            if (summaryObj[rk] && Number(summaryObj[rk].count) > 0) {
+                activeKeys.push(rk);
+                totalCount += Number(summaryObj[rk].count);
+            }
+        }
+
+        if (!activeKeys.length) {
+            $pop.hide().removeData('activeKey');
+            return;
+        }
+
+        if (selectedKey !== 'all' && (!summaryObj[selectedKey] || !summaryObj[selectedKey].count)) {
+            selectedKey = activeKeys[0];
+        }
+
+        var html = '<div class="rl_who_head">';
+        html += '<div class="rl_who_tabs">';
+        if (activeKeys.length > 1) {
+            html += '<button type="button" class="rl_who_tab' + (selectedKey === 'all' ? ' is-active' : '') + '" data-tabkey="all">הכל ' + totalCount + '</button>';
+        }
+        for (var t = 0; t < activeKeys.length; t++) {
+            var ak = activeKeys[t];
+            var meta = FeedSocial.getReactionMeta(ak);
+            var cnt = Number(summaryObj[ak].count || 0);
+            html += '<button type="button" class="rl_who_tab' + (selectedKey === ak ? ' is-active' : '') + '" data-tabkey="' + ak + '">' + meta.emoji + ' ' + cnt + '</button>';
+        }
+        html += '</div>';
+        html += '<button type="button" class="rl_who_close" title="סגור">✕</button>';
+        html += '</div>';
+
+        // רשימת השמות של מי שהגיב
+        html += '<div class="rl_who_list">';
+        var keysToList = (selectedKey === 'all') ? activeKeys : [selectedKey];
+        for (var k = 0; k < keysToList.length; k++) {
+            var curKey = keysToList[k];
+            var curMeta = FeedSocial.getReactionMeta(curKey);
+            var namesArr = (summaryObj[curKey] && summaryObj[curKey].names) ? summaryObj[curKey].names : [];
+            for (var n = 0; n < namesArr.length; n++) {
+                html += '<div class="rl_who_row">';
+                html += '<span class="rl_who_em">' + curMeta.emoji + '</span>';
+                html += '<span class="rl_who_name">' + Utils.htmlEscape(namesArr[n]) + '</span>';
+                html += '</div>';
+            }
+        }
+        html += '</div>';
+
+        // כפתור מהיר בתחתית הבועה להוספה / הסרה של הסימון שלך על האימוג'י שנבחר
+        var actionKey = (selectedKey === 'all') ? activeKeys[0] : selectedKey;
+        var actionMeta = FeedSocial.getReactionMeta(actionKey);
+        var isMine = !!(summaryObj[actionKey] && summaryObj[actionKey].mine);
+        var actionTxt = isMine
+            ? ('✓ סימנת ' + actionMeta.emoji + ' — לחץ להסרה')
+            : ('+ פרגן גם ב-' + actionMeta.emoji + ' ' + actionMeta.label);
+
+        html += '<div class="rl_who_foot">';
+        html += '<button type="button" class="rl_who_toggle_btn' + (isMine ? ' is-mine' : '') + '" data-actkey="' + actionKey + '">' + actionTxt + '</button>';
+        html += '</div>';
+
+        $pop.html(html);
+
+        $pop.find('.rl_who_close').on('click', function (e) {
+            e.stopPropagation();
+            $pop.hide().removeData('activeKey');
+        });
+
+        $pop.find('.rl_who_tab').on('click', function (e) {
+            e.stopPropagation();
+            var newKey = $(this).attr('data-tabkey');
+            $pop.data('activeKey', newKey);
+            FeedSocial.renderWhoReactedContent($pop, targetType, targetId, eventId, newKey);
+        });
+
+        $pop.find('.rl_who_toggle_btn').on('click', function (e) {
+            e.stopPropagation();
+            var rkToToggle = $(this).attr('data-actkey');
+            FeedSocial.toggleReaction(targetType, targetId, eventId, rkToToggle, true);
+        });
     },
 
     queueLoad: function (eventId, commentId) {
@@ -1809,6 +1976,7 @@ var FeedSocial = {
         var $bar = $('#rl_react_bar_' + targetType + '_' + targetId);
         if (!$bar.length) return;
 
+        var totalOnTarget = 0;
         $bar.find('.rl_react_btn').each(function () {
             var $btn = $(this);
             var rKey = $btn.attr('data-rkey');
@@ -1817,6 +1985,7 @@ var FeedSocial = {
             var isMine = !!(info && info.mine);
             var names = (info && info.names && info.names.length) ? info.names.join(', ') : '';
 
+            totalOnTarget += cnt;
             $btn.toggleClass('is-active', isMine);
             $btn.toggleClass('has-count', cnt > 0);
             var $cntEl = $btn.find('.rl_react_cnt');
@@ -1827,6 +1996,23 @@ var FeedSocial = {
                 $cntEl.text('0').hide();
             }
         });
+
+        $bar.toggleClass('has-any-reactions', totalOnTarget > 0);
+
+        $bar.find('.rl_picker_emoji_btn').each(function () {
+            var $pBtn = $(this);
+            var rKey = $pBtn.attr('data-rkey');
+            var info = summaryObj[rKey];
+            $pBtn.toggleClass('is-active', !!(info && info.mine));
+        });
+
+        // אם בועת "מי פירגן" פתוחה כרגע על הבר הזה — נרענן אותה חי!
+        var $pop = $bar.find('.rl_who_reacted_popover');
+        if ($pop.length && $pop.is(':visible')) {
+            var eventId = Number($bar.attr('data-event-id') || 0);
+            var curActiveKey = $pop.data('activeKey') || 'all';
+            FeedSocial.renderWhoReactedContent($pop, targetType, targetId, eventId, curActiveKey);
+        }
     },
 
     toggleReaction: function (targetType, targetId, eventId, reactionKey) {
@@ -2832,3 +3018,12 @@ var Time = {
         return year + '-' + month + '-' + day + ' 00:00:00';
     }
 };
+
+$(document).on('click touchstart', function (e) {
+    if (!$(e.target).closest('.rl_react_picker_wrap').length) {
+        $('.rl_react_picker_wrap.is-open').removeClass('is-open');
+    }
+    if (!$(e.target).closest('.rl_who_reacted_popover, .rl_react_btn').length) {
+        $('.rl_who_reacted_popover').hide().removeData('activeKey');
+    }
+});
