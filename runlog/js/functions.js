@@ -1697,9 +1697,27 @@ var EventDialog = {
 
 var Comments = {
 
+    isCurrentUserFeedEvent: function (event) {
+        if (!event) return false;
+        if (typeof memberId !== 'undefined' && memberId != null) {
+            var evRunnerId = (event.runner_id != null) ? event.runner_id : event.member_id;
+            if (evRunnerId != null && Number(evRunnerId) === Number(memberId)) {
+                return true;
+            }
+        }
+        if (typeof gMemberName !== 'undefined' && gMemberName && event.name) {
+            if ($.trim(String(event.name)) === $.trim(String(gMemberName))) {
+                return true;
+            }
+        }
+        return false;
+    },
+
     appendEvent: function ($container, event) {
+        var isMine = Comments.isCurrentUserFeedEvent(event);
+        var myClass = isMine ? ' my_feed_event' : '';
         var eventHtml =
-            '<div class="event">' +
+            '<div class="event' + myClass + '">' +
                 '   <div class="event_body">' +
                 '       <div class="event_avatar" aria-hidden="true"></div>' +
                 '       <div class="event_type" style="background-color:' + Calendar.getEventColor(event.run_type_id) + '; border:solid 1px ' + Calendar.getEventBorderColor(event.run_type_id) + ';"></div>' +
@@ -1711,7 +1729,38 @@ var Comments = {
                 '   </div>' +
                 '</div>';
 
-        $container.append(eventHtml);
+        var $newEvent = $(eventHtml);
+
+        if (isMine) {
+            if ($container.hasClass('day_events') || $container.hasClass('events')) {
+                var $lastMineInBox = $container.children('.event.my_feed_event').last();
+                if ($lastMineInBox.length) {
+                    $lastMineInBox.after($newEvent);
+                } else {
+                    $container.prepend($newEvent);
+                }
+            } else {
+                var $lastDayHeader = $container.children('.day_header').last();
+                if ($lastDayHeader.length) {
+                    var $existingMineAfterHdr = $lastDayHeader.nextUntil('.day_header', '.event.my_feed_event');
+                    if ($existingMineAfterHdr.length) {
+                        $existingMineAfterHdr.last().after($newEvent);
+                    } else {
+                        $lastDayHeader.after($newEvent);
+                    }
+                } else {
+                    var $topMine = $container.children('.event.my_feed_event').last();
+                    if ($topMine.length) {
+                        $topMine.after($newEvent);
+                    } else {
+                        $container.prepend($newEvent);
+                    }
+                }
+            }
+        } else {
+            $container.append($newEvent);
+        }
+
         var $commentInput = $('#event_new_comment_'+event.id);
         $commentInput.elastic().keypress(Comments.onNewCommentKeyPress);
         TextLimit.attach($commentInput, TextLimit.COMMENT_MAX);
