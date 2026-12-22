@@ -3104,3 +3104,241 @@ body {
         font-size: 14.5px;
     }
 }
+
+/* =========================================================
+   12. Quick Reactions (Event & Comment) + Threaded Comment Replies
+   ========================================================= */
+#feed .rl_reactions_bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#feed .rl_reactions_event {
+    margin: 10px 0 2px;
+    padding: 0 2px;
+}
+
+#feed .rl_reactions_compact {
+    margin-top: 6px;
+    gap: 5px;
+}
+
+#feed .rl_react_btn,
+.content #feed button.rl_react_btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    min-height: 28px !important;
+    height: auto !important;
+    padding: 3px 11px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 999px !important;
+    background: #f8fafc !important;
+    color: #475569 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    transition: all 0.14s ease !important;
+}
+
+#feed .rl_reactions_compact .rl_react_btn,
+.content #feed .rl_reactions_compact button.rl_react_btn {
+    min-height: 24px !important;
+    padding: 1px 8px !important;
+    font-size: 12.5px !important;
+    background: rgba(255, 255, 255, 0.85) !important;
+}
+
+#feed .rl_react_btn:hover,
+.content #feed button.rl_react_btn:hover {
+    border-color: #c084fc !important;
+    background: #faf5ff !important;
+    color: #4c1d95 !important;
+    transform: translateY(-1px);
+}
+
+#feed .rl_react_btn.has-count,
+.content #feed button.rl_react_btn.has-count {
+    border-color: #d8b4fe !important;
+    background: #fdfcff !important;
+    color: #3b0764 !important;
+}
+
+#feed .rl_react_btn.is-active,
+.content #feed button.rl_react_btn.is-active {
+    border-color: #9333ea !important;
+    background: linear-gradient(135deg, #f3e8ff 0%, #fce7f3 100%) !important;
+    color: #581c87 !important;
+    box-shadow: 0 2px 6px rgba(147, 51, 234, 0.16) !important;
+}
+
+#feed .rl_react_emoji {
+    font-size: 14px;
+    line-height: 1;
+}
+
+#feed .rl_reactions_compact .rl_react_emoji {
+    font-size: 13px;
+}
+
+#feed .rl_react_lbl {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#feed .rl_react_cnt {
+    display: inline-block;
+    min-width: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(109, 40, 217, 0.12);
+    color: #5b21b6;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.45;
+    text-align: center;
+}
+
+#feed .rl_react_btn.is-active .rl_react_cnt {
+    background: #7c3aed;
+    color: #ffffff;
+}
+
+#feed .rl_reply_trigger_btn,
+.content #feed button.rl_reply_trigger_btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    min-height: 24px !important;
+    padding: 1px 10px !important;
+    border: 1px solid transparent !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: #6d28d9 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+}
+
+#feed .rl_reply_trigger_btn:hover,
+.content #feed button.rl_reply_trigger_btn:hover {
+    background: #f3e8ff !important;
+    border-color: #d8b4fe !important;
+    transform: none !important;
+}
+
+/* שרשור תגובות מקוננות (תגובה על תגובה) */
+#feed .comment_main_line {
+    position: relative;
+}
+
+#feed .comment_replies_list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 8px;
+    margin-right: 18px;
+    padding-right: 12px;
+    border-right: 2.5px solid #d8b4fe;
+}
+
+#feed .comment_replies_list:empty {
+    display: none;
+    margin: 0;
+    padding: 0;
+}
+
+#feed .day_events .event .comments .comment.is_reply_comment {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    border-right: 3px solid #a855f7;
+    padding: 8px 12px;
+    font-size: 15.5px;
+}
+
+#feed .day_events .event .comments .comment.is_reply_comment.coach_comment {
+    background: #f0fdf4;
+    border-right-color: #16a34a;
+}
+
+#feed .day_events .event .comments .comment.is_reply_comment.my_comment {
+    background: #f8faff;
+    border-right-color: #3b82f6;
+}
+
+#feed .comment_reply_box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border: 1px solid #d8b4fe;
+    border-radius: 10px;
+}
+
+#feed .event_reply_textarea {
+    display: block !important;
+    width: 100% !important;
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    background: #faf8ff !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 15px !important;
+    color: #0f172a !important;
+    resize: none;
+    box-sizing: border-box;
+}
+
+#feed .event_reply_textarea:focus {
+    outline: none;
+    background: #ffffff !important;
+    border-color: #7c3aed !important;
+}
+
+#feed .comment_reply_actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+#feed .rl_reply_send_btn,
+.content #feed button.rl_reply_send_btn {
+    min-height: 28px !important;
+    padding: 3px 14px !important;
+    font-size: 13px !important;
+    border-radius: 999px !important;
+}
+
+#feed .rl_reply_cancel_btn,
+.content #feed button.rl_reply_cancel_btn {
+    min-height: 28px !important;
+    padding: 3px 12px !important;
+    font-size: 12.5px !important;
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+
+@media screen and (max-width: 600px) {
+    #feed .rl_reactions_event .rl_react_lbl {
+        font-size: 12px;
+    }
+    #feed .rl_react_btn,
+    .content #feed button.rl_react_btn {
+        padding: 3px 8px !important;
+    }
+    #feed .comment_replies_list {
+        margin-right: 10px;
+        padding-right: 9px;
+    }
+}
