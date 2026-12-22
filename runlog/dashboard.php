@@ -1365,6 +1365,10 @@ $(document).ready(function () {
     applyDatePreset(30);
 
     Functions.populateUsersSelect(function () {
+        var mRunner = (window.location.search || '').match(/[?&]runner_id=(\d+)/);
+        if (mRunner && mRunner[1] && $('#users option[value="' + mRunner[1] + '"]').length) {
+            $('#users').val(mRunner[1]);
+        }
         loadDashboard();
     });
 
