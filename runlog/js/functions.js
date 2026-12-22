@@ -1695,6 +1695,195 @@ var EventDialog = {
     }
 };
 
+var FeedSocial = {
+    REACTIONS: [
+        { key: 'fire',   emoji: '🔥', label: 'אש' },
+        { key: 'strong', emoji: '💪', label: 'חזק' },
+        { key: 'clap',   emoji: '👏', label: 'שאפו' },
+        { key: 'crown',  emoji: '👑', label: 'אלוף/ה' },
+        { key: 'heart',  emoji: '❤️', label: 'אהבתי' }
+    ],
+
+    pendingEventIds: {},
+    pendingCommentIds: {},
+    batchTimer: null,
+    eventReactionsCache: {},
+    commentReactionsCache: {},
+    commentParentsMap: {},
+
+    buildReactionsBarHtml: function (targetType, targetId, eventId, isCompact) {
+        var barId = 'rl_react_bar_' + targetType + '_' + targetId;
+        var cls = 'rl_reactions_bar' + (isCompact ? ' rl_reactions_compact' : ' rl_reactions_event');
+        var html = '<div id="' + barId + '" class="' + cls + '" data-target-type="' + targetType + '" data-target-id="' + targetId + '" data-event-id="' + eventId + '">';
+        for (var i = 0; i < FeedSocial.REACTIONS.length; i++) {
+            var r = FeedSocial.REACTIONS[i];
+            var titleTxt = isCompact ? r.label : (r.emoji + ' ' + r.label);
+            html += '<button type="button" class="rl_react_btn" data-rkey="' + r.key + '" title="' + titleTxt + '" onclick="FeedSocial.toggleReaction(\'' + targetType + '\',' + Number(targetId) + ',' + Number(eventId) + ',\'' + r.key + '\'); return false;">';
+            html += '<span class="rl_react_emoji">' + r.emoji + '</span>';
+            if (!isCompact) {
+                html += '<span class="rl_react_lbl">' + r.label + '</span>';
+            }
+            html += '<span class="rl_react_cnt" style="display:none;">0</span>';
+            html += '</button>';
+        }
+        if (targetType === 'comment') {
+            html += '<button type="button" class="rl_reply_trigger_btn" onclick="Comments.toggleReplyBox(' + Number(eventId) + ',' + Number(targetId) + '); return false;">↩ השב</button>';
+        }
+        html += '</div>';
+        return html;
+    },
+
+    queueLoad: function (eventId, commentId) {
+        if (eventId && Number(eventId) > 0) {
+            FeedSocial.pendingEventIds[Number(eventId)] = true;
+        }
+        if (commentId && Number(commentId) > 0) {
+            FeedSocial.pendingCommentIds[Number(commentId)] = true;
+        }
+        if (FeedSocial.batchTimer) {
+            clearTimeout(FeedSocial.batchTimer);
+        }
+        FeedSocial.batchTimer = setTimeout(function () {
+            FeedSocial.flushBatchLoad();
+        }, 90);
+    },
+
+    flushBatchLoad: function () {
+        FeedSocial.batchTimer = null;
+        var evIds = [];
+        var cmIds = [];
+        for (var ek in FeedSocial.pendingEventIds) {
+            if (FeedSocial.pendingEventIds.hasOwnProperty(ek)) evIds.push(ek);
+        }
+        for (var ck in FeedSocial.pendingCommentIds) {
+            if (FeedSocial.pendingCommentIds.hasOwnProperty(ck)) cmIds.push(ck);
+        }
+        FeedSocial.pendingEventIds = {};
+        FeedSocial.pendingCommentIds = {};
+
+        if (!evIds.length && !cmIds.length) {
+            return;
+        }
+
+        $.ajax({
+            url: 'php/feed_social_api.php',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                action: 'load_batch',
+                event_ids: evIds.join(','),
+                comment_ids: cmIds.join(',')
+            },
+            success: function (res) {
+                if (!res || !res.status || res.status.ecode != 1 || !res.data) {
+                    return;
+                }
+                var evReact = res.data.event_reactions || {};
+                var cmReact = res.data.comment_reactions || {};
+                var parents = res.data.comment_parents || {};
+
+                for (var eid in evReact) {
+                    if (evReact.hasOwnProperty(eid)) {
+                        FeedSocial.eventReactionsCache[eid] = evReact[eid];
+                        FeedSocial.applyReactionsToBar('event', eid, evReact[eid]);
+                    }
+                }
+                for (var cid in cmReact) {
+                    if (cmReact.hasOwnProperty(cid)) {
+                        FeedSocial.commentReactionsCache[cid] = cmReact[cid];
+                        FeedSocial.applyReactionsToBar('comment', cid, cmReact[cid]);
+                    }
+                }
+                for (var childId in parents) {
+                    if (parents.hasOwnProperty(childId)) {
+                        FeedSocial.commentParentsMap[childId] = Number(parents[childId]);
+                    }
+                }
+                FeedSocial.organizeCommentThreads();
+            }
+        });
+    },
+
+    applyReactionsToBar: function (targetType, targetId, summaryObj) {
+        summaryObj = summaryObj || {};
+        var $bar = $('#rl_react_bar_' + targetType + '_' + targetId);
+        if (!$bar.length) return;
+
+        $bar.find('.rl_react_btn').each(function () {
+            var $btn = $(this);
+            var rKey = $btn.attr('data-rkey');
+            var info = summaryObj[rKey];
+            var cnt = info && info.count ? Number(info.count) : 0;
+            var isMine = !!(info && info.mine);
+            var names = (info && info.names && info.names.length) ? info.names.join(', ') : '';
+
+            $btn.toggleClass('is-active', isMine);
+            $btn.toggleClass('has-count', cnt > 0);
+            var $cntEl = $btn.find('.rl_react_cnt');
+            if (cnt > 0) {
+                $cntEl.text(cnt).show();
+                $btn.attr('title', names);
+            } else {
+                $cntEl.text('0').hide();
+            }
+        });
+    },
+
+    toggleReaction: function (targetType, targetId, eventId, reactionKey) {
+        var $bar = $('#rl_react_bar_' + targetType + '_' + targetId);
+        var $btn = $bar.find('.rl_react_btn[data-rkey="' + reactionKey + '"]');
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: 'php/feed_social_api.php',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                action: 'toggle_reaction',
+                target_type: targetType,
+                target_id: targetId,
+                event_id: eventId,
+                reaction_key: reactionKey
+            },
+            success: function (res) {
+                $btn.prop('disabled', false);
+                if (!res || !res.status || res.status.ecode != 1 || !res.data) {
+                    return;
+                }
+                if (targetType === 'event') {
+                    FeedSocial.eventReactionsCache[targetId] = res.data.reactions || {};
+                } else {
+                    FeedSocial.commentReactionsCache[targetId] = res.data.reactions || {};
+                }
+                FeedSocial.applyReactionsToBar(targetType, targetId, res.data.reactions || {});
+            },
+            error: function () {
+                $btn.prop('disabled', false);
+            }
+        });
+    },
+
+    organizeCommentThreads: function () {
+        for (var childId in FeedSocial.commentParentsMap) {
+            if (!FeedSocial.commentParentsMap.hasOwnProperty(childId)) continue;
+            var parentId = FeedSocial.commentParentsMap[childId];
+            var $child = $('#event_comment_' + childId);
+            var $parent = $('#event_comment_' + parentId);
+            if (!$child.length || !$parent.length) continue;
+
+            var $repliesBox = $('#comment_replies_' + parentId);
+            if (!$repliesBox.length) {
+                $repliesBox = $('<div id="comment_replies_' + parentId + '" class="comment_replies_list"></div>');
+                $parent.append($repliesBox);
+            }
+            if (!$child.parent().is($repliesBox)) {
+                $child.addClass('is_reply_comment');
+                $repliesBox.append($child);
+            }
+        }
+    }
+};
+
 var Comments = {
 
     isCurrentUserFeedEvent: function (event) {
@@ -1720,12 +1909,13 @@ var Comments = {
         var evColor = Calendar.getEventColor(rTypeId);
         var evBorder = Calendar.getEventBorderColor(rTypeId);
         var eventHtml =
-            '<div class="event run_type_' + rTypeId + myClass + '" data-run-type="' + rTypeId + '">' +
+            '<div class="event run_type_' + rTypeId + myClass + '" data-run-type="' + rTypeId + '" data-event-id="' + event.id + '">' +
                 '   <div class="event_body" style="background-color:' + evColor + '; border:1px solid ' + evBorder + '; border-right:4px solid ' + evBorder + ';">' +
                 '       <div class="event_avatar" aria-hidden="true"></div>' +
                 '       <div class="event_type" style="background-color:' + evColor + '; border:solid 1px ' + evBorder + ';"></div>' +
                 '       <div class="event_title">' + Calendar.getFeedEventHtml(event) + '</div>' +
                 '   </div>' +
+                FeedSocial.buildReactionsBarHtml('event', event.id, event.id, false) +
                 '   <div class="comments">' +
                 '       <div id="event_comments_' + event.id + '" class="list"></div>' +
                 '       <div><textarea id="event_new_comment_' + event.id + '" class="event_new_comment" placeholder="הוספת פרגון..."></textarea></div>' +
@@ -1767,16 +1957,29 @@ var Comments = {
         var $commentInput = $('#event_new_comment_'+event.id);
         $commentInput.elastic().keypress(Comments.onNewCommentKeyPress);
         TextLimit.attach($commentInput, TextLimit.COMMENT_MAX);
+
+        if (FeedSocial.eventReactionsCache[event.id]) {
+            FeedSocial.applyReactionsToBar('event', event.id, FeedSocial.eventReactionsCache[event.id]);
+        }
+        FeedSocial.queueLoad(event.id, null);
     },
 
-    appendComment: function (comment, lastFetchedTimestamp) {
+    appendComment: function (comment, lastFetchedTimestamp, parentCommentIdOverride) {
         var $eventComments = $('#event_comments_' + comment.event_id);
         if (!$eventComments.is(':empty')) {
             $eventComments.append('<div class="separator"></div>');
         }
         $eventComments.parent().addClass('comments_on');
 
+        var parentId = parentCommentIdOverride || comment.parent_comment_id || FeedSocial.commentParentsMap[comment.comment_id] || 0;
+        if (parentId > 0) {
+            FeedSocial.commentParentsMap[comment.comment_id] = Number(parentId);
+        }
+
         var commentCssClass = 'comment';
+        if (parentId > 0) {
+            commentCssClass += ' is_reply_comment';
+        }
         if (lastFetchedTimestamp &&
             comment.timestamp &&
             (Time.sqlDateToJsDateTime(comment.timestamp).getTime() >=  Time.sqlDateToJsDateTime(lastFetchedTimestamp).getTime())){
@@ -1795,10 +1998,31 @@ var Comments = {
         }
 
         var commentHtml =
-            '<div class="' + commentCssClass + '" id="event_comment_' + comment.comment_id + '">' +
-                Comments.getCommentHtml(comment.event_id, comment.comment_id, comment.commenter_name, comment.comment)  +
-                '</div>';
-        $eventComments.append(commentHtml);
+            '<div class="' + commentCssClass + '" id="event_comment_' + comment.comment_id + '" data-event-id="' + comment.event_id + '" data-commenter="' + Utils.htmlEscape(comment.commenter_name || '') + '">' +
+                '<div class="comment_main_line">' +
+                    Comments.getCommentHtml(comment.event_id, comment.comment_id, comment.commenter_name, comment.comment) +
+                '</div>' +
+                FeedSocial.buildReactionsBarHtml('comment', comment.comment_id, comment.event_id, true) +
+                '<div id="comment_reply_box_' + comment.comment_id + '" class="comment_reply_box" style="display:none;"></div>' +
+                '<div id="comment_replies_' + comment.comment_id + '" class="comment_replies_list"></div>' +
+            '</div>';
+
+        if (parentId > 0 && $('#event_comment_' + parentId).length) {
+            var $parentReplies = $('#comment_replies_' + parentId);
+            if (!$parentReplies.length) {
+                $parentReplies = $('<div id="comment_replies_' + parentId + '" class="comment_replies_list"></div>');
+                $('#event_comment_' + parentId).append($parentReplies);
+            }
+            $parentReplies.append(commentHtml);
+        } else {
+            $eventComments.append(commentHtml);
+        }
+
+        if (FeedSocial.commentReactionsCache[comment.comment_id]) {
+            FeedSocial.applyReactionsToBar('comment', comment.comment_id, FeedSocial.commentReactionsCache[comment.comment_id]);
+        }
+        FeedSocial.organizeCommentThreads();
+        FeedSocial.queueLoad(comment.event_id, comment.comment_id);
     },
 
     getCommentHtml: function(eventId, commentId, commenterName, comment) {
@@ -1810,6 +2034,119 @@ var Comments = {
                 '</span>';
 
         return commentHtml;
+    },
+
+    toggleReplyBox: function (eventId, parentCommentId) {
+        var $box = $('#comment_reply_box_' + parentCommentId);
+        if (!$box.length) return;
+
+        if ($box.is(':visible')) {
+            $box.slideUp(120);
+            return;
+        }
+
+        var parentAuthor = $('#event_comment_' + parentCommentId).attr('data-commenter') || '';
+        var placeholderTxt = parentAuthor ? ('השב ל' + parentAuthor + '... (Enter לשליחה)') : 'הוספת תשובה לתגובה...';
+
+        if ($box.is(':empty')) {
+            var $ta = $('<textarea class="event_reply_textarea"></textarea>')
+                .attr('id', 'comment_reply_ta_' + eventId + '_' + parentCommentId)
+                .attr('data-event-id', eventId)
+                .attr('data-parent-id', parentCommentId)
+                .attr('placeholder', placeholderTxt);
+
+            var $actions = $('<div class="comment_reply_actions"></div>');
+            var $sendBtn = $('<button type="button" class="rl_reply_send_btn">שלח תשובה</button>');
+            var $cancelBtn = $('<button type="button" class="rl_reply_cancel_btn">ביטול</button>');
+
+            $sendBtn.on('click', function () {
+                Comments.submitReplyComment($ta);
+            });
+            $cancelBtn.on('click', function () {
+                $box.slideUp(120);
+            });
+
+            $ta.on('keypress', function (e) {
+                if (e.keyCode == 13 && !e.shiftKey) {
+                    Comments.submitReplyComment($ta);
+                    return false;
+                }
+            }).on('keydown', function (e) {
+                if (e.keyCode == 27) {
+                    $box.slideUp(120);
+                }
+            });
+
+            $actions.append($cancelBtn).append($sendBtn);
+            $box.append($ta).append($actions);
+            if ($ta.elastic) {
+                $ta.elastic();
+            }
+            TextLimit.attach($ta, TextLimit.COMMENT_MAX);
+        }
+
+        $box.slideDown(130, function () {
+            $box.find('textarea').focus();
+        });
+    },
+
+    submitReplyComment: function ($replyTextarea) {
+        if ($replyTextarea.data('sendingReply')) return;
+        var eventId = Number($replyTextarea.attr('data-event-id'));
+        var parentCommentId = Number($replyTextarea.attr('data-parent-id'));
+        var comment = $.trim($replyTextarea.val());
+
+        if (!comment) return;
+        if (TextLimit.exceeds(comment, TextLimit.COMMENT_MAX)) {
+            TextLimit.alertTooLong(comment, TextLimit.COMMENT_MAX);
+            return;
+        }
+
+        $replyTextarea.data('sendingReply', true).prop('readonly', true);
+        $.ajax({
+            url: 'php/create_event_comment.php',
+            type: 'POST',
+            dataType: 'text',
+            data: {
+                event_comment: JSON.stringify({
+                    event_id: eventId,
+                    comment: comment
+                })
+            },
+            success: function (txt) {
+                $replyTextarea.data('sendingReply', false).prop('readonly', false);
+                var doc = Utils.parseJSON(txt);
+                if (doc.status.ecode == STATUS_ERR) {
+                    alert("Create failed: " + doc.status.emessage);
+                    return;
+                }
+                var newCommentId = doc.data.comment_id;
+                FeedSocial.commentParentsMap[newCommentId] = parentCommentId;
+
+                $.post('php/feed_social_api.php', {
+                    action: 'link_reply',
+                    comment_id: newCommentId,
+                    parent_comment_id: parentCommentId,
+                    event_id: eventId
+                });
+
+                Comments.appendComment({
+                    event_id: eventId,
+                    comment_id: newCommentId,
+                    parent_comment_id: parentCommentId,
+                    commenter_name: gMemberName,
+                    is_coach: (typeof gIsCoach !== 'undefined' && gIsCoach) ? 1 : 0,
+                    comment: Utils.htmlEscape(comment)
+                }, null, parentCommentId);
+
+                $replyTextarea.val('').trigger('input');
+                $('#comment_reply_box_' + parentCommentId).slideUp(120);
+            },
+            error: function (xhr) {
+                $replyTextarea.data('sendingReply', false).prop('readonly', false);
+                alert(SaveHelper.failMessage('הוספת התשובה נכשלה', xhr));
+            }
+        });
     },
 
     onNewCommentKeyPress: function (e) {
@@ -1868,7 +2205,7 @@ var Comments = {
         var $eventComments = $('#event_comments_' + eventId);
         var $comment = $eventComments.find('#event_comment_' + commentId);
 
-        if ($comment.find(commentMenu).length == 0) {
+        if ($comment.find('> .comment_main_line #comment_menu, > #comment_menu').length == 0) {
             Comments.hideMenu();
             commentMenu.html(
                 '<ul>' +
@@ -1876,7 +2213,7 @@ var Comments = {
                     '	<li><a href="#" onclick="Comments.removeComment(' + eventId + ', ' + commentId + '); return false;">מחיקה</a></li>' +
                     '</ul>');
 
-            $comment.append(commentMenu);
+            $comment.find('> .comment_main_line').first().append(commentMenu);
             commentMenu.show();
         } else {
             Comments.hideMenu();
@@ -1936,13 +2273,14 @@ var Comments = {
 
         var $eventComments = $('#event_comments_' + eventId);
         var $comment = $eventComments.find('#event_comment_' + commentId);
-        var commentText = $comment.find('#event_comment_inner_' + commentId).text();
+        var $mainLine = $comment.find('> .comment_main_line').first();
+        var commentText = $mainLine.find('#event_comment_inner_' + commentId).text();
 
         var $editCommentTextarea = $('<textarea class="event_edit_comment"></textarea>')
             .attr('id', 'event_edit_comment_' + eventId + '_' + commentId)
             .attr('data-original-comment', commentText)
             .val(commentText);
-        $comment.html($editCommentTextarea);
+        $mainLine.html($editCommentTextarea);
         $editCommentTextarea.elastic().keydown(Comments.onEditCommentKeyDowm).blur(function(e){
             var $textarea = $(e.target);
             if (!$textarea.data('saving') && !TextLimit.exceeds($textarea.val(), TextLimit.COMMENT_MAX)) {
@@ -2003,7 +2341,7 @@ var Comments = {
 
         var $eventComments = $('#event_comments_' + eventId);
         var $comment = $eventComments.find('#event_comment_' + commentId);
-        $comment.html(commentHtml);
+        $comment.find('> .comment_main_line').first().html(commentHtml);
     },
 
     undoUpdateComment: function($commentTextarea) {
