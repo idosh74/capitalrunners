@@ -831,7 +831,7 @@ var Calendar = {
         {
             html += " - טיפוס: <span>"+ elevation+" מ'</span>  ";
         }
-        if (rpe != null && Number(event.run_type_id) !== EventTypes.CROSSFIT && Number(event.run_type_id) !== EventTypes.SWIMMING)
+        if (rpe != null && Number(event.run_type_id) !== EventTypes.CROSSFIT && Number(event.run_type_id) !== EventTypes.SWIMMING && Number(event.run_type_id) !== EventTypes.PILATES_REFORMER)
         {
             html += " - מאמץ: <span>"+ rpe+"</span>  ";
         }
@@ -885,7 +885,7 @@ var EventFormatter = {
             return dist.toFixed(1) + ' ק"מ ריצה';
         }
 
-        if (isNaN(dist) || dist < 0.05 || runTypeId == EventTypes.OTHER_SPORT || runTypeId == EventTypes.REST_DAY || runTypeId == EventTypes.EVENT_CANCELED || runTypeId == EventTypes.POWER) {
+        if (isNaN(dist) || dist < 0.05 || runTypeId == EventTypes.OTHER_SPORT || runTypeId == EventTypes.REST_DAY || runTypeId == EventTypes.EVENT_CANCELED || runTypeId == EventTypes.POWER || runTypeId == EventTypes.PILATES_REFORMER) {
             return null;
         }
         else {
@@ -910,8 +910,8 @@ var EventFormatter = {
             runTimeFormatted = Time.convertSecondsToMMSS(runTime);
         }
 
-        // קרוספיט: הצגת זמן האימון הכולל (ללא חישוב קצב ריצה כי הזמן כולל גם את תרגילי הכח)
-        if (runTypeId == EventTypes.CROSSFIT) {
+        // קרוספיט ופילאטיס מכשירים: הצגת משך זמן האימון הכולל (ללא חישוב קצב ריצה)
+        if (runTypeId == EventTypes.CROSSFIT || runTypeId == EventTypes.PILATES_REFORMER) {
             return runTimeFormatted != null ? (' ב- ' + runTimeFormatted) : null;
         }
 
@@ -1039,7 +1039,8 @@ var EventDialog = {
             EventTypes.EVENT_CANCELED,
             EventTypes.POWER,
             EventTypes.SWIMMING,
-            EventTypes.CROSSFIT
+            EventTypes.CROSSFIT,
+            EventTypes.PILATES_REFORMER
         ];
         if ($.inArray(runType, nonShoeTypes) !== -1) {
             return;
@@ -1362,6 +1363,16 @@ var EventDialog = {
             eventFields.course_id = NOT_SELECTED;
             eventFields.shoe_id = NOT_SELECTED;
             eventFields.extra_shoe_id = NOT_SELECTED;
+        } else if (runType == EventTypes.PILATES_REFORMER) {
+            eventFields.run_time = Time.convertHMMSSToSeconds($('#run_time').val());
+            if (!this.validateDuration("אימון", eventFields.run_time, MIN_RUN_TIME, MAX_RUN_TIME, Time.convertSecondsToHMMSS)) {
+                return null;
+            }
+            eventFields.run_distance = 0;
+            eventFields.extra_run_distance = 0;
+            eventFields.course_id = NOT_SELECTED;
+            eventFields.shoe_id = NOT_SELECTED;
+            eventFields.extra_shoe_id = NOT_SELECTED;
         } else if (runType == EventTypes.SWIMMING) {
             var rawMeters = $.trim($('#run_distance').val());
             var metersVal = rawMeters === '' ? 0 : parseInt(rawMeters, 10);
@@ -1415,7 +1426,7 @@ var EventDialog = {
             eventFields.max_pulse = 0;
             eventFields.elevation = 0;
             eventFields.weight = 0;
-        } else if (runType == EventTypes.SWIMMING) {
+        } else if (runType == EventTypes.SWIMMING || runType == EventTypes.PILATES_REFORMER) {
             eventFields.pulse = 0;
             eventFields.max_pulse = 0;
             eventFields.elevation = 0;
@@ -1568,6 +1579,25 @@ var EventDialog = {
             $paceTd.hide();
             $('#run_pace').html('');
         }
+        else if (runType == EventTypes.PILATES_REFORMER) {
+            $('#user_courses').hide();
+            $('#pulse_c').hide();
+            $('#max_pulse_c').hide();
+            $('#course_elev').hide();
+            $('#weight_c').hide();
+            $('#rpe_main').hide();
+            $('#race_main').hide();
+
+            $('#duration_distance_pace').show();
+            $('#main_run .user_shoes').hide();
+            $('#extra_run').hide();
+            $('#duration_distance_pace .separator').hide();
+            $distTh.hide();
+            $distTd.hide();
+            $paceTh.hide();
+            $paceTd.hide();
+            $('#run_pace').html('');
+        }
         else if (runType == EventTypes.SWIMMING) {
             $('#user_courses').hide();
             $('#pulse_c').hide();
@@ -1643,7 +1673,7 @@ var EventDialog = {
 
     calculatePace:function () {
         var runType = Number($('#run_types').val());
-        if (runType == EventTypes.CROSSFIT) {
+        if (runType == EventTypes.CROSSFIT || runType == EventTypes.PILATES_REFORMER) {
             $('#run_pace').html('');
             return;
         }
