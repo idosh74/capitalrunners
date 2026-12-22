@@ -25,6 +25,9 @@
     $link = mysqli_connect("localhost", "u574399506_tlog", "LongMayURun20@#", "u574399506_tlog") or die("Could not connect");
     mysqli_set_charset($link, "utf8");
     mysqli_select_db($link, "u574399506_tlog") or die("Could not select database");
+    @mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, type) VALUES (16, 'פילאטיס מכשירים')");
+    @mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, name) VALUES (16, 'פילאטיס מכשירים')");
+    @mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, description) VALUES (16, 'פילאטיס מכשירים')");
 
     $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id NOT IN (14) and date(run_date) = '" . date('Y-m-d') . "'";
     $result_d = mysqli_query($link, $query_d) or die("Query failed");
