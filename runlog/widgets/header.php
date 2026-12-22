@@ -301,6 +301,9 @@
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="pace_calculator" href="pace_calculator.php">מחשבון קצב</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
+                    <?php if ($coach || $admin) { ?>
+                        <li><a id="coach_radar_tab" href="coach_radar.php">מכ״ם מאמן</a></li>
+                    <?php } ?>
                     <?php if ($admin) { ?>
                         <li><a id="races_tab" href="races.php">מרוצים</a></li>
 
