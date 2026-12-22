@@ -29,5 +29,5 @@ define('MAX_RUN_TIME', 35999);
 
 define('MAX_TEXT_BYTES', 60000);
 
-define('JS_VERSION', 60);
-define('CSS_VERSION', 60);
+define('JS_VERSION', 61);
+define('CSS_VERSION', 61);
