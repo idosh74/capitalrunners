@@ -572,6 +572,34 @@ body.rl-has-top-banners .rl_club_event_alert_tray {
     text-align: center;
     padding: 0;
 }
+
+/* הדגשה עדינה לקובייה האישית של המשתמש ב"מה עשו החבר'ה" + ליטוש צבעי סוגי אימון בפיד */
+#feed .event .event_body {
+    border-radius: 12px;
+    transition: box-shadow 0.16s ease, transform 0.16s ease;
+}
+#feed .event.my_feed_event {
+    border: 1.5px solid #a855f7 !important;
+    box-shadow: 0 6px 18px rgba(124, 58, 237, 0.14) !important;
+    background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+    position: relative;
+}
+#feed .event.my_feed_event .event_body {
+    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.22);
+}
+#feed .event.my_feed_event .event_title > div:first-child::before {
+    content: "האימון שלי";
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%);
+    color: #ffffff;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: middle;
+}
 </style>
 
 <!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + כיבוד קבוצתי + בקשות החלפת כיבוד) -->
