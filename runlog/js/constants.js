@@ -52,7 +52,8 @@ var EventTypes = {
     TRAIL_RUN : 12,
     POWER : 13,
     SWIMMING : 14,
-    CROSSFIT : 15
+    CROSSFIT : 15,
+    PILATES_REFORMER : 16
 };
 
 var EVENT_TYPES_ATTRIBUTES = new Array();
@@ -71,6 +72,7 @@ EVENT_TYPES_ATTRIBUTES[EventTypes.TRAIL_RUN]       = new EventTypeAttributes("#d
 EVENT_TYPES_ATTRIBUTES[EventTypes.POWER]           = new EventTypeAttributes("#ffffff","#e0e0e0","אימון כח");
 EVENT_TYPES_ATTRIBUTES[EventTypes.SWIMMING]        = new EventTypeAttributes("#d4f1f9","#7dd3fc","שחייה");
 EVENT_TYPES_ATTRIBUTES[EventTypes.CROSSFIT]        = new EventTypeAttributes("#fdebd0","#f5b041","קרוספיט");
+EVENT_TYPES_ATTRIBUTES[EventTypes.PILATES_REFORMER] = new EventTypeAttributes("#f3e8ff","#c084fc","פילאטיס מכשירים");
 
 var RPEAttributes = function(label) {
     var _label = label;
