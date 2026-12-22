@@ -277,6 +277,7 @@
                     <li><a id="refreshments_tab" href="refreshments.php">מביאי כיבוד</a></li>
                     <li><a id="shoes" href="shoes.php">הנעליים שלי</a></li>
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
+    <a href="pace_calculator.php" class="<?php echo (basename($_SERVER['PHP_SELF']) === 'pace_calculator.php') ? 'active' : ''; ?>">⏱️ מחשבון קצב ריצה</a>
                     <li><a id="results" href="results.php">תוצאות</a></li>
                     <?php if ($admin) { ?>
                         <li><a id="races_tab" href="races.php">מרוצים</a></li>
