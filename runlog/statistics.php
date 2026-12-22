@@ -4,6 +4,7 @@ require_once 'php/html_page_init.php';
 $defaultTodayIso    = date('Y-m-d');
 $defaultYearAgoIso  = date('Y-m-d', strtotime('-1 year'));
 $defaultTodaySlash  = date('j/n/Y');
+$isCoachOrAdmin     = (($memberAuthentication->isCoach() == 1) || ($memberAuthentication->isAdmin() == 1));
 ?>
 <!DOCTYPE HTML>
 <html dir="RTL">
@@ -597,6 +598,210 @@ $defaultTodaySlash  = date('j/n/Y');
     display: none;
 }
 
+/* כרטיס ייצוא אימונים לקובץ */
+.stats_export_trigger_btn {
+    min-height: 38px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1.5px solid #c084fc;
+    background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
+    color: #5b21b6;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.stats_export_trigger_btn:hover {
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 5px 14px rgba(109, 40, 217, 0.25);
+}
+
+.stats_export_box {
+    margin: 14px 0 18px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 52%, #f8fafc 100%);
+    border: 1.5px solid #d8b4fe;
+    box-shadow: 0 6px 20px rgba(109, 40, 217, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.stats_export_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.stats_export_title {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #2e1065;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stats_export_sub {
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.stats_export_formats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 9px;
+}
+
+.stats_fmt_card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 13px;
+    border-radius: 13px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: right;
+}
+
+.stats_fmt_card:hover {
+    border-color: #c084fc;
+    background: #fcfaff;
+}
+
+.stats_fmt_card.is-selected {
+    border-color: #7c3aed;
+    background: #faf5ff;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.14);
+}
+
+.stats_fmt_card strong {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    color: #2e1065;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.stats_fmt_ext {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #ede9fe;
+    color: #5b21b6;
+    direction: ltr;
+}
+
+.stats_fmt_card.is-selected .stats_fmt_ext {
+    background: #6d28d9;
+    color: #ffffff;
+}
+
+.stats_fmt_card span.fmt_desc {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.stats_export_controls_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #d8b4fe;
+}
+
+.stats_export_dates_group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.stats_export_preset_chip {
+    min-height: 30px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid #ddd6fe;
+    background: #ffffff;
+    color: #4c1d95;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.stats_export_preset_chip:hover {
+    background: #f3e8ff;
+    border-color: #a855f7;
+}
+
+.stats_export_preset_chip.is-active {
+    background: #4c1d95;
+    border-color: #4c1d95;
+    color: #ffffff;
+}
+
+.stats_export_checks {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.stats_export_checks label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.stats_export_download_btn {
+    min-height: 40px;
+    padding: 7px 24px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 48%, #d91b82 100%);
+    color: #ffffff;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(109, 40, 217, 0.28);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    white-space: nowrap;
+}
+
+.stats_export_download_btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(217, 27, 130, 0.34);
+}
+
 @media screen and (max-width: 767px) {
     .statistics_page {
         width: auto !important;
@@ -954,6 +1159,133 @@ function populateDynamicDropdowns(rows, meta) {
         $crsSel.append($('<option></option>').val(cName).text(cName));
     });
     if (prevCrs && coursesMap[prevCrs]) $crsSel.val(prevCrs);
+}
+
+
+window.selectedExportFormat = 'xlsx';
+window.isCoachOrAdminUser = <?php echo $isCoachOrAdmin ? 'true' : 'false'; ?>;
+
+function toggleExportPanel() {
+    var $box = $('#statsExportPanel');
+    if ($box.is(':visible')) {
+        $box.slideUp(160);
+    } else {
+        // סנכרון תאריכי ברירת מחדל לטווח שמוצג כרגע אם טרם שונו
+        if (!$('#exportDateFrom').val()) {
+            $('#exportDateFrom').val($('#historySubDateFrom').val() || $('#periodStartDate').val());
+        }
+        if (!$('#exportDateTo').val()) {
+            $('#exportDateTo').val($('#historySubDateTo').val() || $('#periodEndDate').val());
+        }
+        updateExportTargetHint();
+        $box.slideDown(180);
+    }
+}
+
+function selectExportFormat(fmt, cardEl) {
+    window.selectedExportFormat = fmt;
+    $('.stats_fmt_card').removeClass('is-selected');
+    $(cardEl).addClass('is-selected');
+    var labels = {
+        xlsx: '⬇️ הורד קובץ Excel (.xlsx)',
+        csv:  '⬇️ הורד קובץ CSV (.csv)',
+        html: '🖨️ פתח דוח להדפסה / PDF',
+        json: '⬇️ הורד גיבוי JSON (.json)',
+        tcx:  '⬇️ הורד קובץ אימונים (.tcx)'
+    };
+    $('#executeExportBtn').text(labels[fmt] || '⬇️ הורד קובץ אימונים');
+}
+
+function setExportQuickRange(mode, chipEl) {
+    $('.stats_export_preset_chip').removeClass('is-active');
+    if (chipEl) $(chipEl).addClass('is-active');
+
+    var now = new Date();
+    var start = new Date();
+    if (mode === '30d') {
+        start.setDate(now.getDate() - 30);
+    } else if (mode === '90d') {
+        start.setDate(now.getDate() - 90);
+    } else if (mode === '6m') {
+        start.setMonth(now.getMonth() - 6);
+    } else if (mode === '1y') {
+        start.setFullYear(now.getFullYear() - 1);
+    } else if (mode === 'ytd') {
+        start = new Date(now.getFullYear(), 0, 1);
+    } else if (mode === 'all') {
+        start = new Date(2011, 0, 1);
+    } else if (mode === 'sync') {
+        $('#exportDateFrom').val($('#historySubDateFrom').val() || $('#periodStartDate').val());
+        $('#exportDateTo').val($('#historySubDateTo').val() || $('#periodEndDate').val());
+        return;
+    }
+
+    $('#exportDateFrom').val(toIsoDateStr(start));
+    $('#exportDateTo').val(toIsoDateStr(now));
+}
+
+function updateExportTargetHint() {
+    var selRunnerId = $('#users').val() || String(memberId);
+    var selRunnerName = $('#users option:selected').text() || 'האימונים שלי';
+    if (!window.isCoachOrAdminUser && String(selRunnerId) !== String(memberId)) {
+        $('#exportRunnerNotice').text('הייצוא יופק עבור האימונים האישיים שלך בלבד.');
+    } else if (selRunnerName) {
+        $('#exportRunnerNotice').text('מייצא נתונים עבור: ' + selRunnerName);
+    }
+}
+
+function triggerWorkoutsExport() {
+    var fmt = window.selectedExportFormat || 'xlsx';
+    var startDate = $('#exportDateFrom').val() || $('#periodStartDate').val();
+    var endDate = $('#exportDateTo').val() || $('#periodEndDate').val();
+
+    if (!startDate || !endDate) {
+        alert('נא לבחור תאריך התחלה ותאריך סיום לייצוא.');
+        return;
+    }
+    if (startDate > endDate) {
+        alert('תאריך ההתחלה אינו יכול להיות מאוחר מתאריך הסיום.');
+        return;
+    }
+
+    var selectedRunner = $('#users').val() || String(memberId);
+    var exportRunnerId = (!window.isCoachOrAdminUser) ? String(memberId) : String(selectedRunner);
+
+    var params = {
+        format: fmt,
+        runner_id: exportRunnerId,
+        start_date: startDate,
+        end_date: endDate,
+        include_coach: $('#exportIncludeCoachChk').is(':checked') ? '1' : '0',
+        apply_filters: $('#exportUseTableFiltersChk').is(':checked') ? '1' : '0',
+        sort_by: $('#historySortBy').val() || 'date_desc'
+    };
+
+    if (params.apply_filters === '1') {
+        params.quick_cat     = window.activeQuickCategory || 'all';
+        params.type_filter   = $('#historyTypeFilter').val() || '';
+        params.race_filter   = $('#historyRaceFilter').val() || '';
+        params.shoe_filter   = $('#historyShoeFilter').val() || '';
+        params.course_filter = $('#historyCourseFilter').val() || '';
+        params.min_dist      = $.trim($('#historyMinDistance').val() || '');
+        params.max_dist      = $.trim($('#historyMaxDistance').val() || '');
+        params.pace_fast     = $.trim($('#historyPaceFastest').val() || '');
+        params.pace_slow     = $.trim($('#historyPaceSlowest').val() || '');
+        params.min_pulse     = $.trim($('#historyMinPulse').val() || '');
+        params.min_elev      = $.trim($('#historyMinElevation').val() || '');
+        params.min_rpe       = $('#historyMinRpe').val() || '';
+        params.search_q      = $.trim($('#historySearchText').val() || '');
+    }
+
+    if (fmt === 'html') {
+        params.print = '1';
+        var printUrl = './php/export_workouts.php?' + $.param(params);
+        window.open(printUrl, '_blank');
+        return;
+    }
+
+    var downloadUrl = './php/export_workouts.php?' + $.param(params);
+    window.location.href = downloadUrl;
 }
 
 function setQuickHistoryRange(monthsBack, btnEl) {
@@ -1509,6 +1841,11 @@ function drawRunnerCharts() {
     var endIso   = $('#periodEndDate').val();
     $('#historySubDateFrom').val(startIso);
     $('#historySubDateTo').val(endIso);
+    $('#exportDateFrom').val(startIso);
+    $('#exportDateTo').val(endIso);
+    if (typeof updateExportTargetHint === 'function') {
+        updateExportTargetHint();
+    }
 
     drawRunnerData();
     drawRunnerTable();
@@ -1748,6 +2085,9 @@ $(document).ready(function () {
                 <h2 class="stats_card_title">נתונים תקופתיים והיסטוריית אימונים לרץ</h2>
                 <span class="stats_card_subtitle">מוגדר אוטומטית לשנה האחרונה • עמודת המרחק בטבלה מציגה את מרחק האימון המרכזי בלבד (ללא חימום ושחרור)</span>
             </div>
+            <button type="button" class="stats_export_trigger_btn" onclick="toggleExportPanel();">
+                <span>📥 ייצוא אימונים לקובץ</span>
+            </button>
         </div>
 
         <div class="stats_controls_bar">
@@ -1774,6 +2114,78 @@ $(document).ready(function () {
             </div>
         </div>
 
+
+        <!-- פאנל ייצוא אימונים לקובץ (Excel / CSV / PDF / JSON / TCX) עם סינון מתאריך עד תאריך -->
+        <div id="statsExportPanel" class="stats_export_box" style="display:none;" aria-label="ייצוא היסטוריית אימונים לקובץ">
+            <div class="stats_export_head">
+                <div>
+                    <div class="stats_export_title">📥 ייצוא היסטוריית אימונים לקובץ</div>
+                    <div class="stats_export_sub">בחר פורמט קובץ וטווח תאריכים לייצוא (כולל מרחק מרכזי, חימום/שחרור, קצב, דופק, נעליים, הערות וסיכומים)</div>
+                </div>
+                <span id="exportRunnerNotice" style="font-size:12.5px; font-weight:800; color:#5b21b6; background:#ffffff; padding:4px 12px; border-radius:999px; border:1px solid #d8b4fe;"></span>
+            </div>
+
+            <!-- בחירת פורמט הקובץ -->
+            <div class="stats_export_formats" role="radiogroup" aria-label="בחירת סוג קובץ">
+                <div class="stats_fmt_card is-selected" onclick="selectExportFormat('xlsx', this);">
+                    <strong><span>📊 Excel מעוצב</span><span class="stats_fmt_ext">.xlsx</span></strong>
+                    <span class="fmt_desc">קובץ אקסל בעברית (RTL) + גיליון סיכום חודשי ושורת סה״כ</span>
+                </div>
+                <div class="stats_fmt_card" onclick="selectExportFormat('csv', this);">
+                    <strong><span>📄 קובץ CSV</span><span class="stats_fmt_ext">.csv</span></strong>
+                    <span class="fmt_desc">טבלה אוניברסלית לאקסל, Google Sheets וכלי ניתוח נתונים</span>
+                </div>
+                <div class="stats_fmt_card" onclick="selectExportFormat('html', this);">
+                    <strong><span>🖨️ דוח להדפסה / PDF</span><span class="stats_fmt_ext">PDF</span></strong>
+                    <span class="fmt_desc">דוח מסכם מעוצב עם מדדי תקופה לשמירה כ-PDF או הדפסה</span>
+                </div>
+                <div class="stats_fmt_card" onclick="selectExportFormat('json', this);">
+                    <strong><span>🧩 גיבוי JSON מלא</span><span class="stats_fmt_ext">.json</span></strong>
+                    <span class="fmt_desc">מבנה נתונים מלא לגיבוי אישי, סקריפטים ואוטומציות</span>
+                </div>
+                <div class="stats_fmt_card" onclick="selectExportFormat('tcx', this);">
+                    <strong><span>⌚ קובץ ספורט TCX</span><span class="stats_fmt_ext">.tcx</span></strong>
+                    <span class="fmt_desc">פורמט אימוני ספורט לייבוא סיכומי ריצות ודופק לאפליקציות</span>
+                </div>
+            </div>
+
+            <!-- סינון תאריכים לייצוא + אפשרויות -->
+            <div class="stats_export_controls_row">
+                <div class="stats_export_dates_group">
+                    <div class="stats_field_group">
+                        <label for="exportDateFrom">מתאריך:</label>
+                        <input type="date" id="exportDateFrom" value="<?php echo $defaultYearAgoIso; ?>" onchange="$('.stats_export_preset_chip').removeClass('is-active');">
+                    </div>
+                    <div class="stats_field_group">
+                        <label for="exportDateTo">עד תאריך:</label>
+                        <input type="date" id="exportDateTo" value="<?php echo $defaultTodayIso; ?>" onchange="$('.stats_export_preset_chip').removeClass('is-active');">
+                    </div>
+
+                    <button type="button" class="stats_export_preset_chip" onclick="setExportQuickRange('30d', this);">30 יום</button>
+                    <button type="button" class="stats_export_preset_chip" onclick="setExportQuickRange('90d', this);">90 יום</button>
+                    <button type="button" class="stats_export_preset_chip" onclick="setExportQuickRange('6m', this);">חצי שנה</button>
+                    <button type="button" class="stats_export_preset_chip is-active" onclick="setExportQuickRange('1y', this);">שנה אחרונה</button>
+                    <button type="button" class="stats_export_preset_chip" onclick="setExportQuickRange('ytd', this);">מתחילת השנה</button>
+                    <button type="button" class="stats_export_preset_chip" onclick="setExportQuickRange('all', this);">כל ההיסטוריה</button>
+                </div>
+            </div>
+
+            <div class="stats_export_controls_row" style="padding-top:6px; border-top:none;">
+                <div class="stats_export_checks">
+                    <label>
+                        <input type="checkbox" id="exportIncludeCoachChk" checked>
+                        <span>כלול עמודת הערות ומשובי מאמן</span>
+                    </label>
+                    <label>
+                        <input type="checkbox" id="exportUseTableFiltersChk">
+                        <span>סנן גם לפי המסננים הפעילים בטבלה למטה (סוג אימון / מרחק / תחרות / חיפוש)</span>
+                    </label>
+                </div>
+
+                <button type="button" id="executeExportBtn" class="stats_export_download_btn" onclick="triggerWorkoutsExport();">⬇️ הורד קובץ Excel (.xlsx)</button>
+            </div>
+        </div>
+
         <div id="errMsg1" class="stats_msg_box"></div>
         <div id="runnerweeks" class="stats_chart_box"></div>
         <div id="mobileRunnerWeeks" aria-label="סיכום שבועי לרץ"></div>
@@ -1781,7 +2193,10 @@ $(document).ready(function () {
         <!-- טבלת היסטוריית האימונים המלאה עם סינון רב-ממדי -->
         <div class="history_section_wrap">
             <div class="history_header_row">
-                <h3 class="history_title">היסטוריית אימונים מפורטת</h3>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <h3 class="history_title" style="margin:0;">היסטוריית אימונים מפורטת</h3>
+                    <button type="button" class="hist_quick_chip" style="border-color:#c084fc; color:#5b21b6; background:#faf5ff;" onclick="$('#exportUseTableFiltersChk').prop('checked', true); if(!$('#statsExportPanel').is(':visible')) toggleExportPanel(); $('html,body').animate({scrollTop: $('#statsExportPanel').offset().top - 24}, 220);">📥 ייצוא התוצאות לקובץ</button>
+                </div>
                 <div class="history_summary_pills">
                     <span class="history_pill">אימונים מוצגים: <strong id="histSummaryCount">0</strong></span>
                     <span class="history_pill">סה״כ מרחק אימון: <strong id="histSummaryKm">0.0</strong> ק״מ</span>
