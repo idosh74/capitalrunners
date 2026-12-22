@@ -1716,11 +1716,14 @@ var Comments = {
     appendEvent: function ($container, event) {
         var isMine = Comments.isCurrentUserFeedEvent(event);
         var myClass = isMine ? ' my_feed_event' : '';
+        var rTypeId = parseInt(event.run_type_id, 10) || 1;
+        var evColor = Calendar.getEventColor(rTypeId);
+        var evBorder = Calendar.getEventBorderColor(rTypeId);
         var eventHtml =
-            '<div class="event' + myClass + '">' +
-                '   <div class="event_body">' +
+            '<div class="event run_type_' + rTypeId + myClass + '" data-run-type="' + rTypeId + '">' +
+                '   <div class="event_body" style="background-color:' + evColor + '; border:1px solid ' + evBorder + '; border-right:4px solid ' + evBorder + ';">' +
                 '       <div class="event_avatar" aria-hidden="true"></div>' +
-                '       <div class="event_type" style="background-color:' + Calendar.getEventColor(event.run_type_id) + '; border:solid 1px ' + Calendar.getEventBorderColor(event.run_type_id) + ';"></div>' +
+                '       <div class="event_type" style="background-color:' + evColor + '; border:solid 1px ' + evBorder + ';"></div>' +
                 '       <div class="event_title">' + Calendar.getFeedEventHtml(event) + '</div>' +
                 '   </div>' +
                 '   <div class="comments">' +
