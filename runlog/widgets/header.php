@@ -25,9 +25,28 @@
     $link = mysqli_connect("localhost", "u574399506_tlog", "LongMayURun20@#", "u574399506_tlog") or die("Could not connect");
     mysqli_set_charset($link, "utf8");
     mysqli_select_db($link, "u574399506_tlog") or die("Could not select database");
-    @mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, type) VALUES (16, 'פילאטיס מכשירים')");
-    @mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, name) VALUES (16, 'פילאטיס מכשירים')");
-    @mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, description) VALUES (16, 'פילאטיס מכשירים')");
+    try {
+        $chkTbl = mysqli_query($link, "SHOW TABLES LIKE 'tl_run_types'");
+        if ($chkTbl && mysqli_num_rows($chkTbl) > 0) {
+            $chkRow = mysqli_query($link, "SELECT id FROM tl_run_types WHERE id = 16 LIMIT 1");
+            if ($chkRow && mysqli_num_rows($chkRow) === 0) {
+                $colsRes = mysqli_query($link, "SHOW COLUMNS FROM tl_run_types");
+                $labelCol = '';
+                while ($colsRes && ($cRow = mysqli_fetch_assoc($colsRes))) {
+                    $fName = $cRow['Field'];
+                    if (in_array($fName, array('type', 'name', 'run_type', 'type_name', 'description'), true)) {
+                        $labelCol = $fName;
+                        break;
+                    }
+                }
+                if ($labelCol !== '') {
+                    mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, `" . $labelCol . "`) VALUES (16, 'פילאטיס מכשירים')");
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        // Ignore schema differences safely without halting page render
+    }
 
     $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id NOT IN (14) and date(run_date) = '" . date('Y-m-d') . "'";
     $result_d = mysqli_query($link, $query_d) or die("Query failed");
