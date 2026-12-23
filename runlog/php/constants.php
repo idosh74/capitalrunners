@@ -21,13 +21,13 @@ define('tl_course', 'courses');
 define('tl_logger', 'tl_logger');
 
 define('MIN_RUN_DISTANCE', 0);
-define('MAX_RUN_DISTANCE', 99.9);
+define('MAX_RUN_DISTANCE', 99.99);
 define('MIN_EXTRA_DISTANCE', 0);
-define('MAX_EXTRA_DISTANCE', 99.9);
+define('MAX_EXTRA_DISTANCE', 99.99);
 define('MIN_RUN_TIME', 0);
 define('MAX_RUN_TIME', 35999);
 
 define('MAX_TEXT_BYTES', 60000);
 
-define('JS_VERSION', 62);
-define('CSS_VERSION', 62);
+define('JS_VERSION', 63);
+define('CSS_VERSION', 63);
