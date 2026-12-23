@@ -305,6 +305,17 @@ require_once 'php/html_page_init.php';
                 </label>
             </div>
 
+            <div class="us_weight_box" style="margin-top:10px;">
+                <div class="us_weight_info">
+                    <strong>הזנת מרחק ב-2 ספרות עשרוניות (10.00 ק״מ)</strong>
+                    <span>כאשר האפשרות פעילה, ניתן להזין מרחק וחימום/שחרור בדיוק של שתי ספרות אחרי הנקודה (למשל 10.25 במקום 10.2)</span>
+                </div>
+                <label class="us_switch" aria-label="הזנת מרחק בשתי ספרות עשרוניות">
+                    <input type="checkbox" id="usTwoDecimalDistance">
+                    <span class="us_slider"></span>
+                </label>
+            </div>
+
             <div class="us_divider"></div>
 
             <div class="us_section_label">החלפת סיסמה (השאר ריק אם אינך רוצה לשנות סיסמה)</div>
@@ -363,6 +374,7 @@ function loadMySettings() {
             $('#usEmail').val(d.email || '');
             $('#usBirthday').val(d.birthday_iso || '');
             $('#usShowWeight').prop('checked', !!d.show_weight);
+            $('#usTwoDecimalDistance').prop('checked', !!d.two_decimal_distance);
         }
     });
 }
@@ -394,6 +406,7 @@ function saveMySettings() {
             email: email,
             birthday: $('#usBirthday').val(),
             show_weight: $('#usShowWeight').is(':checked') ? 1 : 0,
+            two_decimal_distance: $('#usTwoDecimalDistance').is(':checked') ? 1 : 0,
             new_password: newPwd,
             confirm_password: confPwd
         },
