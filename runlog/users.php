@@ -333,6 +333,10 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
                     <span>הצג שדה משקל ביומן</span>
                 </label>
                 <label class="adm_check_lbl">
+                    <input type="checkbox" id="admTwoDecimalDistance">
+                    <span>מרחק ב-2 ספרות עשרוניות (10.00)</span>
+                </label>
+                <label class="adm_check_lbl">
                     <input type="checkbox" id="admIsCoach">
                     <span>הרשאת מאמן</span>
                 </label>
@@ -375,11 +379,12 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
                         <th>סיסמה</th>
                         <th>תאריך לידה</th>
                         <th>משקל</th>
+                        <th>דיוק ק״מ</th>
                         <th>פעולות</th>
                     </tr>
                 </thead>
                 <tbody id="admUsersTbody">
-                    <tr><td colspan="7" style="text-align:center; padding:24px; color:#6d28d9; font-weight:700;">טוען רשימת משתמשים...</td></tr>
+                    <tr><td colspan="8" style="text-align:center; padding:24px; color:#6d28d9; font-weight:700;">טוען רשימת משתמשים...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -437,7 +442,7 @@ function renderAdminUsersTable() {
     var $tb = $('#admUsersTbody').empty();
 
     if (!filtered.length) {
-        $tb.append('<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">לא נמצאו משתמשים התואמים לחיפוש</td></tr>');
+        $tb.append('<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">לא נמצאו משתמשים התואמים לחיפוש</td></tr>');
         return;
     }
 
@@ -463,6 +468,7 @@ function renderAdminUsersTable() {
         $tr.append($('<td dir="ltr" style="text-align:right; font-family:monospace; color:#475569;"></td>').text(u.member_num || ''));
         $tr.append($('<td></td>').text(fmtIsoToHebDate(u.birthday_iso)));
         $tr.append($('<td></td>').text(u.show_weight === 1 ? 'מוצג' : 'מוסתר'));
+        $tr.append($('<td></td>').html(u.two_decimal_distance === 1 ? '<span class="adm_role_badge role-coach" style="margin:0;">10.00</span>' : '<span style="color:#64748b;">10.0</span>'));
 
         var $actTd = $('<td style="white-space:nowrap;"></td>');
 
@@ -496,6 +502,7 @@ function openAdminUserEditor(userId) {
         $('#admBirthday').val(u.birthday_iso || '');
         $('#admActiveRunner').prop('checked', u.active_runner === 1);
         $('#admShowWeight').prop('checked', u.show_weight === 1);
+        $('#admTwoDecimalDistance').prop('checked', u.two_decimal_distance === 1);
         $('#admIsCoach').prop('checked', u.is_coach === 1);
         $('#admIsAdmin').prop('checked', u.is_admin === 1);
         $('#admDeleteUserBtn').toggle(u.user_id !== gLoggedAdminId);
@@ -504,7 +511,7 @@ function openAdminUserEditor(userId) {
         $('#admUserId').val(0);
         $('#admUserName, #admEmail, #admPassword, #admBirthday').val('');
         $('#admActiveRunner').prop('checked', true);
-        $('#admShowWeight, #admIsCoach, #admIsAdmin').prop('checked', false);
+        $('#admShowWeight, #admTwoDecimalDistance, #admIsCoach, #admIsAdmin').prop('checked', false);
         $('#admDeleteUserBtn').hide();
     }
     $('#admEditorPanel').slideDown(160);
@@ -521,6 +528,7 @@ function saveAdminUser() {
         birthday: $('#admBirthday').val(),
         active_runner: $('#admActiveRunner').is(':checked') ? 1 : 0,
         show_weight: $('#admShowWeight').is(':checked') ? 1 : 0,
+        two_decimal_distance: $('#admTwoDecimalDistance').is(':checked') ? 1 : 0,
         is_coach: $('#admIsCoach').is(':checked') ? 1 : 0,
         is_admin: $('#admIsAdmin').is(':checked') ? 1 : 0
     };
