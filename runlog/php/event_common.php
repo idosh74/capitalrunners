@@ -101,3 +101,26 @@ function getLastRaces($conn) {$sql = "SELECT concat(tl_races.race_name,' - ',tl_
     $resultRaces =$stmt->fetchAll(PDO::FETCH_ASSOC);
     return $resultRaces;
 }
+
+function ensureEventDistancePrecision($conn) {
+    static $checked = false;
+    if ($checked || !$conn) return;
+    $checked = true;
+    try {
+        foreach (array('run_distance', 'warmup_distance', 'cooldown_distance') as $dCol) {
+            $st = $conn->query("SHOW COLUMNS FROM tl_events LIKE " . $conn->quote($dCol));
+            $info = $st ? $st->fetch(PDO::FETCH_ASSOC) : false;
+            if ($info && !empty($info['Type'])) {
+                $tLower = strtolower((string)$info['Type']);
+                if (preg_match('/^(decimal|numeric)\((\d+),(\d+)\)/', $tLower, $m)) {
+                    if ((int)$m[3] < 2) {
+                        $conn->exec("ALTER TABLE tl_events MODIFY COLUMN `$dCol` DECIMAL(7,3) NOT NULL DEFAULT 0");
+                    }
+                } elseif (strpos($tLower, 'int') !== false) {
+                    $conn->exec("ALTER TABLE tl_events MODIFY COLUMN `$dCol` DECIMAL(7,3) NOT NULL DEFAULT 0");
+                }
+            }
+        }
+    } catch (Exception $e) {}
+}
+
