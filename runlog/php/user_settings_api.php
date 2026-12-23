@@ -34,6 +34,35 @@ function normalizeBirthdayForDb($isoOrEmpty) {
     return '0000-00-00 00:00:00';
 }
 
+
+function ensureTwoDecimalDistanceSchema($conn) {
+    try {
+        $stCol = $conn->query("SHOW COLUMNS FROM tl_runners LIKE 'm_two_decimal_distance'");
+        if (!$stCol || $stCol->fetch(PDO::FETCH_ASSOC) === false) {
+            $conn->exec("ALTER TABLE tl_runners ADD COLUMN m_two_decimal_distance TINYINT(1) NOT NULL DEFAULT 0");
+        }
+    } catch (Exception $e) {}
+
+    // וידוא שעמודות המרחק ב-tl_events שומרות לפחות 3 ספרות אחרי הנקודה (גם ל-10.25 ק"מ וגם לשחייה במטרים)
+    try {
+        foreach (array('run_distance', 'warmup_distance', 'cooldown_distance') as $dCol) {
+            $stEvCol = $conn->query("SHOW COLUMNS FROM tl_events LIKE " . $conn->quote($dCol));
+            $cInfo = $stEvCol ? $stEvCol->fetch(PDO::FETCH_ASSOC) : false;
+            if ($cInfo && !empty($cInfo['Type'])) {
+                $tLower = strtolower((string)$cInfo['Type']);
+                if (preg_match('/^(decimal|numeric)\((\d+),(\d+)\)/', $tLower, $m)) {
+                    $scale = (int)$m[3];
+                    if ($scale < 2) {
+                        $conn->exec("ALTER TABLE tl_events MODIFY COLUMN `$dCol` DECIMAL(7,3) NOT NULL DEFAULT 0");
+                    }
+                } elseif (strpos($tLower, 'int') !== false) {
+                    $conn->exec("ALTER TABLE tl_events MODIFY COLUMN `$dCol` DECIMAL(7,3) NOT NULL DEFAULT 0");
+                }
+            }
+        }
+    } catch (Exception $e) {}
+}
+
 function extractIsoBirthday($dbVal) {
     $s = trim((string)$dbVal);
     if ($s === '' || strpos($s, '0000-00-00') === 0) {
@@ -49,13 +78,16 @@ try {
     $conn = getConnection();
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $conn->exec("SET NAMES utf8");
+    ensureTwoDecimalDistanceSchema($conn);
 
     $action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : 'load_me';
 
     // 1. שליפת ההגדרות האישיות של המשתמש המחובר
     if ($action === 'load_me') {
         $stmt = $conn->prepare("
-            SELECT id, member_name, email, birthday, COALESCE(m_show_weight, 0) AS show_weight
+            SELECT id, member_name, email, birthday,
+                   COALESCE(m_show_weight, 0) AS show_weight,
+                   COALESCE(m_two_decimal_distance, 0) AS two_decimal_distance
             FROM tl_runners
             WHERE id = :id
             LIMIT 1
@@ -73,7 +105,8 @@ try {
                 'member_name' => (string)$row['member_name'],
                 'email' => (string)$row['email'],
                 'birthday_iso' => extractIsoBirthday($row['birthday']),
-                'show_weight' => ((int)$row['show_weight'] === 1)
+                'show_weight' => ((int)$row['show_weight'] === 1),
+                'two_decimal_distance' => ((int)$row['two_decimal_distance'] === 1)
             )
         ));
         exit;
@@ -84,6 +117,7 @@ try {
         $email = isset($_POST['email']) ? trim($_POST['email']) : '';
         $birthdayIso = isset($_POST['birthday']) ? trim($_POST['birthday']) : '';
         $showWeight = (!empty($_POST['show_weight'])) ? 1 : 0;
+        $twoDecimalDistance = (!empty($_POST['two_decimal_distance'])) ? 1 : 0;
         $newPassword = isset($_POST['new_password']) ? trim($_POST['new_password']) : '';
         $confirmPassword = isset($_POST['confirm_password']) ? trim($_POST['confirm_password']) : '';
 
@@ -113,6 +147,7 @@ try {
                 SET email = :email,
                     birthday = :bday,
                     m_show_weight = :sw,
+                    m_two_decimal_distance = :tdd,
                     member_num = :pwd
                 WHERE id = :id
             ");
@@ -120,6 +155,7 @@ try {
                 ':email' => $email,
                 ':bday'  => $birthdayDb,
                 ':sw'    => $showWeight,
+                ':tdd'   => $twoDecimalDistance,
                 ':pwd'   => $newPassword,
                 ':id'    => $loggedMemberId
             ));
@@ -130,13 +166,15 @@ try {
                 UPDATE tl_runners
                 SET email = :email,
                     birthday = :bday,
-                    m_show_weight = :sw
+                    m_show_weight = :sw,
+                    m_two_decimal_distance = :tdd
                 WHERE id = :id
             ");
             $stmt->execute(array(
                 ':email' => $email,
                 ':bday'  => $birthdayDb,
                 ':sw'    => $showWeight,
+                ':tdd'   => $twoDecimalDistance,
                 ':id'    => $loggedMemberId
             ));
         }
@@ -164,6 +202,7 @@ try {
                    birthday,
                    COALESCE(m_show_profile, 0) AS active_runner,
                    COALESCE(m_show_weight, 0) AS show_weight,
+                   COALESCE(m_two_decimal_distance, 0) AS two_decimal_distance,
                    COALESCE(m_is_coach, 0) AS is_coach,
                    COALESCE(m_is_admin, 0) AS is_admin
             FROM tl_runners
@@ -180,6 +219,7 @@ try {
                 'birthday_iso' => extractIsoBirthday($r['birthday']),
                 'active_runner' => (int)$r['active_runner'],
                 'show_weight' => (int)$r['show_weight'],
+                'two_decimal_distance' => (int)$r['two_decimal_distance'],
                 'is_coach' => (int)$r['is_coach'],
                 'is_admin' => (int)$r['is_admin']
             );
@@ -196,6 +236,7 @@ try {
         $birthdayDb = normalizeBirthdayForDb(isset($_POST['birthday']) ? $_POST['birthday'] : '');
         $activeRunner = (!empty($_POST['active_runner'])) ? 1 : 0;
         $showWeight = (!empty($_POST['show_weight'])) ? 1 : 0;
+        $twoDecimalDistance = (!empty($_POST['two_decimal_distance'])) ? 1 : 0;
         $setCoach = (!empty($_POST['is_coach'])) ? 1 : 0;
         $setAdmin = (!empty($_POST['is_admin'])) ? 1 : 0;
 
@@ -221,6 +262,7 @@ try {
                     birthday = :bd,
                     m_show_profile = :act,
                     m_show_weight = :sw,
+                    m_two_decimal_distance = :tdd,
                     m_is_coach = :ic,
                     m_is_admin = :ia
                 WHERE id = :id
@@ -232,6 +274,7 @@ try {
                 ':bd'  => $birthdayDb,
                 ':act' => $activeRunner,
                 ':sw'  => $showWeight,
+                ':tdd' => $twoDecimalDistance,
                 ':ic'  => $setCoach,
                 ':ia'  => $setAdmin,
                 ':id'  => $userId
@@ -243,9 +286,9 @@ try {
         } else {
             $stmt = $conn->prepare("
                 INSERT INTO tl_runners
-                    (member_name, email, member_num, birthday, m_show_profile, m_show_weight, m_is_coach, m_is_admin)
+                    (member_name, email, member_num, birthday, m_show_profile, m_show_weight, m_two_decimal_distance, m_is_coach, m_is_admin)
                 VALUES
-                    (:nm, :em, :pwd, :bd, :act, :sw, :ic, :ia)
+                    (:nm, :em, :pwd, :bd, :act, :sw, :tdd, :ic, :ia)
             ");
             $stmt->execute(array(
                 ':nm'  => $memberName,
@@ -254,6 +297,7 @@ try {
                 ':bd'  => $birthdayDb,
                 ':act' => $activeRunner,
                 ':sw'  => $showWeight,
+                ':tdd' => $twoDecimalDistance,
                 ':ic'  => $setCoach,
                 ':ia'  => $setAdmin
             ));
