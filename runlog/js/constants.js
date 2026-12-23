@@ -3,11 +3,11 @@ var STATUS_ERR = 0;
 
 // for event validation
 var MIN_RUN_DISTANCE = 0;
-var MAX_RUN_DISTANCE = 99.9;
+var MAX_RUN_DISTANCE = 99.99;
 var MIN_RUN_TIME = 0;
 var MAX_RUN_TIME = 35999;
 var MIN_EXTRA_DISTANCE = 0;
-var MAX_EXTRA_DISTANCE = 99.9;
+var MAX_EXTRA_DISTANCE = 99.99;
 
 var NOT_SELECTED = 0;
 var SELECT_SHOE_PROMPT = '-- בחר נעל --';
