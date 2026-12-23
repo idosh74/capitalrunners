@@ -44,8 +44,20 @@
                 }
             }
         }
+        $chkDecCol = mysqli_query($link, "SHOW COLUMNS FROM tl_runners LIKE 'm_two_decimal_distance'");
+        if ($chkDecCol && mysqli_num_rows($chkDecCol) === 0) {
+            mysqli_query($link, "ALTER TABLE tl_runners ADD COLUMN m_two_decimal_distance TINYINT(1) NOT NULL DEFAULT 0");
+        }
     } catch (Throwable $e) {
         // Ignore schema differences safely without halting page render
+    }
+
+    $two_decimal_distance = 0;
+    if (!empty($runner_id)) {
+        $res_tdd = mysqli_query($link, "SELECT COALESCE(m_two_decimal_distance, 0) AS tdd FROM tl_runners WHERE id = '" . (int)$runner_id . "' LIMIT 1");
+        if ($res_tdd && ($row_tdd = mysqli_fetch_assoc($res_tdd))) {
+            $two_decimal_distance = ((int)$row_tdd['tdd'] === 1) ? 1 : 0;
+        }
     }
 
     $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id NOT IN (14) and date(run_date) = '" . date('Y-m-d') . "'";
@@ -90,6 +102,7 @@
     if (google.charts) {
         google.charts.load("current", {packages:["corechart"]});
     }
+    window.gTwoDecimalDistance = <?php echo ($two_decimal_distance === 1) ? 'true' : 'false'; ?>;
     var dashboardMetrics = {
         daily: <?php echo json_encode(round((float)$row_d['daily'], 1)); ?>,
         weekly: <?php echo json_encode(round((float)$row_w['weekly'], 1)); ?>,
@@ -773,8 +786,11 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
         var distNum = parseFloat(pendingItem.distance_km) || 0;
         if (Number(suggestedType) === 14) {
             $('#run_distance').val(String(Math.round(distNum * 1000)));
+        } else if (typeof EventDialog !== 'undefined' && typeof EventDialog.formatDistanceForInput === 'function') {
+            $('#run_distance').val(EventDialog.formatDistanceForInput(distNum));
         } else {
-            $('#run_distance').val(Time.paddWithZero(distNum.toFixed(1)));
+            var decPlacesHdr = window.gTwoDecimalDistance ? 2 : 1;
+            $('#run_distance').val(Time.paddWithZero(distNum.toFixed(decPlacesHdr)));
         }
         $('#run_time').val(Time.convertSecondsToHMMSS(parseInt(pendingItem.duration_sec, 10) || 0));
         $('#pulse').val(parseInt(pendingItem.avg_hr, 10) || 0);
@@ -846,8 +862,9 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
                 $.each(list, function (_, item) {
                     var isSwimItem = (Number(item.suggested_run_type_id) === 14 || String(item.activity_type || '').indexOf('SWIM') !== -1);
                     var distVal = Number(item.distance_km || 0);
+                    var bubbleDecs = window.gTwoDecimalDistance ? 2 : 1;
                     var distTxt = distVal > 0
-                        ? (isSwimItem ? (Math.round(distVal * 1000) + ' מ׳ שחייה') : (distVal.toFixed(1) + ' ק״מ'))
+                        ? (isSwimItem ? (Math.round(distVal * 1000) + ' מ׳ שחייה') : (distVal.toFixed(bubbleDecs) + ' ק״מ'))
                         : 'אימון';
                     var durTxt = fmtDurationHeb(item.duration_sec);
                     var dateTxt = fmtShortDate(item.run_day);
