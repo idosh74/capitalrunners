@@ -32,6 +32,7 @@ if(!$validationResult->isValid()) {
 //
 try {
     $conn = getConnection();
+    if (function_exists('ensureEventDistancePrecision')) { ensureEventDistancePrecision($conn); }
     $sql = "UPDATE  tl_events  SET run_type_id=?,pulse=?,max_pulse=?,elevation=?,weight=?,warmup_time=?,run_time=?,cooldown_time=?,warmup_distance=?,run_distance=?,cooldown_distance=?,notes=?,shoe_id=?,extra_shoe_id=?,course_id=?,rpe_id=?, race_id=? WHERE id=?";
     //$sql = "UPDATE tl_events  SET run_type_id=?,warmup_time=? WHERE id=?";
 
