@@ -676,7 +676,7 @@ var Calendar = {
         if (Number(suggestedType) === EventTypes.SWIMMING) {
             $('#run_distance').val(String(Math.round(distNum * 1000)));
         } else {
-            $('#run_distance').val(Time.paddWithZero(distNum.toFixed(1)));
+            $('#run_distance').val(EventDialog.formatDistanceForInput(distNum));
         }
         $('#run_time').val(Time.convertSecondsToHMMSS(parseInt(pendingItem.duration_sec, 10) || 0));
         $('#pulse').val(parseInt(pendingItem.avg_hr, 10) || 0);
@@ -866,6 +866,14 @@ var Calendar = {
 };
 
 var EventFormatter = {
+    formatKmValue:function (val) {
+        var num = parseFloat(val);
+        if (isNaN(num)) return '0.0';
+        var hasHundredths = (Math.round(num * 100) % 10) !== 0;
+        var preferTwo = hasHundredths || (!!window.gTwoDecimalDistance && (!$('#users').length || typeof memberId === 'undefined' || String($('#users').val()) === String(memberId)) && !$('#feed').length);
+        return num.toFixed(preferTwo ? 2 : 1);
+    },
+
     getTotalDistance:function (warmupDistance, runDistance, cooldownDistance, runTypeId) {
 
         runTypeId = Number(runTypeId);
@@ -879,17 +887,17 @@ var EventFormatter = {
         }
 
         if (runTypeId == EventTypes.CROSSFIT) {
-            if (isNaN(dist) || dist < 0.05) {
+            if (isNaN(dist) || dist < 0.01) {
                 return null;
             }
-            return dist.toFixed(1) + ' ק"מ ריצה';
+            return EventFormatter.formatKmValue(dist) + ' ק"מ ריצה';
         }
 
-        if (isNaN(dist) || dist < 0.05 || runTypeId == EventTypes.OTHER_SPORT || runTypeId == EventTypes.REST_DAY || runTypeId == EventTypes.EVENT_CANCELED || runTypeId == EventTypes.POWER || runTypeId == EventTypes.PILATES_REFORMER) {
+        if (isNaN(dist) || dist < 0.01 || runTypeId == EventTypes.OTHER_SPORT || runTypeId == EventTypes.REST_DAY || runTypeId == EventTypes.EVENT_CANCELED || runTypeId == EventTypes.POWER || runTypeId == EventTypes.PILATES_REFORMER) {
             return null;
         }
         else {
-            return dist.toFixed(1) + ' ק"מ';
+            return EventFormatter.formatKmValue(dist) + ' ק"מ';
         }
     },
 
@@ -935,7 +943,7 @@ var EventFormatter = {
             return swimOut;
         }
 
-        if (isNaN(dist) || dist < 0.05) {
+        if (isNaN(dist) || dist < 0.01) {
             return null;
         }
 
@@ -953,7 +961,7 @@ var EventFormatter = {
         var warmupOrCooldown = (warmupDist > 0 || cooldownDist > 0);
         var totalRunDistanceFormatted = '';
         if (warmupOrCooldown) {
-            totalRunDistanceFormatted = (warmupDist + dist + cooldownDist).toFixed(1) + ' ק"מ';
+            totalRunDistanceFormatted = EventFormatter.formatKmValue(warmupDist + dist + cooldownDist) + ' ק"מ';
         }
 
         var runDistanceAndPace = '';
@@ -1077,17 +1085,45 @@ var EventDialog = {
         }
     },
 
+    getDistanceDecimals:function () {
+        return window.gTwoDecimalDistance ? 2 : 1;
+    },
+
+    getDistanceMaskPattern:function () {
+        return EventDialog.getDistanceDecimals() === 2 ? '99.99' : '99.9';
+    },
+
+    getZeroDistanceString:function () {
+        return EventDialog.getDistanceDecimals() === 2 ? '00.00' : '00.0';
+    },
+
+    formatDistanceForInput:function (val) {
+        var num = parseFloat(val);
+        if (isNaN(num) || num < 0) num = 0;
+        var maxAllowed = EventDialog.getDistanceDecimals() === 2 ? 99.99 : 99.9;
+        if (num > maxAllowed) num = maxAllowed;
+        var decs = EventDialog.getDistanceDecimals();
+        var mobileQuery = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+        var isMobile = mobileQuery && mobileQuery.matches;
+        if (isMobile) {
+            return num.toFixed(decs);
+        }
+        var fixedStr = num.toFixed(decs);
+        return num < 10 ? ('0' + fixedStr) : fixedStr;
+    },
+
     configureDistanceInputForMode:function (isSwimMeters) {
         var $dist = $('#run_distance');
         var mobileQuery = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
         var isMobile = mobileQuery && mobileQuery.matches;
+        var decs = EventDialog.getDistanceDecimals();
 
         $dist.unmask().off('.mobileNumeric').off('.swimMeters');
 
         if (isSwimMeters) {
             $dist.attr('placeholder', 'מטרים');
             $dist.on('focus.swimMeters', function () {
-                if (this.value === '0' || this.value === '00.0') {
+                if (this.value === '0' || this.value === '00.0' || this.value === '00.00') {
                     this.value = '';
                 } else {
                     this.select();
@@ -1103,12 +1139,14 @@ var EventDialog = {
             $dist.on('focus.mobileNumeric', function () {
                 this.select();
             }).on('input.mobileNumeric', function () {
+                var dCount = EventDialog.getDistanceDecimals();
+                var minDigits = dCount + 1;
                 var digitsAfterCursor = this.value.slice(this.selectionStart).replace(/\D/g, '').length;
-                var digits = this.value.replace(/\D/g, '').replace(/^0+/, '');
-                while (digits.length < 2) {
+                var digits = this.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 2 + dCount);
+                while (digits.length < minDigits) {
                     digits = '0' + digits;
                 }
-                this.value = parseInt(digits.slice(0, -1), 10) + '.' + digits.slice(-1);
+                this.value = parseInt(digits.slice(0, -dCount), 10) + '.' + digits.slice(-dCount);
                 var cursor = this.value.length;
                 while (cursor > 0 && digitsAfterCursor > 0) {
                     cursor--;
@@ -1120,7 +1158,7 @@ var EventDialog = {
             });
         } else {
             $.mask.definitions['5'] = '[0-5]';
-            $dist.mask('99.9', {placeholder:'0'});
+            $dist.mask(EventDialog.getDistanceMaskPattern(), {placeholder:'0'});
         }
     },
 
@@ -1140,15 +1178,19 @@ var EventDialog = {
                 }).on('input.mobileNumeric', function () {
                     var digitsAfterCursor = this.value.slice(this.selectionStart).replace(/\D/g, '').length;
                     var isTime = this.id === 'run_time';
+                    var dCount = EventDialog.getDistanceDecimals();
                     var digits = this.value.replace(/\D/g, '').replace(/^0+/, '');
-                    var length = isTime ? 5 : 2;
+                    if (!isTime) {
+                        digits = digits.slice(0, 2 + dCount);
+                    }
+                    var length = isTime ? 5 : (dCount + 1);
                     while (digits.length < length) {
                         digits = '0' + digits;
                     }
                     if (isTime) {
                         this.value = digits.slice(0, -4) + ':' + digits.slice(-4, -2) + ':' + digits.slice(-2);
                     } else {
-                        this.value = parseInt(digits.slice(0, -1), 10) + '.' + digits.slice(-1);
+                        this.value = parseInt(digits.slice(0, -dCount), 10) + '.' + digits.slice(-dCount);
                     }
                     var cursor = this.value.length;
                     while (cursor > 0 && digitsAfterCursor > 0) {
@@ -1161,7 +1203,7 @@ var EventDialog = {
                 });
             } else {
                 $.mask.definitions['5'] = '[0-5]';
-                $extra.mask('99.9', {placeholder:'0'});
+                $extra.mask(EventDialog.getDistanceMaskPattern(), {placeholder:'0'});
                 $time.mask('9:59:59', {placeholder:'0'});
             }
         }
@@ -1181,6 +1223,11 @@ var EventDialog = {
         EventDialog.isLoadingExistingData = !!forEditExisting;
         EventDialog.lastIsSwimMode = false;
         EventDialog.configureDistanceInputForMode(false);
+        var $extraInit = $('#extra_run_distance');
+        var mobileQ = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+        if (!mobileQ || !mobileQ.matches) {
+            $extraInit.unmask().mask(EventDialog.getDistanceMaskPattern(), {placeholder:'0'});
+        }
         EventDialog.shoesDetached = false;
 
         SelectUtils.resetSelect('courseSelect');
@@ -1196,10 +1243,11 @@ var EventDialog = {
         $('#run_types').trigger('change');
         SelectUtils.makeSelection('rpe', RPE.EASY1);
 
-        $('#run_distance').val('00.0');
+        var zeroDist = EventDialog.getZeroDistanceString();
+        $('#run_distance').val(zeroDist);
         $('#run_time').val('0:00:00');
         $('#run_pace').text('');
-        $('#extra_run_distance').val('00.0');
+        $('#extra_run_distance').val(zeroDist);
 
         $('#notesContainer').empty().append('<textarea id="notes"></textarea>');
         $('#notes').val('').elastic();
@@ -1348,17 +1396,18 @@ var EventDialog = {
             eventFields.shoe_id = NOT_SELECTED;
             eventFields.extra_shoe_id = NOT_SELECTED;
         } else if (runType == EventTypes.CROSSFIT) {
+            var maxRunAllowedCf = EventDialog.getDistanceDecimals() === 2 ? 99.99 : MAX_RUN_DISTANCE;
             var rawCfDist = $.trim($('#run_distance').val());
-            var cfDistVal = (rawCfDist === '' || rawCfDist === '00.0') ? 0 : parseFloat(rawCfDist);
-            if (isNaN(cfDistVal) || cfDistVal < MIN_RUN_DISTANCE || cfDistVal > MAX_RUN_DISTANCE) {
-                alert("מרחק ריצה בקרוספיט לא תקין (יש להזין 0 עד " + MAX_RUN_DISTANCE + " ק״מ, או להשאיר 00.0)");
+            var cfDistVal = (rawCfDist === '' || rawCfDist === '00.0' || rawCfDist === '00.00') ? 0 : parseFloat(rawCfDist);
+            if (isNaN(cfDistVal) || cfDistVal < MIN_RUN_DISTANCE || cfDistVal > maxRunAllowedCf) {
+                alert("מרחק ריצה בקרוספיט לא תקין (יש להזין 0 עד " + maxRunAllowedCf + " ק״מ)");
                 return null;
             }
             eventFields.run_time = Time.convertHMMSSToSeconds($('#run_time').val());
             if (!this.validateDuration("אימון", eventFields.run_time, MIN_RUN_TIME, MAX_RUN_TIME, Time.convertSecondsToHMMSS)) {
                 return null;
             }
-            eventFields.run_distance = Number(cfDistVal.toFixed(1));
+            eventFields.run_distance = Number(cfDistVal.toFixed(EventDialog.getDistanceDecimals()));
             eventFields.extra_run_distance = 0;
             eventFields.course_id = NOT_SELECTED;
             eventFields.shoe_id = NOT_SELECTED;
@@ -1390,8 +1439,10 @@ var EventDialog = {
             eventFields.shoe_id = NOT_SELECTED;
             eventFields.extra_shoe_id = NOT_SELECTED;
         } else {
+            var maxRunAllowed = EventDialog.getDistanceDecimals() === 2 ? 99.99 : MAX_RUN_DISTANCE;
+            var maxExtraAllowed = EventDialog.getDistanceDecimals() === 2 ? 99.99 : MAX_EXTRA_DISTANCE;
             eventFields.run_distance = $('#run_distance').val();
-            if (!this.validateDistance("תרגיל", eventFields.run_distance, MIN_RUN_DISTANCE, MAX_RUN_DISTANCE)) {
+            if (!this.validateDistance("תרגיל", eventFields.run_distance, MIN_RUN_DISTANCE, maxRunAllowed)) {
                 return null;
             }
             eventFields.run_time = Time.convertHMMSSToSeconds($('#run_time').val());
@@ -1399,7 +1450,7 @@ var EventDialog = {
                 return null;
             }
             eventFields.extra_run_distance = $('#extra_run_distance').val();
-            if (!this.validateDistance("תוספת", eventFields.extra_run_distance, MIN_EXTRA_DISTANCE, MAX_EXTRA_DISTANCE)) {
+            if (!this.validateDistance("תוספת", eventFields.extra_run_distance, MIN_EXTRA_DISTANCE, maxExtraAllowed)) {
                 return null;
             }
             eventFields.course_id = $('#courseSelect').val();
@@ -1483,10 +1534,10 @@ var EventDialog = {
                         var swimMeters = Math.round((parseFloat(fields.run_distance) || 0) * 1000);
                         $('#run_distance').val(swimMeters > 0 ? String(swimMeters) : '0');
                     } else {
-                        $('#run_distance').val(Time.paddWithZero(fields.run_distance));
+                        $('#run_distance').val(EventDialog.formatDistanceForInput(fields.run_distance));
                     }
                     $('#run_time').val(Time.convertSecondsToHMMSS(fields.run_time));
-                    $('#extra_run_distance').val(Time.paddWithZero(fields.extra_distance));
+                    $('#extra_run_distance').val(EventDialog.formatDistanceForInput(fields.extra_distance));
 
                     // אם באימון הקיים לא היה מרחק חימום/שחרור אך הוגדרה נעל חימום ברירת מחדל, נציב אותה מראש לנוחות המשתמש אם יוסיף חימום בעריכה
                     if ((parseFloat(fields.extra_distance) || 0) === 0 && Number($('#extraShoeSelect').val()) === NOT_SELECTED) {
@@ -1537,7 +1588,7 @@ var EventDialog = {
             } else {
                 var asMeters = parseFloat(prevVal) || 0;
                 var backKm = asMeters >= 100 ? (asMeters / 1000) : asMeters;
-                $('#run_distance').val(Time.paddWithZero(Math.min(99.9, backKm).toFixed(1)));
+                $('#run_distance').val(EventDialog.formatDistanceForInput(backKm));
             }
             EventDialog.lastIsSwimMode = isSwim;
         }
@@ -1653,8 +1704,8 @@ var EventDialog = {
         var courseLength = $('option:selected', $('#courseSelect')).attr('length');
         if (courseLength != null) {
             courseLength = parseFloat(courseLength);
-            if (courseLength > 0 && $('#run_distance').val() == 0){
-                $('#run_distance').val(Time.paddWithZero(courseLength.toFixed(1)));
+            if (courseLength > 0 && parseFloat($('#run_distance').val()) == 0){
+                $('#run_distance').val(EventDialog.formatDistanceForInput(courseLength));
             }
         }
     },
@@ -2776,7 +2827,7 @@ var Time = {
         if (isNaN(distance)) {
             return false;
         }
-        return distance >= 0 && distance <= 99.9;
+        return distance >= 0 && distance <= 99.99;
     },
 
     calculatePace:function (distanceInKM, timeInSeconds) {
