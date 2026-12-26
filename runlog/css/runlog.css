@@ -2991,6 +2991,47 @@ body {
     box-sizing: border-box;
 }
 
+.rl_garmin_merge_actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rl_garmin_merge_actions button,
+.rl_garmin_test_copy {
+    padding: 6px 12px;
+    border: 1px solid #6d28d9;
+    border-radius: 6px;
+    background: #fff;
+    color: #4c1d95;
+    cursor: pointer;
+}
+
+.rl_garmin_merge_actions button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.rl_garmin_merge_check {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.rl_garmin_laps {
+    border-collapse: collapse;
+    margin: 8px 0;
+    font-size: 13px;
+}
+
+.rl_garmin_laps th,
+.rl_garmin_laps td {
+    border: 1px solid #b7c1c5;
+    padding: 3px 8px;
+    text-align: center;
+}
+
 .rl_garmin_bubble {
     display: flex;
     align-items: center;

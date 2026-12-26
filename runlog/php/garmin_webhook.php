@@ -135,7 +135,8 @@ try {
             avg_hr = IF(status = 'pending', VALUES(avg_hr), avg_hr),
             max_hr = IF(status = 'pending', VALUES(max_hr), max_hr),
             elevation_m = IF(status = 'pending', VALUES(elevation_m), elevation_m),
-            laps_summary = IF(status = 'pending' AND VALUES(laps_summary) != '', VALUES(laps_summary), laps_summary)
+            laps_summary = IF(status = 'pending' AND VALUES(laps_summary) != '', VALUES(laps_summary), laps_summary),
+            raw_payload = IF(status = 'pending' AND :has_laps = 1, VALUES(raw_payload), raw_payload)
     ");
 
     $savedCount = 0;
@@ -156,7 +157,7 @@ try {
 
         $runnerId = (int)$connRow['runner_id'];
         $distMeters = isset($s['distanceInMeters']) ? (float)$s['distanceInMeters'] : 0.0;
-        $distKm = round($distMeters / 1000.0, 1);
+        $distKm = round($distMeters / 1000.0, 2);
         $durSec = isset($s['durationInSeconds']) ? (int)$s['durationInSeconds'] : 0;
         $startUtc = isset($s['startTimeInSeconds']) ? (int)$s['startTimeInSeconds'] : time();
         $offsetSec = isset($s['startTimeOffsetInSeconds']) ? (int)$s['startTimeOffsetInSeconds'] : 7200;
@@ -184,6 +185,7 @@ try {
             ':maxhr' => $maxHr,
             ':elev'  => $elevM,
             ':laps'  => $lapsText,
+            ':has_laps' => count($entry['laps']) > 0 ? 1 : 0,
             ':raw'   => json_encode($entry['raw'])
         ));
         $savedCount++;

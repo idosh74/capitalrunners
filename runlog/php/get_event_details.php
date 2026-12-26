@@ -8,6 +8,7 @@
  */
 require_once 'ajax_page_init.php';
 require_once 'event_common.php';
+require_once 'garmin_merge_common.php';
 
 $member_id = $_GET['member_id'];
 $validationResult = validatePositiveInt($member_id);
@@ -107,6 +108,7 @@ function getEvnetVariousDetails($conn,$event_id) {
     $sql = "SELECT *, (warmup_distance + cooldown_distance) as extra_distance from tl_events where id = '" . $event_id . "'";
     $stmt = $conn->query($sql);
     $result = $stmt->fetchAll(PDO :: FETCH_ASSOC);
+    garminAttachEventLaps($conn, $result, 'id');
     return $result;
 
 }
