@@ -83,10 +83,11 @@ function getUserShoes($conn,$member_id) {
 /**
  * Get the user courses
  */
-function getUserCourses($conn, $member_id) {$sql = "SELECT course_name as label, id as value , description as title, length from tl_courses where runner_id = '" . $member_id . "'";
-    $stmt = $conn->query($sql);
-    $resultCourses =$stmt->fetchAll(PDO::FETCH_ASSOC);
-    return $resultCourses;
+function getUserCourses($conn, $member_id) {
+    $sql = "SELECT course_name AS label, id AS value, description AS title, length FROM tl_courses WHERE runner_id = :rid";
+    $stmt = $conn->prepare($sql);
+    $stmt->execute(array(':rid' => (int)$member_id));
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /**
