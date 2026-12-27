@@ -35,13 +35,17 @@ function generateSafeRandomHex($bytesLen) {
 }
 
 function buildAppleWebhookFullUrl($token) {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-    $scheme = $isHttps ? 'https' : 'http';
-    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'cp-runners.com';
+    $rawHost = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string)$_SERVER['HTTP_HOST'])) : 'cp-runners.com';
+    $cleanHost = preg_replace('/:\d+$/', '', $rawHost);
+    $allowedHosts = array('cp-runners.com', 'www.cp-runners.com', 'localhost', '127.0.0.1');
+    if (!in_array($cleanHost, $allowedHosts, true) && !preg_match('/^[a-z0-9\-]+\.cp-runners\.com$/', $cleanHost)) {
+        $cleanHost = 'cp-runners.com';
+    }
+    $isLocal = ($cleanHost === 'localhost' || $cleanHost === '127.0.0.1');
+    $scheme = $isLocal ? 'http' : 'https';
+    $hostOut = $isLocal ? $rawHost : $cleanHost;
     $phpDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
-    return $scheme . '://' . $host . $phpDir . '/apple_webhook.php?token=' . urlencode($token);
+    return $scheme . '://' . $hostOut . $phpDir . '/apple_webhook.php?token=' . urlencode($token);
 }
 
 try {
@@ -220,6 +224,7 @@ try {
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('auth_url' => $authUrl)));
 
     } elseif ($action === 'simulate_workout') {
+        if (!$isAdmin) { throw new Exception('סימולציית אימון מורשית לאדמין בלבד.'); }
         $fakeActId = 'sim_' . time();
         $nowLocal = date('Y-m-d H:i:s');
         $stmt = $conn->prepare("
@@ -233,6 +238,7 @@ try {
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('simulated' => true)));
 
     } elseif ($action === 'simulate_apple_workout') {
+        if (!$isAdmin) { throw new Exception('סימולציית אימון מורשית לאדמין בלבד.'); }
         $fakeAppleId = 'apple_sim_' . time();
         $nowLocal = date('Y-m-d H:i:s');
         $stmt = $conn->prepare("
