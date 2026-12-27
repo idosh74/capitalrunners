@@ -316,14 +316,15 @@ function ewGenerateNativeXlsxBinary($sheet1Rows, $sheet1Widths, $sheet2Rows, $sh
 }
 
 try {
-    if (function_exists('getConnection')) {
+    if (file_exists(__DIR__ . '/db_secure_connect.php')) {
+        require_once __DIR__ . '/db_secure_connect.php';
+    }
+    if (function_exists('rlGetPdoConnection')) {
+        $conn = rlGetPdoConnection();
+    } elseif (function_exists('getConnection')) {
         $conn = getConnection();
     } else {
-        $conn = new PDO(
-            'mysql:host=localhost;dbname=u574399506_tlog;charset=utf8',
-            'u574399506_tlog',
-            'LongMayURun20@#'
-        );
+        throw new Exception('חיבור למסד הנתונים אינו זמין.');
     }
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $conn->exec("SET NAMES utf8");
