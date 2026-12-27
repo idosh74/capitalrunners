@@ -220,12 +220,20 @@ function resolveRunnerNameById($conn, $runnerId, $fallbackName = '') {
     return $prof ? trim((string)$prof['member_name']) : trim((string)$fallbackName);
 }
 
+function resolveTrustedRefreshmentHost() {
+    $rawHost = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string)$_SERVER['HTTP_HOST'])) : 'cp-runners.com';
+    $cleanHost = preg_replace('/:\d+$/', '', $rawHost);
+    $allowedHosts = array('cp-runners.com', 'www.cp-runners.com', 'localhost', '127.0.0.1');
+    if (in_array($cleanHost, $allowedHosts, true) || preg_match('/^[a-z0-9\-]+\.cp-runners\.com$/', $cleanHost)) {
+        return ($cleanHost === 'localhost' || $cleanHost === '127.0.0.1') ? $rawHost : $cleanHost;
+    }
+    return 'cp-runners.com';
+}
+
 function buildRunlogBaseUrlForMail() {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-    $scheme = $isHttps ? 'https' : 'http';
-    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'cp-runners.com';
+    $host = resolveTrustedRefreshmentHost();
+    $isLocal = (strpos($host, 'localhost') === 0 || strpos($host, '127.0.0.1') === 0);
+    $scheme = $isLocal ? 'http' : 'https';
     $scriptDir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME']))), '/');
     return $scheme . '://' . $host . $scriptDir;
 }
@@ -236,7 +244,7 @@ function sendRefreshmentHtmlMail($toEmail, $subjectText, $headingText, $bodyHtml
         return false;
     }
 
-    $host = isset($_SERVER['HTTP_HOST']) ? preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']) : 'cp-runners.com';
+    $host = preg_replace('/:\d+$/', '', resolveTrustedRefreshmentHost());
     $cleanHost = preg_replace('/^www\./i', '', $host);
     if (strpos($cleanHost, '.') === false) {
         $cleanHost = 'cp-runners.com';
@@ -826,10 +834,10 @@ try {
 
     // Default: load schedule + swaps + active runners list for admin form
     $showPast = (!empty($_GET['show_past']));
-    $whereSql = $showPast ? "1=1" : ("s.event_date >= '" . $todayIso . "'");
+    $whereSql = $showPast ? "1=1" : "s.event_date >= :today";
     $orderSql = "s.event_date ASC, s.id ASC";
 
-    $stmt = $conn->query("
+    $stmt = $conn->prepare("
         SELECT s.id,
                DATE_FORMAT(s.event_date, '%Y-%m-%d') AS event_date,
                s.runner1_id,
@@ -843,6 +851,7 @@ try {
         WHERE $whereSql
         ORDER BY $orderSql
     ");
+    $stmt->execute($showPast ? array() : array(':today' => $todayIso));
 
     $rowsOut = array();
     $roundNum = 1;
