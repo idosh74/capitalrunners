@@ -50,6 +50,18 @@ var SaveHelper = {
     }
 };
 
+var GarminMerge = {
+    parseQuery:function (query) {
+        var match = String(query || '').match(/[?&]mergeGarmin=([^&]*)/);
+        if (!match) return null;
+        var value = match[1];
+        return {
+            ids:/^\d+(?:(?:,|%2c)\d+)*$/i.test(value) ? value.replace(/%2c/ig, ',').split(',') : null,
+            cleanQuery:query.replace(/([?&])mergeGarmin=[^&]*&?/, '$1').replace(/[?&]$/, '')
+        };
+    }
+};
+
 var Calendar = {
 
     init:function () {
@@ -478,6 +490,7 @@ var Calendar = {
         $('#create_update_event_dialog').dialog({
             height:550,
             width:500,
+            title:'הוספת/עדכון אימון',
             dialogClass:'mobileWorkoutDialog',
             open:Calendar.openWorkoutDialog,
             close:Calendar.closeWorkoutDialog,
@@ -587,10 +600,21 @@ var Calendar = {
         var isSubmittingGarmin = false;
 
         EventDialog.reset();
+        var pendingIds = pendingItem.pending_ids
+            ? $.map(pendingItem.pending_ids, function (id) { return Number(id); })
+            : [];
+        if (pendingIds.length) {
+            EventDialog.forceTwoDecimalDistance = true;
+            EventDialog.configureDistanceInputForMode(false);
+            if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
+                $('#extra_run_distance').unmask().mask(EventDialog.getDistanceMaskPattern(), {placeholder:'0'});
+            }
+            $('#extra_run_distance').val(EventDialog.getZeroDistanceString());
+        }
         $('#create_update_event_dialog').dialog({
             height: 550,
             width: 500,
-            title: 'אישור והשלמת אימון משעון Garmin (' + Time.jsDateToHebDate(jsDate) + ')',
+            title: (pendingIds.length ? 'אישור אימונים ממוזגים' : 'אישור והשלמת אימון משעון Garmin') + ' (' + Time.jsDateToHebDate(jsDate) + ')',
             dialogClass: 'mobileWorkoutDialog',
             open: Calendar.openWorkoutDialog,
             close: Calendar.closeWorkoutDialog,
@@ -606,11 +630,13 @@ var Calendar = {
                         var $eventDialog = $(this);
                         event_fields_data.date = the_date;
                         event_fields_data.runner_id = memberId;
+                        var requestData = { event_fields: JSON.stringify(event_fields_data) };
+                        if (pendingIds.length) requestData.garmin_merge_ids = JSON.stringify(pendingIds);
                         $.ajax({
                             url: 'php/create_event.php',
                             type: 'POST',
                             dataType: 'text',
-                            data: { event_fields: JSON.stringify(event_fields_data) },
+                            data: requestData,
                             success: function (txt) {
                                 var doc = Utils.parseJSON(txt);
                                 if (doc.status.ecode == STATUS_ERR) {
@@ -619,19 +645,26 @@ var Calendar = {
                                 } else {
                                     if (window.gGarminPendingCache && window.gGarminPendingCache.items) {
                                         window.gGarminPendingCache.items = $.grep(window.gGarminPendingCache.items, function (it) {
-                                            return Number(it.id) !== Number(pendingItem.id);
+                                            return pendingIds.length
+                                                ? $.inArray(Number(it.id), pendingIds) === -1
+                                                : Number(it.id) !== Number(pendingItem.id);
                                         });
                                     }
                                     $eventDialog.dialog("close");
 
-                                    $.post('php/garmin_pending_api.php', {
-                                        action: 'mark_approved',
-                                        pending_id: pendingItem.id
-                                    }).always(function () {
+                                    var refreshPendingBanner = function () {
                                         if (typeof window.refreshGarminPendingBanner === 'function') {
-                                            window.refreshGarminPendingBanner();
+                                            window.refreshGarminPendingBanner(pendingIds.length > 0);
                                         }
-                                    });
+                                    };
+                                    if (pendingIds.length) {
+                                        refreshPendingBanner();
+                                    } else {
+                                        $.post('php/garmin_pending_api.php', {
+                                            action: 'mark_approved',
+                                            pending_id: pendingItem.id
+                                        }).always(refreshPendingBanner);
+                                    }
 
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
@@ -706,6 +739,7 @@ var Calendar = {
             {
                 height:550,
                 width:500,
+                title:'הוספת/עדכון אימון',
                 dialogClass:'mobileWorkoutDialog',
                 open:Calendar.openWorkoutDialog,
                 close:Calendar.closeWorkoutDialog,
@@ -988,6 +1022,7 @@ var EventDialog = {
     userShoesMeta: [],
     isEditingExisting: false,
     isLoadingExistingData: false,
+    forceTwoDecimalDistance: false,
     shoesDetached: false,
 
     init:function () {
@@ -1086,7 +1121,7 @@ var EventDialog = {
     },
 
     getDistanceDecimals:function () {
-        return window.gTwoDecimalDistance ? 2 : 1;
+        return (window.gTwoDecimalDistance || EventDialog.forceTwoDecimalDistance) ? 2 : 1;
     },
 
     getDistanceMaskPattern:function () {
@@ -1221,6 +1256,7 @@ var EventDialog = {
     reset:function (forEditExisting) {
         EventDialog.isEditingExisting = !!forEditExisting;
         EventDialog.isLoadingExistingData = !!forEditExisting;
+        EventDialog.forceTwoDecimalDistance = false;
         EventDialog.lastIsSwimMode = false;
         EventDialog.configureDistanceInputForMode(false);
         var $extraInit = $('#extra_run_distance');

@@ -65,30 +65,9 @@ function garminMergeRequireTransactions($conn, $includeRace) {
     }
 }
 
-function garminMergeLaps($item) {
-    $raw = json_decode((string)$item['raw_payload'], true);
-    $rawLaps = is_array($raw) && isset($raw['laps']) && is_array($raw['laps']) ? $raw['laps'] : array();
-    $laps = array();
-    foreach ($rawLaps as $lap) {
-        if (!is_array($lap)) continue;
-        $meters = isset($lap['distanceInMeters']) ? (int)round((float)$lap['distanceInMeters']) : 0;
-        $seconds = isset($lap['durationInSeconds']) ? (int)round((float)$lap['durationInSeconds']) : 0;
-        if ($meters > 0 && $seconds > 0) $laps[] = array($meters, $seconds);
-    }
-    if (!$laps && !empty($item['laps_summary'])) {
-        preg_match_all('/הקפה\s+\d+:\s*([\d.]+)\s*ק״מ\s*ב-(\d+):(\d{2})/u', $item['laps_summary'], $matches, PREG_SET_ORDER);
-        foreach ($matches as $match) {
-            $meters = (int)round((float)$match[1] * 1000);
-            $seconds = (int)$match[2] * 60 + (int)$match[3];
-            if ($meters > 0 && $seconds > 0) $laps[] = array($meters, $seconds);
-        }
-    }
-    return $laps;
-}
-
 function garminMergeSummary($items) {
     $result = array('distance_km' => 0, 'duration_sec' => 0, 'avg_hr' => 0, 'max_hr' => 0,
-        'elevation_m' => 0, 'laps' => array(), 'missing_laps' => 0);
+        'elevation_m' => 0);
     $hrTotal = 0;
     $hrSeconds = 0;
     foreach ($items as $item) {
@@ -106,9 +85,6 @@ function garminMergeSummary($items) {
         }
         $result['max_hr'] = max($result['max_hr'], (int)$item['max_hr']);
         $result['elevation_m'] += (int)$item['elevation_m'];
-        $laps = garminMergeLaps($item);
-        if (!$laps) $result['missing_laps']++;
-        $result['laps'] = array_merge($result['laps'], $laps);
     }
     $result['distance_km'] = round($result['distance_km'], 2);
     $result['avg_hr'] = $hrSeconds ? (int)round($hrTotal / $hrSeconds) : 0;
@@ -116,29 +92,4 @@ function garminMergeSummary($items) {
     $result['suggested_run_type_id'] = (int)$items[0]['suggested_run_type_id'];
     $result['pending_ids'] = array_map(function ($item) { return (int)$item['id']; }, $items);
     return $result;
-}
-
-function garminAttachEventLaps($conn, &$events, $idKey) {
-    if (!$events) return;
-    $table = $conn->query("SHOW TABLES LIKE 'tl\\_garmin\\_pending\\_workouts'");
-    if (!$table->fetch(PDO::FETCH_NUM)) return;
-    $ids = array();
-    foreach ($events as $event) $ids[] = (int)$event[$idKey];
-    $ids = array_values(array_unique(array_filter($ids)));
-    if (!$ids) return;
-    $stmt = $conn->prepare("SELECT linked_event_id, raw_payload, laps_summary
-        FROM tl_garmin_pending_workouts WHERE status = 'approved' AND linked_event_id IN (" .
-        implode(',', array_fill(0, count($ids), '?')) . ") ORDER BY start_time_local, id");
-    $stmt->execute($ids);
-    $byEvent = array();
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $item) {
-        $id = (int)$item['linked_event_id'];
-        if (!isset($byEvent[$id])) $byEvent[$id] = array();
-        $byEvent[$id] = array_merge($byEvent[$id], garminMergeLaps($item));
-    }
-    foreach ($events as &$event) {
-        $id = (int)$event[$idKey];
-        if (isset($byEvent[$id])) $event['garmin_laps'] = $byEvent[$id];
-    }
-    unset($event);
 }

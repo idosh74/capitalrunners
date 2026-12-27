@@ -11,6 +11,5 @@ test-copy control remains restricted to the configured test runners.
 
 The test runner can create a labeled pending test copy from an existing import.
 Merging processes both pending imports; deleting the resulting workout does not
-make them pending again. Lap tables use Garmin detail data when available, or
-the previously stored lap summary. Older imports may not contain complete lap
-details. The merge requires transactional InnoDB event and pending tables.
+make them pending again. The merge requires transactional InnoDB event and
+pending tables (and the race table when saving a race).

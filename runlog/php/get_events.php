@@ -1,7 +1,6 @@
 ﻿<?php
 
 require_once 'ajax_page_init.php';
-require_once 'garmin_merge_common.php';
 
 $member_id = $_GET['member_id'];
 $validationResult = validatePositiveInt($member_id);
@@ -48,7 +47,6 @@ function getEventsAsJSON($conn,$member_id, $start_date, $end_date) {
 
     $stmt = $conn->query($sql);
     $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    garminAttachEventLaps($conn, $result, 'id');
 
     return returnJSONsuccess($result);
 }

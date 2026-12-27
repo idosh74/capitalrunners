@@ -1,7 +1,6 @@
 <?php
 
 require_once 'ajax_page_init.php';
-require_once 'garmin_merge_common.php';
 
 $date = $_GET['date'];
 
@@ -29,7 +28,6 @@ function getDayEventsAsJSON($conn, $date) {
 
     $stmt = $conn->query($sql);
     $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    garminAttachEventLaps($conn, $events, 'id');
 
     $sql =
 

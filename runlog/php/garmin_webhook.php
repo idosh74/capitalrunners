@@ -135,8 +135,7 @@ try {
             avg_hr = IF(status = 'pending', VALUES(avg_hr), avg_hr),
             max_hr = IF(status = 'pending', VALUES(max_hr), max_hr),
             elevation_m = IF(status = 'pending', VALUES(elevation_m), elevation_m),
-            laps_summary = IF(status = 'pending' AND VALUES(laps_summary) != '', VALUES(laps_summary), laps_summary),
-            raw_payload = IF(status = 'pending' AND :has_laps = 1, VALUES(raw_payload), raw_payload)
+            laps_summary = IF(status = 'pending' AND VALUES(laps_summary) != '', VALUES(laps_summary), laps_summary)
     ");
 
     $savedCount = 0;
@@ -185,7 +184,6 @@ try {
             ':maxhr' => $maxHr,
             ':elev'  => $elevM,
             ':laps'  => $lapsText,
-            ':has_laps' => count($entry['laps']) > 0 ? 1 : 0,
             ':raw'   => json_encode($entry['raw'])
         ));
         $savedCount++;

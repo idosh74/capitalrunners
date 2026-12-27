@@ -3019,19 +3019,6 @@ body {
     flex-shrink: 0;
 }
 
-.rl_garmin_laps {
-    border-collapse: collapse;
-    margin: 8px 0;
-    font-size: 13px;
-}
-
-.rl_garmin_laps th,
-.rl_garmin_laps td {
-    border: 1px solid #b7c1c5;
-    padding: 3px 8px;
-    text-align: center;
-}
-
 .rl_garmin_bubble {
     display: flex;
     align-items: center;

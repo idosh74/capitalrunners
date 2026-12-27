@@ -24,6 +24,7 @@
 require_once 'ajax_page_init.php';
 require_once 'ValidationResult.php';
 require_once 'event_common.php';
+require_once 'garmin_merge_common.php';
 
 $eventFields = getEventFields();
 
@@ -56,12 +57,35 @@ if (!$validationResult->isValid()) {
     die(getErrorStatusWithDummyData("Invalid date: " . $validationResult->getMessage()));
 }
 $the_date = $eventFields-> {"date"};
+$mergeIds = null;
+if (isset($_POST['garmin_merge_ids'])) {
+    if (!garminMergeEnabled($loggedRunnerId)) {
+        die(getErrorStatusWithDummyData('אין הרשאה למיזוג אימונים.'));
+    }
+    try {
+        $mergeIds = garminMergeIds($_POST['garmin_merge_ids']);
+    } catch (Exception $e) {
+        die(getErrorStatusWithDummyData($e->getMessage()));
+    }
+    $targetRunnerId = $loggedRunnerId;
+    $eventFields->{"runner_id"} = $targetRunnerId;
+}
 
 
 // OK - now we have a valid input - lets try to create the event from DB
 try {
     $conn = getConnection();
     if (function_exists('ensureEventDistancePrecision')) { ensureEventDistancePrecision($conn); }
+    if ($mergeIds !== null) {
+        garminMergeRequireTransactions($conn, $eventFields->run_type_id == 8 && $eventFields->race_id != 0 && $eventFields->run_time != 0);
+        $conn->beginTransaction();
+        $mergeItems = garminMergeFetch($conn, $loggedRunnerId, $mergeIds, true);
+        $mergeSummary = garminMergeSummary($mergeItems);
+        $eventDate = strtotime($the_date);
+        if ($eventDate === false || date('Y-m-d', $eventDate) !== $mergeSummary['run_day']) {
+            throw new RuntimeException('תאריך האימון אינו תואם לאימונים שנבחרו.');
+        }
+    }
     $sql = 'INSERT INTO tl_events (run_date,warmup_time,run_time,cooldown_time,warmup_distance,run_distance,cooldown_distance,notes,runner_id,shoe_id,extra_shoe_id,course_id,run_type_id,pulse,max_pulse,elevation,weight, rpe_id, race_id) VALUES (:run_date,:warmup_time,:run_time,:cooldown_time,:warmup_distance,:run_distance,:cooldown_distance,:notes,:runner_id,:shoe_id,:extra_shoe_id,:course_id,:run_type_id,:pulse,:max_pulse,:elevation,:weight,:rpe,:race_id)';
     $sth = $conn->prepare($sql);
 
@@ -86,6 +110,10 @@ try {
         ':rpe' => $eventFields->{"rpe"},
         ':race_id' => $eventFields->{"race_id"},
     ));
+    if (!$ok) {
+        throw new RuntimeException("Failed to Create Event.");
+    }
+    $createdEventId = $mergeIds !== null ? (int)$conn->lastInsertId() : 0;
 
     if ($eventFields->{"run_type_id"}==8 && $eventFields->{"race_id"}!=0 && $eventFields->{"run_time"}!=0){
         $sql2 = 'INSERT INTO tl_races_data (race_id,runner_id,run_time) VALUES (:race_id,:runner_id,:run_time) ON DUPLICATE KEY UPDATE run_time=:run_time';
@@ -103,12 +131,23 @@ try {
 
 
     if (!$ok) {
-        die(getErrorStatusWithDummyData("Failed to Create Event."));
+        throw new RuntimeException("Failed to Create Event.");
     } else {
+        if ($mergeIds !== null) {
+            $placeholders = implode(',', array_fill(0, count($mergeIds), '?'));
+            $mark = $conn->prepare("UPDATE tl_garmin_pending_workouts SET status = 'approved', linked_event_id = ?
+                WHERE runner_id = ? AND status = 'pending' AND id IN ($placeholders)");
+            $mark->execute(array_merge(array($createdEventId, $loggedRunnerId), $mergeIds));
+            if ($mark->rowCount() !== count($mergeIds)) {
+                throw new RuntimeException('לא ניתן לסמן את כל האימונים כממוזגים.');
+            }
+            $conn->commit();
+        }
         echo returnJSONsuccess("");
     }
     $conn = null;
-} catch (PDOException $e) {
+} catch (Exception $e) {
+    if (isset($conn) && $conn->inTransaction()) $conn->rollBack();
     die(getErrorStatusWithDummyData($e->getMessage()));
 }
 
