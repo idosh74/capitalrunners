@@ -314,8 +314,8 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
                     <input type="email" id="admEmail" placeholder="name@example.com">
                 </div>
                 <div class="adm_field">
-                    <label for="admPassword">סיסמה *</label>
-                    <input type="text" id="admPassword" placeholder="סיסמת כניסה">
+                    <label for="admPassword" id="admPasswordLabel">סיסמה *</label>
+                    <input type="password" id="admPassword" placeholder="סיסמת כניסה" autocomplete="new-password">
                 </div>
                 <div class="adm_field">
                     <label for="admBirthday">תאריך לידה</label>
@@ -465,7 +465,7 @@ function renderAdminUsersTable() {
         $tr.append($rolesTd);
 
         $tr.append($('<td dir="ltr" style="text-align:right;"></td>').text(u.email || '—'));
-        $tr.append($('<td dir="ltr" style="text-align:right; font-family:monospace; color:#475569;"></td>').text(u.member_num || ''));
+        $tr.append($('<td dir="ltr" style="text-align:right; font-family:monospace; color:#94a3b8;"></td>').text(u.has_password ? '••••••••' : 'לא הוגדרה'));
         $tr.append($('<td></td>').text(fmtIsoToHebDate(u.birthday_iso)));
         $tr.append($('<td></td>').text(u.show_weight === 1 ? 'מוצג' : 'מוסתר'));
         $tr.append($('<td></td>').html(u.two_decimal_distance === 1 ? '<span class="adm_role_badge role-coach" style="margin:0;">10.00</span>' : '<span style="color:#64748b;">10.0</span>'));
@@ -498,7 +498,8 @@ function openAdminUserEditor(userId) {
         $('#admUserId').val(u.user_id);
         $('#admUserName').val(u.member_name);
         $('#admEmail').val(u.email);
-        $('#admPassword').val(u.member_num);
+        $('#admPassword').val('').attr('placeholder', 'השאר ריק לשמירת הסיסמה הקיימת');
+        $('#admPasswordLabel').text('החלפת סיסמה (אופציונלי)');
         $('#admBirthday').val(u.birthday_iso || '');
         $('#admActiveRunner').prop('checked', u.active_runner === 1);
         $('#admShowWeight').prop('checked', u.show_weight === 1);
@@ -510,6 +511,8 @@ function openAdminUserEditor(userId) {
         $('#admEditorTitle').text('הוספת משתמש חדש');
         $('#admUserId').val(0);
         $('#admUserName, #admEmail, #admPassword, #admBirthday').val('');
+        $('#admPassword').attr('placeholder', 'סיסמת כניסה ראשונית');
+        $('#admPasswordLabel').text('סיסמה *');
         $('#admActiveRunner').prop('checked', true);
         $('#admShowWeight, #admTwoDecimalDistance, #admIsCoach, #admIsAdmin').prop('checked', false);
         $('#admDeleteUserBtn').hide();
@@ -533,8 +536,9 @@ function saveAdminUser() {
         is_admin: $('#admIsAdmin').is(':checked') ? 1 : 0
     };
 
-    if (!payload.user_name || !payload.email || !payload.member_num) {
-        alert('נא למלא שם מלא, אימייל וסיסמה');
+    var isNewUser = (parseInt(payload.user_id, 10) || 0) <= 0;
+    if (!payload.user_name || !payload.email || (isNewUser && !payload.member_num)) {
+        alert(isNewUser ? 'נא למלא שם מלא, אימייל וסיסמה ראשונית' : 'נא למלא שם מלא ואימייל');
         return;
     }
 
