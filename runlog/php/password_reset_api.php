@@ -38,18 +38,27 @@ function generateSecureResetToken() {
     return hash('sha256', uniqid(mt_rand(), true) . microtime(true));
 }
 
+function resolveTrustedRunlogHost() {
+    $rawHost = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string)$_SERVER['HTTP_HOST'])) : 'cp-runners.com';
+    $cleanHost = preg_replace('/:\d+$/', '', $rawHost);
+    // חסימת Host Header Injection בקישורי איפוס סיסמה
+    $allowedHosts = array('cp-runners.com', 'www.cp-runners.com', 'localhost', '127.0.0.1');
+    if (in_array($cleanHost, $allowedHosts, true) || preg_match('/^[a-z0-9\-]+\.cp-runners\.com$/', $cleanHost)) {
+        return ($cleanHost === 'localhost' || $cleanHost === '127.0.0.1') ? $rawHost : $cleanHost;
+    }
+    return 'cp-runners.com';
+}
+
 function buildBaseRunlogUrl() {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-    $scheme = $isHttps ? 'https' : 'http';
-    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
+    $host = resolveTrustedRunlogHost();
+    $isLocal = (strpos($host, 'localhost') === 0 || strpos($host, '127.0.0.1') === 0);
+    $scheme = $isLocal ? 'http' : 'https';
     $scriptDir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME']))), '/');
     return $scheme . '://' . $host . $scriptDir;
 }
 
 function sendPasswordResetEmail($toEmail, $runnerName, $resetLink) {
-    $host = isset($_SERVER['HTTP_HOST']) ? preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']) : 'cp-runners.com';
+    $host = preg_replace('/:\d+$/', '', resolveTrustedRunlogHost());
     $cleanHost = preg_replace('/^www\./i', '', $host);
     if (strpos($cleanHost, '.') === false) {
         $cleanHost = 'cp-runners.com';
@@ -154,6 +163,19 @@ try {
         $email = isset($_POST['email']) ? trim($_POST['email']) : '';
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new Exception('נא להזין כתובת אימייל תקינה');
+        }
+
+        $clientIp = isset($_SERVER['REMOTE_ADDR']) ? substr((string)$_SERVER['REMOTE_ADDR'], 0, 60) : '';
+        if ($clientIp !== '') {
+            $stIpLimit = $conn->prepare("SELECT COUNT(*) FROM tl_password_resets WHERE request_ip = :ip AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)");
+            $stIpLimit->execute(array(':ip' => $clientIp));
+            if ((int)$stIpLimit->fetchColumn() >= 5) {
+                echo json_encode(array(
+                    'status' => array('ecode' => 0, 'emessage' => ''),
+                    'data' => array('message' => 'אם כתובת האימייל קיימת במערכת, נשלח אליה כעת קישור לאיפוס הסיסמה.')
+                ));
+                exit;
+            }
         }
 
         $stmt = $conn->prepare("SELECT id, member_name, email FROM tl_runners WHERE LOWER(TRIM(email)) = LOWER(:em) LIMIT 1");
