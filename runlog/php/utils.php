@@ -1,6 +1,9 @@
 <?php
 
-require_once 'config.php';
+if (file_exists(__DIR__ . '/config.php')) {
+    require_once __DIR__ . '/config.php';
+}
+require_once __DIR__ . '/db_secure_connect.php';
 require_once 'constants.php';
 require_once 'DBLogger.php';
 require_once 'ValidationResult.php';
@@ -120,11 +123,15 @@ function getTopLevelBacktrace($backtrace)
  * Get a DB connection
  */
 function getConnection() {
+    if (function_exists('rlGetPdoConnection')) {
+        return rlGetPdoConnection();
+    }
     global $HOSTNAME, $DBNAME, $USERNAME, $PASSWORD;
-    $conn = new PDO("mysql:host=$HOSTNAME;dbname=$DBNAME", "$USERNAME", "$PASSWORD", array (
-        PDO :: MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8"
+    $conn = new PDO("mysql:host=$HOSTNAME;dbname=$DBNAME;charset=utf8", "$USERNAME", "$PASSWORD", array (
+        PDO :: MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8",
+        PDO :: ATTR_ERRMODE            => PDO :: ERRMODE_EXCEPTION,
+        PDO :: ATTR_EMULATE_PREPARES   => false
     ));
-    $conn->setAttribute(PDO :: ATTR_ERRMODE, PDO :: ERRMODE_EXCEPTION);
     return $conn;
 }
 
