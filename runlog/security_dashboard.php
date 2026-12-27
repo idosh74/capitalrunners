@@ -407,6 +407,25 @@ function escSec(s) {
     return $('<div>').text(s == null ? '' : String(s)).html();
 }
 
+function parseSecApiResponse(rawTxt) {
+    var trimmed = $.trim(rawTxt == null ? '' : String(rawTxt));
+    if (!trimmed) {
+        return { _parseErr: 'השרת החזיר תשובה ריקה (ודא שהעלית את הקובץ המעודכן ל-runlog/php/security_dashboard_api.php)' };
+    }
+    try {
+        return JSON.parse(trimmed);
+    } catch (e) {
+        var firstBrace = trimmed.indexOf('{');
+        var lastBrace = trimmed.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+            try {
+                return JSON.parse(trimmed.substring(firstBrace, lastBrace + 1));
+            } catch (e2) {}
+        }
+        return { _parseErr: 'תשובה לא-תקינה מהשרת: ' + trimmed.substring(0, 220) };
+    }
+}
+
 function runSecurityAction(actionName) {
     $('#btnRunLiveAudit, #btnApproveBaseline').prop('disabled', true);
     $('#secStatusText').text('מבצע סריקה חיה של כל קובצי האתר ומסד הנתונים...');
@@ -414,19 +433,36 @@ function runSecurityAction(actionName) {
     $.ajax({
         url: 'php/security_dashboard_api.php',
         type: 'POST',
-        dataType: 'json',
+        dataType: 'text',
+        cache: false,
         data: { action: actionName || 'run_audit' },
-        success: function (res) {
+        success: function (rawTxt) {
             $('#btnRunLiveAudit, #btnApproveBaseline').prop('disabled', false);
-            if (!res || res.status.ecode !== 0 || !res.data) {
-                alert('שגיאה בטעינת נתוני האבטחה: ' + (res && res.status ? res.status.emessage : ''));
+            var res = parseSecApiResponse(rawTxt);
+            if (!res || res._parseErr) {
+                var pMsg = (res && res._parseErr) ? res._parseErr : 'תשובה ריקה מהשרת';
+                $('#secStatusBanner').removeClass('is-healthy is-warning').addClass('is-critical');
+                $('#secStatusText').text('שגיאה בטעינת נתוני האבטחה: ' + pMsg);
+                alert('שגיאה בטעינת נתוני האבטחה: ' + pMsg);
+                return;
+            }
+            if (!res.status || Number(res.status.ecode) !== 0 || !res.data) {
+                var errMsg = (res.status && res.status.emessage) ? res.status.emessage : JSON.stringify(res).substring(0, 200);
+                $('#secStatusBanner').removeClass('is-healthy is-warning').addClass('is-critical');
+                $('#secStatusText').text('שגיאה בטעינת נתוני האבטחה: ' + errMsg);
+                alert('שגיאה בטעינת נתוני האבטחה: ' + errMsg);
                 return;
             }
             renderSecurityDashboard(res.data);
         },
-        error: function () {
+        error: function (xhr) {
             $('#btnRunLiveAudit, #btnApproveBaseline').prop('disabled', false);
-            alert('שגיאת תקשורת מול security_dashboard_api.php');
+            var code = xhr ? xhr.status : 0;
+            var bodySnippet = (xhr && xhr.responseText) ? $.trim(xhr.responseText).substring(0, 200) : '';
+            var msg = 'שגיאת שרת (HTTP ' + code + ') מול php/security_dashboard_api.php' + (bodySnippet ? (': ' + bodySnippet) : '');
+            $('#secStatusBanner').removeClass('is-healthy is-warning').addClass('is-critical');
+            $('#secStatusText').text(msg);
+            alert(msg);
         }
     });
 }
@@ -440,15 +476,27 @@ function approveCurrentBaseline() {
 
 function createInstantBackup() {
     $('#btnCreateBackup').prop('disabled', true).text('⏳ מייצר גיבוי...');
-    $.post('php/security_dashboard_api.php', { action: 'create_backup' }, function (res) {
-        $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB עכשיו');
-        if (!res || res.status.ecode !== 0) {
-            alert('יצירת הגיבוי נכשלה: ' + (res && res.status ? res.status.emessage : ''));
-            return;
+    $.ajax({
+        url: 'php/security_dashboard_api.php',
+        type: 'POST',
+        dataType: 'text',
+        data: { action: 'create_backup' },
+        success: function (rawTxt) {
+            $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB עכשיו');
+            var res = parseSecApiResponse(rawTxt);
+            if (!res || res._parseErr || !res.status || Number(res.status.ecode) !== 0) {
+                var em = (res && res._parseErr) ? res._parseErr : (res && res.status ? res.status.emessage : 'שגיאה לא ידועה');
+                alert('יצירת הגיבוי נכשלה: ' + em);
+                return;
+            }
+            renderBackupsList(res.data.backups || []);
+            alert('✓ גיבוי מסד הנתונים נוצר בהצלחה: ' + res.data.backup.filename + ' (' + res.data.backup.size_kb + ' KB)');
+        },
+        error: function (xhr) {
+            $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB עכשיו');
+            alert('יצירת הגיבוי נכשלה (HTTP ' + (xhr ? xhr.status : 0) + ')');
         }
-        renderBackupsList(res.data.backups || []);
-        alert('✓ גיבוי מסד הנתונים נוצר בהצלחה: ' + res.data.backup.filename + ' (' + res.data.backup.size_kb + ' KB)');
-    }, 'json');
+    });
 }
 
 function renderBackupsList(backups) {
