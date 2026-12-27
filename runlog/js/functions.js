@@ -38,6 +38,293 @@ var TextLimit = {
     }
 };
 
+var RichText = {
+    TEXT_EMOJIS: ['🔥', '💪', '👏', '👑', '❤️', '🚀', '🏆', '🥇', '🏃', '⚡', '🎉', '😂', '🙌', '🤩', '🥵', '🌧️', '☀️', '👟', '⏱️', '💯'],
+    stylesInjected: false,
+
+    injectStyles: function () {
+        if (RichText.stylesInjected) return;
+        RichText.stylesInjected = true;
+        var css = '' +
+            /* פופאובר מורחב ל-12 אימוג'י פרגון ב-2 שורות נוחות */
+            '.rl_react_popover { display: none; grid-template-columns: repeat(6, 34px); gap: 4px; padding: 7px 9px !important; border-radius: 16px !important; background: #ffffff !important; border: 1px solid #e9d5ff !important; box-shadow: 0 10px 26px rgba(76, 29, 149, 0.18) !important; z-index: 60 !important; }' +
+            '.rl_react_picker_wrap:hover .rl_react_popover, .rl_react_picker_wrap.is-open .rl_react_popover { display: grid !important; }' +
+            '.rl_picker_emoji_btn { width: 34px !important; height: 34px !important; border-radius: 10px !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 18px !important; transition: transform 0.12s ease, background 0.12s ease; }' +
+            '.rl_picker_emoji_btn:hover { transform: scale(1.18); background: #f3e8ff !important; }' +
+            '.rl_picker_emoji_btn.is-active { background: #ede9fe !important; box-shadow: inset 0 0 0 1.5px #7c3aed; }' +
+
+            /* מעטפת וסרגל Rich Text */
+            '.rl_rt_wrap { position: relative; width: 100%; box-sizing: border-box; }' +
+            '.rl_rt_toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; padding: 5px 7px; margin-bottom: 4px; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; direction: rtl; box-sizing: border-box; }' +
+            '.rl_rt_wrap.is-collapsible .rl_rt_toolbar { display: none; }' +
+            '.rl_rt_wrap.is-collapsible.is-focused .rl_rt_toolbar, .rl_rt_wrap.is-collapsible.has-content .rl_rt_toolbar { display: flex; }' +
+            '.rl_rt_btn { min-width: 28px; height: 26px; padding: 0 6px; border-radius: 7px; border: 1px solid transparent; background: #ffffff; color: #3b0764; font-family: "Assistant", Arial, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 1px 2px rgba(76,29,149,0.06); transition: background 0.12s ease, border-color 0.12s ease; }' +
+            '.rl_rt_btn:hover { background: #ede9fe; border-color: #c4b5fd; }' +
+            '.rl_rt_btn.is-active { background: #6d28d9; color: #ffffff; border-color: #5b21b6; }' +
+            '.rl_rt_sep { width: 1px; height: 16px; background: #e9d5ff; margin: 0 3px; }' +
+            '.rl_rt_send_inline { margin-right: auto; padding: 0 11px; height: 26px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%); color: #ffffff; font-family: "Rubik", "Assistant", sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; }' +
+            '.rl_rt_send_inline:hover { opacity: 0.93; }' +
+            '.rl_rt_emoji_drawer { display: none; grid-template-columns: repeat(10, 1fr); gap: 3px; padding: 6px; margin-bottom: 5px; background: #ffffff; border: 1px solid #d8b4fe; border-radius: 10px; box-shadow: 0 6px 18px rgba(76, 29, 149, 0.12); direction: ltr; }' +
+            '.rl_rt_emoji_drawer.is-open { display: grid; }' +
+            '@media screen and (max-width: 520px) { .rl_rt_emoji_drawer { grid-template-columns: repeat(7, 1fr); } .rl_react_popover { grid-template-columns: repeat(6, 31px); } }' +
+            '.rl_rt_emoji_item { height: 28px; border: none; border-radius: 6px; background: transparent; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }' +
+            '.rl_rt_emoji_item:hover { background: #f3e8ff; transform: scale(1.15); }' +
+            '.rl_rt_preview_box { display: none; padding: 8px 11px; margin-bottom: 5px; border-radius: 10px; background: #fffef5; border: 1px dashed #c084fc; font-size: 13.5px; line-height: 1.5; color: #1e1b4b; text-align: right; direction: rtl; min-height: 34px; }' +
+            '.rl_rt_preview_box.is-open { display: block; }' +
+
+            /* עיצוב אלמנטי Rich Text בתצוגה (פיד, תגובות ויומן) */
+            '.rl_rich_mark { background: linear-gradient(120deg, #fef08a 0%, #fde047 100%); color: #1e1b4b; padding: 0 4px; border-radius: 4px; }' +
+            'a.rl_rich_link { color: #6d28d9; font-weight: 700; text-decoration: underline; word-break: break-all; }' +
+            'a.rl_rich_link:hover { color: #be185d; }' +
+            '.rl_rich_bullet { display: block; padding-right: 12px; position: relative; }' +
+            '.rl_rich_bullet::before { content: "•"; position: absolute; right: 0; color: #7c3aed; font-weight: 800; }' +
+            '.rl_edit_actions_row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 5px; }';
+        $('<style id="rl_richtext_styles"></style>').text(css).appendTo('head');
+    },
+
+    wrapSelection: function (ta, prefix, suffix, placeholder) {
+        if (!ta) return;
+        var start = ta.selectionStart || 0;
+        var end = ta.selectionEnd || 0;
+        var val = ta.value || '';
+        var selected = val.substring(start, end);
+        var inner = selected || (placeholder || '');
+        var replacement = prefix + inner + suffix;
+
+        ta.value = val.substring(0, start) + replacement + val.substring(end);
+        ta.focus();
+        var selStart = start + prefix.length;
+        var selEnd = selStart + inner.length;
+        if (ta.setSelectionRange) {
+            ta.setSelectionRange(selStart, selEnd);
+        }
+        $(ta).trigger('input');
+    },
+
+    toggleBulletList: function (ta) {
+        if (!ta) return;
+        var start = ta.selectionStart || 0;
+        var end = ta.selectionEnd || 0;
+        var val = ta.value || '';
+
+        var lineStart = val.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+        var nextNl = val.indexOf('\n', end);
+        var lineEnd = (nextNl === -1) ? val.length : nextNl;
+
+        var chunk = val.substring(lineStart, lineEnd);
+        var lines = chunk.split('\n');
+        var allBulleted = true;
+        for (var i = 0; i < lines.length; i++) {
+            if (!/^\s*[•\-]\s+/.test(lines[i])) {
+                allBulleted = false;
+                break;
+            }
+        }
+        var updated = [];
+        for (var j = 0; j < lines.length; j++) {
+            if (allBulleted) {
+                updated.push(lines[j].replace(/^\s*[•\-]\s+/, ''));
+            } else {
+                updated.push('• ' + lines[j].replace(/^\s*[•\-]\s+/, ''));
+            }
+        }
+        var joined = updated.join('\n');
+        ta.value = val.substring(0, lineStart) + joined + val.substring(lineEnd);
+        ta.focus();
+        if (ta.setSelectionRange) {
+            ta.setSelectionRange(lineStart, lineStart + joined.length);
+        }
+        $(ta).trigger('input');
+    },
+
+    insertLink: function (ta) {
+        if (!ta) return;
+        var start = ta.selectionStart || 0;
+        var end = ta.selectionEnd || 0;
+        var val = ta.value || '';
+        var selected = $.trim(val.substring(start, end));
+
+        var rawUrl = window.prompt('הדבק כתובת קישור (למשל שיר מיוטיוב או מסלול Strava/Garmin):', 'https://');
+        if (!rawUrl) return;
+        rawUrl = $.trim(rawUrl);
+        if (rawUrl === '' || rawUrl === 'https://' || rawUrl === 'http://') return;
+        if (!/^https?:\/\//i.test(rawUrl)) {
+            rawUrl = 'https://' + rawUrl;
+        }
+        rawUrl = rawUrl.replace(/[\)\]\s]+$/g, '');
+
+        var label = selected;
+        if (!label) {
+            var askLabel = window.prompt('טקסט לתצוגת הקישור (השאר ריק להצגת הקישור עצמו):', '');
+            label = askLabel ? $.trim(askLabel) : '';
+        }
+
+        var snippet = label ? ('[' + label + '](' + rawUrl + ')') : rawUrl;
+        ta.value = val.substring(0, start) + snippet + val.substring(end);
+        ta.focus();
+        var cursor = start + snippet.length;
+        if (ta.setSelectionRange) {
+            ta.setSelectionRange(cursor, cursor);
+        }
+        $(ta).trigger('input');
+    },
+
+    insertAtCursor: function (ta, text) {
+        if (!ta) return;
+        var start = ta.selectionStart || 0;
+        var end = ta.selectionEnd || 0;
+        var val = ta.value || '';
+        ta.value = val.substring(0, start) + text + val.substring(end);
+        ta.focus();
+        var pos = start + text.length;
+        if (ta.setSelectionRange) {
+            ta.setSelectionRange(pos, pos);
+        }
+        $(ta).trigger('input');
+    },
+
+    attach: function ($textarea, options) {
+        if (!$textarea || !$textarea.length) return;
+        if ($textarea.data('rlRichTextAttached')) return;
+        $textarea.data('rlRichTextAttached', true);
+
+        RichText.injectStyles();
+        options = options || {};
+        var collapsible = !!options.collapsible;
+        var onSend = options.onSend || null;
+
+        var $wrap = $('<div class="rl_rt_wrap"></div>');
+        if (collapsible) {
+            $wrap.addClass('is-collapsible');
+        }
+        $textarea.before($wrap);
+
+        var $toolbar = $('<div class="rl_rt_toolbar" role="toolbar" aria-label="עיצוב טקסט"></div>');
+        var $emojiDrawer = $('<div class="rl_rt_emoji_drawer"></div>');
+        var $previewBox = $('<div class="rl_rt_preview_box"></div>');
+
+        function addToolBtn(htmlLabel, titleTxt, handler) {
+            var $b = $('<button type="button" class="rl_rt_btn" tabindex="-1"></button>')
+                .html(htmlLabel)
+                .attr('title', titleTxt);
+            $b.on('mousedown', function (e) {
+                // שמירה על הפוקוס והסימון בתוך ה-textarea ומניעת blur בעריכת תגובה
+                e.preventDefault();
+                $textarea.data('rtInteracting', true);
+                setTimeout(function () { $textarea.data('rtInteracting', false); }, 150);
+            });
+            $b.on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                handler($b);
+            });
+            $toolbar.append($b);
+            return $b;
+        }
+
+        addToolBtn('<b>B</b>', 'מודגש (Ctrl+B)', function () {
+            RichText.wrapSelection($textarea[0], '**', '**', 'טקסט מודגש');
+        });
+        addToolBtn('<i>I</i>', 'נטוי (Ctrl+I)', function () {
+            RichText.wrapSelection($textarea[0], '*', '*', 'טקסט נטוי');
+        });
+        addToolBtn('<u>U</u>', 'קו תחתון (Ctrl+U)', function () {
+            RichText.wrapSelection($textarea[0], '__', '__', 'קו תחתון');
+        });
+        addToolBtn('<del>S</del>', 'קו חוצה', function () {
+            RichText.wrapSelection($textarea[0], '~~', '~~', 'קו חוצה');
+        });
+        addToolBtn('🖍️', 'הדגשת מרקר', function () {
+            RichText.wrapSelection($textarea[0], '==', '==', 'מודגש במרקר');
+        });
+        $toolbar.append('<span class="rl_rt_sep"></span>');
+        addToolBtn('• רשימה', 'רשימת נקודות (סטים / אינטרוולים)', function () {
+            RichText.toggleBulletList($textarea[0]);
+        });
+        addToolBtn('🔗', 'הוספת קישור לחיץ', function () {
+            RichText.insertLink($textarea[0]);
+        });
+        var $emojiBtn = addToolBtn('😊', 'הוספת אימוג׳י לטקסט', function ($btn) {
+            $emojiDrawer.toggleClass('is-open');
+            $btn.toggleClass('is-active', $emojiDrawer.hasClass('is-open'));
+        });
+        var $prevBtn = addToolBtn('👁', 'תצוגה מקדימה של העיצוב', function ($btn) {
+            var openNow = !$previewBox.hasClass('is-open');
+            $previewBox.toggleClass('is-open', openNow);
+            $btn.toggleClass('is-active', openNow);
+            if (openNow) {
+                var raw = $textarea.val() || '';
+                $previewBox.html(raw ? Utils.safeRichHtml(raw) : '<span style="color:#94a3b8;">הקלד טקסט כדי לראות תצוגה מקדימה...</span>');
+            }
+        });
+
+        if (typeof onSend === 'function') {
+            var $sendBtn = $('<button type="button" class="rl_rt_send_inline" tabindex="-1">שלח ↵</button>');
+            $sendBtn.on('mousedown', function (e) {
+                e.preventDefault();
+                $textarea.data('rtInteracting', true);
+                setTimeout(function () { $textarea.data('rtInteracting', false); }, 150);
+            });
+            $sendBtn.on('click', function (e) {
+                e.preventDefault();
+                onSend($textarea);
+            });
+            $toolbar.append($sendBtn);
+        }
+
+        for (var i = 0; i < RichText.TEXT_EMOJIS.length; i++) {
+            (function (em) {
+                var $emBtn = $('<button type="button" class="rl_rt_emoji_item" tabindex="-1"></button>').text(em);
+                $emBtn.on('mousedown', function (e) {
+                    e.preventDefault();
+                    $textarea.data('rtInteracting', true);
+                    setTimeout(function () { $textarea.data('rtInteracting', false); }, 150);
+                });
+                $emBtn.on('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    RichText.insertAtCursor($textarea[0], em);
+                });
+                $emojiDrawer.append($emBtn);
+            })(RichText.TEXT_EMOJIS[i]);
+        }
+
+        $wrap.append($toolbar).append($emojiDrawer).append($previewBox).append($textarea);
+
+        $textarea.on('focus', function () {
+            $wrap.addClass('is-focused');
+        }).on('blur', function () {
+            setTimeout(function () {
+                if (!$textarea.is(':focus')) {
+                    $wrap.removeClass('is-focused');
+                    $emojiDrawer.removeClass('is-open');
+                    $emojiBtn.removeClass('is-active');
+                }
+            }, 140);
+        }).on('input keyup change', function () {
+            var v = $.trim($textarea.val() || '');
+            $wrap.toggleClass('has-content', v.length > 0);
+            if ($previewBox.hasClass('is-open')) {
+                $previewBox.html(v ? Utils.safeRichHtml($textarea.val()) : '<span style="color:#94a3b8;">הקלד טקסט כדי לראות תצוגה מקדימה...</span>');
+            }
+        }).on('keydown', function (e) {
+            if (e.ctrlKey || e.metaKey) {
+                var k = String.fromCharCode(e.which || e.keyCode).toLowerCase();
+                if (k === 'b') {
+                    e.preventDefault();
+                    RichText.wrapSelection(this, '**', '**', 'טקסט מודגש');
+                } else if (k === 'i') {
+                    e.preventDefault();
+                    RichText.wrapSelection(this, '*', '*', 'טקסט נטוי');
+                } else if (k === 'u') {
+                    e.preventDefault();
+                    RichText.wrapSelection(this, '__', '__', 'קו תחתון');
+                }
+            }
+        });
+    }
+};
+
 var SaveHelper = {
     failMessage:function (prefix, xhr) {
         var reason = 'שגיאת תקשורת עם השרת';
@@ -360,7 +647,10 @@ var Calendar = {
                 eventButton.append($('<span class="mobileAgendaEventMeta"></span>').text(mobileSummary.meta));
             }
             if (mobileSummary.notes) {
-                eventButton.append($('<span class="mobileAgendaEventNotes"></span>').text(mobileSummary.notes));
+                RichText.injectStyles();
+                var $mobNotes = $('<span class="mobileAgendaEventNotes"></span>').html(Utils.safeRichHtml(mobileSummary.notes));
+                $mobNotes.find('a.rl_rich_link').on('click', function (ev) { ev.stopPropagation(); });
+                eventButton.append($mobNotes);
             }
             eventButton.click(function () {
                 Calendar.handleClickEvent(mobileEvent, null, null);
@@ -827,13 +1117,14 @@ var Calendar = {
         }
 
         if (notes != null && notes != '') {
+            RichText.injectStyles();
             if (eventTotalDistance != null || runDistanceAndPace != null) {
                 eventTitle += '<div class="runlogEventSeparator"></div>';
             }
             else {
                 eventTitle += '<br>';
             }
-            eventTitle += Utils.htmlEscape(notes);
+            eventTitle += Utils.safeRichHtml(notes);
         }
 
         return eventTitle;
@@ -1296,9 +1587,10 @@ var EventDialog = {
         $('#run_pace').text('');
         $('#extra_run_distance').val(zeroDist);
 
-        $('#notesContainer').empty().append('<textarea id="notes"></textarea>');
+        $('#notesContainer').empty().append('<textarea id="notes" placeholder="תיאור האימון, תחושות, סטים, קישורים..."></textarea>');
         $('#notes').val('').elastic();
         TextLimit.attach($('#notes'), TextLimit.NOTES_MAX);
+        RichText.attach($('#notes'), { collapsible: false });
 		$('#pulse').val('0');
 		$('#max_pulse').val('0');
 		$('#elevation').val('0');
@@ -1596,9 +1888,10 @@ var EventDialog = {
                         }
                     }
 
-                    $('#notesContainer').empty().append('<textarea id="notes"></textarea>');
+                    $('#notesContainer').empty().append('<textarea id="notes" placeholder="תיאור האימון, תחושות, סטים, קישורים..."></textarea>');
                     $('#notes').val(fields.notes).elastic();
                     TextLimit.attach($('#notes'), TextLimit.NOTES_MAX);
+                    RichText.attach($('#notes'), { collapsible: false });
                     $('#notes').trigger('input');
 					$('#pulse').val(fields.pulse);
 					$('#max_pulse').val(fields.max_pulse);
@@ -1799,7 +2092,14 @@ var FeedSocial = {
         { key: 'strong', emoji: '💪', label: 'חזק' },
         { key: 'clap',   emoji: '👏', label: 'שאפו' },
         { key: 'crown',  emoji: '👑', label: 'אלוף/ה' },
-        { key: 'heart',  emoji: '❤️', label: 'אהבתי' }
+        { key: 'heart',  emoji: '❤️', label: 'אהבתי' },
+        { key: 'rocket', emoji: '🚀', label: 'טיל' },
+        { key: 'trophy', emoji: '🏆', label: 'גביע' },
+        { key: 'medal',  emoji: '🥇', label: 'מדליה' },
+        { key: 'runner', emoji: '🏃', label: 'קצב אש' },
+        { key: 'bolt',   emoji: '⚡', label: 'חשמל' },
+        { key: 'party',  emoji: '🎉', label: 'מברוק' },
+        { key: 'laugh',  emoji: '😂', label: 'גדול' }
     ],
 
     pendingEventIds: {},
@@ -1826,6 +2126,7 @@ var FeedSocial = {
     },
 
     buildReactionsBarHtml: function (targetType, targetId, eventId, isCompact) {
+        RichText.injectStyles();
         var barId = 'rl_react_bar_' + targetType + '_' + targetId;
         var cls = 'rl_reactions_bar' + (isCompact ? ' rl_reactions_compact' : ' rl_reactions_event');
         var html = '<div id="' + barId + '" class="' + cls + '" data-target-type="' + targetType + '" data-target-id="' + targetId + '" data-event-id="' + eventId + '">';
@@ -2243,6 +2544,10 @@ var Comments = {
         var $commentInput = $('#event_new_comment_'+event.id);
         $commentInput.elastic().keypress(Comments.onNewCommentKeyPress);
         TextLimit.attach($commentInput, TextLimit.COMMENT_MAX);
+        RichText.attach($commentInput, {
+            collapsible: true,
+            onSend: function ($ta) { Comments.createComment($ta); }
+        });
 
         if (FeedSocial.eventReactionsCache[event.id]) {
             FeedSocial.applyReactionsToBar('event', event.id, FeedSocial.eventReactionsCache[event.id]);
@@ -2317,9 +2622,11 @@ var Comments = {
         var safeEventId = parseInt(eventId, 10) || 0;
         var safeCommentId = parseInt(commentId, 10) || 0;
         var safeAuthor = Utils.attrEscape(commenterName || '');
-        var safeBody = Utils.safeFeedHtml(comment || '');
+        var rawComment = comment != null ? String(comment) : '';
+        var encodedRaw = encodeURIComponent(rawComment);
+        var safeBody = Utils.safeFeedHtml(rawComment);
         var commentHtml =
-            '<span class="comment_html"><b>' + safeAuthor + '</b>: <span id="event_comment_inner_' + safeCommentId + '">' + safeBody + '</span>' +
+            '<span class="comment_html"><b>' + safeAuthor + '</b>: <span id="event_comment_inner_' + safeCommentId + '" data-raw-comment="' + encodedRaw + '">' + safeBody + '</span>' +
                 (commenterName == gMemberName ?
                     ' <a class="menu_btn" href="#" onclick="Comments.showMenu(\'' + safeEventId + '\', \'' + safeCommentId + '\'); return false;">&or;</a>' :
                     '') +
@@ -2375,6 +2682,7 @@ var Comments = {
                 $ta.elastic();
             }
             TextLimit.attach($ta, TextLimit.COMMENT_MAX);
+            RichText.attach($ta, { collapsible: false });
         }
 
         $box.slideDown(130, function () {
@@ -2566,23 +2874,36 @@ var Comments = {
         var $eventComments = $('#event_comments_' + eventId);
         var $comment = $eventComments.find('#event_comment_' + commentId);
         var $mainLine = $comment.find('> .comment_main_line').first();
-        var commentText = $mainLine.find('#event_comment_inner_' + commentId).text();
+        var $innerSpan = $mainLine.find('#event_comment_inner_' + commentId);
+        var encodedRaw = $innerSpan.attr('data-raw-comment');
+        var commentText = encodedRaw != null ? decodeURIComponent(encodedRaw) : $innerSpan.text();
 
         var $editCommentTextarea = $('<textarea class="event_edit_comment"></textarea>')
             .attr('id', 'event_edit_comment_' + eventId + '_' + commentId)
             .attr('data-original-comment', commentText)
             .val(commentText);
-        $mainLine.html($editCommentTextarea);
-        $editCommentTextarea.elastic().keydown(Comments.onEditCommentKeyDowm).blur(function(e){
-            var $textarea = $(e.target);
-            if (!$textarea.data('saving') && !TextLimit.exceeds($textarea.val(), TextLimit.COMMENT_MAX)) {
-                Comments.undoUpdateComment($textarea);
-            }
+
+        var $editActions = $('<div class="rl_edit_actions_row"></div>');
+        var $cancelEditBtn = $('<button type="button" class="rl_reply_cancel_btn">ביטול</button>');
+        var $saveEditBtn = $('<button type="button" class="rl_reply_send_btn">שמור שינויים</button>');
+
+        $cancelEditBtn.on('mousedown', function (e) { e.preventDefault(); }).on('click', function () {
+            Comments.undoUpdateComment($editCommentTextarea);
         });
+        $saveEditBtn.on('mousedown', function (e) { e.preventDefault(); }).on('click', function () {
+            Comments.updateComment($editCommentTextarea);
+        });
+        $editActions.append($cancelEditBtn).append($saveEditBtn);
+
+        $mainLine.empty().append($editCommentTextarea).append($editActions);
+        $editCommentTextarea.elastic().keydown(Comments.onEditCommentKeyDowm);
         TextLimit.attach($editCommentTextarea, TextLimit.COMMENT_MAX);
-        $editCommentTextarea.trigger('input');
+        RichText.attach($editCommentTextarea, { collapsible: false });
+        $editCommentTextarea.focus().trigger('input');
         var commentLength = $editCommentTextarea.val().length;
-        $editCommentTextarea[0].setSelectionRange(commentLength, commentLength);
+        if ($editCommentTextarea[0].setSelectionRange) {
+            $editCommentTextarea[0].setSelectionRange(commentLength, commentLength);
+        }
     },
 
     updateComment: function($commentTextarea) {
@@ -2742,17 +3063,93 @@ var Utils = {
             .replace(/[\r\n]+/g, ' ');
     },
 
-    safeFeedHtml:function (s) {
+    safeRichHtml:function (s) {
         if (s == null || s === '') return '';
-        // פענוח ישויות בסיסיות אם הגיעו מקודדות מהשרת כדי למנוע קידוד כפול (&amp;quot;), ואז סינון XSS מלא והמרת ירידות שורה ל-<br />
+        RichText.injectStyles();
+
+        // 1. נרמול ישויות בסיסיות ותגיות עיצוב ישנות פשונות (<b>, <i>, <u>) לסימני Rich Text לפני קידוד XSS מלא
         var normalized = String(s)
+            .replace(/\r\n?/g, '\n')
             .replace(/<br\s*\/?\s*>/gi, '\n')
             .replace(/&lt;/g, '<')
             .replace(/&gt;/g, '>')
             .replace(/&quot;/g, '"')
             .replace(/&#0*39;/g, "'")
-            .replace(/&amp;/g, '&');
-        return Utils.htmlEscape(normalized);
+            .replace(/&amp;/g, '&')
+            .replace(/<(?:b|strong)>([\s\S]*?)<\/(?:b|strong)>/gi, '**$1**')
+            .replace(/<(?:i|em)>([\s\S]*?)<\/(?:i|em)>/gi, '*$1*')
+            .replace(/<u>([\s\S]*?)<\/u>/gi, '__$1__');
+
+        // 2. חילוץ קישורים בטוחים בלבד (http:// או https://) למילון זמני לפני קידוד HTML כדי ש-& בפרמטרים ב-URL לא יישבר ושום javascript: לא יעבור
+        var linkTokens = [];
+        function stashLink(labelRaw, urlRaw) {
+            var cleanUrl = $.trim(String(urlRaw || ''));
+            if (!/^https?:\/\/[^\s<>"']+$/i.test(cleanUrl)) {
+                return labelRaw ? (labelRaw + ' (' + urlRaw + ')') : urlRaw;
+            }
+            var safeHref = Utils.attrEscape(cleanUrl);
+            var safeLabel = Utils.attrEscape(labelRaw || cleanUrl);
+            var idx = linkTokens.length;
+            linkTokens.push('<a class="rl_rich_link" href="' + safeHref + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">' + safeLabel + '</a>');
+            return '\u0000RLLINK' + idx + '\u0000';
+        }
+
+        // קישורי [טקסט](https://...)
+        normalized = normalized.replace(/\[([^\]\n]{1,160})\]\((https?:\/\/[^\s\)<>"']+)\)/gi, function (_m, lbl, url) {
+            return stashLink(lbl, url);
+        });
+
+        // קישורים חשופים https://... בטקסט
+        normalized = normalized.replace(/(^|[\s\(])(https?:\/\/[^\s<>"']+)/gi, function (_m, lead, url) {
+            var trailing = '';
+            var clean = url;
+            var trailMatch = clean.match(/([.,!?;:\)]+)$/);
+            if (trailMatch) {
+                trailing = trailMatch[1];
+                clean = clean.slice(0, -trailing.length);
+            }
+            return lead + stashLink(clean, clean) + trailing;
+        });
+
+        // 3. קידוד XSS מלא של כל תווי ה-HTML (<, >, &, ", ')
+        var escaped = String(normalized)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/'/g, '&#039;')
+            .replace(/"/g, '&quot;');
+
+        // 4. המרת סימני Rich Text לתגיות עיצוב בטוחות (ללא שום attributes או קלט חופשי בתגית)
+        escaped = escaped
+            .replace(/\*\*([^\n*]+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^\n*]+?)\*(?!\*)/g, '$1<em>$2</em>')
+            .replace(/__([^\n_]+?)__/g, '<u>$1</u>')
+            .replace(/~~([^\n~]+?)~~/g, '<del>$1</del>')
+            .replace(/==([^\n=]+?)==/g, '<mark class="rl_rich_mark">$1</mark>');
+
+        // 5. שורות רשימה (• פריט) וירידות שורה
+        var lines = escaped.split('\n');
+        var outLines = [];
+        for (var i = 0; i < lines.length; i++) {
+            var ln = lines[i];
+            if (/^\s*•\s+/.test(ln)) {
+                outLines.push('<span class="rl_rich_bullet">' + ln.replace(/^\s*•\s+/, '') + '</span>');
+            } else {
+                outLines.push(ln);
+            }
+        }
+        var htmlOut = outLines.join('<br />').replace(/<\/span><br \/>/g, '</span>');
+
+        // 6. החזרת הקישורים הבטוחים מתוך המילון
+        htmlOut = htmlOut.replace(/\u0000RLLINK(\d+)\u0000/g, function (_m, n) {
+            return linkTokens[parseInt(n, 10)] || '';
+        });
+
+        return htmlOut;
+    },
+
+    safeFeedHtml:function (s) {
+        return Utils.safeRichHtml(s);
     }
 };
 
