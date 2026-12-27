@@ -134,7 +134,7 @@ try {
     }
 
     $action = isset($_REQUEST['action']) ? trim((string)$_REQUEST['action']) : '';
-    $allowedReactions = array('fire', 'strong', 'clap', 'crown', 'heart');
+    $allowedReactions = array('fire', 'strong', 'clap', 'crown', 'heart', 'rocket', 'trophy', 'medal', 'runner', 'bolt', 'party', 'laugh');
 
     // 1. שליפה מרוכזת של ריאקשנים ושרשורי תגובות לרשימת אימונים בפיד
     if ($action === 'load_batch') {
