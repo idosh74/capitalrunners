@@ -12,6 +12,6 @@ return array(
     'host'    => 'localhost',
     'dbname'  => 'u574399506_tlog',
     'user'    => 'u574399506_tlog',
-    'pass'    => 'REPLACE_WITH_NEW_DB_PASSWORD', // החלף בסיסמת ה-DB החדשה שיצרת בפאנל האחסון
+    'pass'    => 'LongMayURun20@#', // החלף בסיסמת ה-DB החדשה שיצרת בפאנל האחסון
     'charset' => 'utf8'
 );
