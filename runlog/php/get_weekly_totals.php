@@ -1,69 +1,94 @@
 <?php
-
 /*
- * Get a data as input, find the date six days before and fetch the totals: distance
- * Created on Apr 8, 2012
- *
+ * Get weekly distance totals for the selected runner across visible calendar Saturdays
  */
 require_once 'ajax_page_init.php';
 
-$requestStr = isset($_GET['request']) ? $_GET['request'] : null;
-if (!isset($requestStr)) {
-	die(getErrorStatusWithDummyData("FATAL: Expecting mandatory parama : request"));
+$loggedRunnerId = (isset($memberAuthentication) && is_object($memberAuthentication)) ? (int)$memberAuthentication->getMemberId() : 0;
+if ($loggedRunnerId <= 0) {
+    die(getErrorStatusWithDummyData("Unauthorized: login required."));
+}
+
+$requestStr = isset($_GET['request']) ? $_GET['request'] : (isset($_POST['request']) ? $_POST['request'] : null);
+if ($requestStr === null) {
+    die(getErrorStatusWithDummyData("FATAL: Expecting mandatory param: request"));
 }
 
 $request = json_decode($requestStr);
+if (!is_object($request) || !isset($request->{'member_id'}) || !isset($request->{'weekends'}) || !is_array($request->{'weekends'})) {
+    die(getErrorStatusWithDummyData("Invalid weekly totals request payload."));
+}
 
-$validationResult = validatePositiveInt($request->{'member_id'});
-// we have invalid member_id - lets quit
+$targetMemberId = (int)$request->{'member_id'};
+$validationResult = validatePositiveInt($targetMemberId);
 if (!$validationResult->isValid()) {
-	die(getErrorStatusWithDummyData("Invalid member id: " . $validationResult->getMessage()));
+    die(getErrorStatusWithDummyData("Invalid member id: " . $validationResult->getMessage()));
 }
 
-$weekends = $request->{'weekends'};
+$weekends = array_slice($request->{'weekends'}, 0, 12);
+$parsedWeekends = array();
 foreach ($weekends as $weekend) {
-	$weekend = strtotime($weekend);
-	$validationResult = validatePositiveInt($weekend);
-	if (!$validationResult->isValid()) {
-		die(getErrorStatusWithDummyData("Invalid date: " . $validationResult->getMessage()));
-	}
+    $ts = strtotime((string)$weekend);
+    $validationResult = validatePositiveInt($ts);
+    if (!$validationResult->isValid()) {
+        die(getErrorStatusWithDummyData("Invalid date: " . $validationResult->getMessage()));
+    }
+    $parsedWeekends[] = $ts;
 }
 
-// Assuming we have valid request we can start and calculate the total weekly distance total
 $data = array();
 
 try {
-	$conn = getConnection();
-	$sql = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as weekly
-			FROM tl_events
-			WHERE runner_id = :runner_id
-			  AND run_type_id NOT IN (14)
-			  AND date(run_date) >= :week_start
-			  AND date(run_date) <= :week_end";
-	$sth = $conn->prepare($sql, array(
-		PDO::ATTR_CURSOR => PDO::CURSOR_FWDONLY
-	));
+    $conn = getConnection();
 
-	foreach ($weekends as $weekend) {
-		$weekend = strtotime($weekend);
-		$the_date = date('Y-m-d', $weekend);
-		$six_days_before = strtotime('-6 day', $weekend); // move six days back
-		$six_days_before_date = date('Y-m-d', $six_days_before);
+    // בדיקה האם המתאמן המחובר צופה ביומן של עצמו והגדיר תצוגת 2 ספרות עשרוניות (10.00)
+    $preferTwoDecimals = false;
+    if ($targetMemberId === $loggedRunnerId) {
+        try {
+            $stPref = $conn->prepare("SELECT COALESCE(m_two_decimal_distance, 0) AS tdd FROM tl_runners WHERE id = :id LIMIT 1");
+            $stPref->execute(array(':id' => $loggedRunnerId));
+            $prefRow = $stPref->fetch(PDO::FETCH_ASSOC);
+            if ($prefRow && (int)$prefRow['tdd'] === 1) {
+                $preferTwoDecimals = true;
+            }
+        } catch (Exception $ignore) {}
+    }
 
-		$ok = $sth->execute(array(
-			':runner_id' => $request->{'member_id'},
-			':week_start' => $six_days_before_date,
-			':week_end' => $the_date
-		));
-		if (!$ok) {
-			die(getErrorStatusWithDummyData("Failed to execute prepared statment"));
-		} else {
-			$result = $sth->fetchAll(PDO::FETCH_COLUMN, 0);
-			$data[] = $result[0];
-		}
-	}
-	echo returnJSONsuccess($data);
-	$conn = null;
+    $sql = "SELECT COUNT(*) AS cnt,
+                   (COALESCE(SUM(run_distance), 0) + COALESCE(SUM(warmup_distance), 0) + COALESCE(SUM(cooldown_distance), 0)) AS weekly
+            FROM tl_events
+            WHERE runner_id = :runner_id
+              AND run_type_id NOT IN (14)
+              AND DATE(run_date) >= :week_start
+              AND DATE(run_date) <= :week_end";
+    $sth = $conn->prepare($sql);
+
+    foreach ($parsedWeekends as $weekendTs) {
+        $weekEndDate = date('Y-m-d', $weekendTs);
+        $weekStartDate = date('Y-m-d', strtotime('-6 day', $weekendTs));
+
+        $ok = $sth->execute(array(
+            ':runner_id'  => $targetMemberId,
+            ':week_start' => $weekStartDate,
+            ':week_end'   => $weekEndDate
+        ));
+        if (!$ok) {
+            die(getErrorStatusWithDummyData("Failed to execute prepared statement"));
+        }
+
+        $row = $sth->fetch(PDO::FETCH_ASSOC);
+        if (!$row || (int)$row['cnt'] === 0) {
+            $data[] = null;
+        } else {
+            $num = round((float)$row['weekly'], 2);
+            $hasHundredths = (((int)round($num * 100)) % 10) !== 0;
+            $decimals = ($hasHundredths || $preferTwoDecimals) ? 2 : 1;
+            $data[] = number_format($num, $decimals, '.', '');
+        }
+    }
+
+    echo returnJSONsuccess($data);
+    $conn = null;
 } catch (PDOException $e) {
-	die(getErrorStatusWithDummyData($e->getMessage()));
+    die(getErrorStatusWithDummyData("Database query failed."));
 }
