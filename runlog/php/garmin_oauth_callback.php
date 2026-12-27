@@ -7,34 +7,18 @@ require_once __DIR__ . '/garmin_config.php';
 $dashboardBaseUrl = 'https://cp-runners.com/runlog/dashboard.php';
 
 // טעינה בטוחה של חיבור ה-DB ללא בדיקת Session (כדי שפתיחה מאפליקציית Garmin Connect באייפון לא תיזרק ל-404)
-$dbCandidates = array('db.php', 'database.php', 'db_connect.php', 'connection.php', 'constants.php', 'utils.php');
+if (file_exists(__DIR__ . '/db_secure_connect.php')) {
+    require_once __DIR__ . '/db_secure_connect.php';
+}
+$dbCandidates = array('constants.php', 'utils.php');
 foreach ($dbCandidates as $cand) {
     if (!function_exists('getConnection') && file_exists(__DIR__ . '/' . $cand)) {
         include_once __DIR__ . '/' . $cand;
     }
 }
-if (!function_exists('getConnection') && file_exists(__DIR__ . '/ajax_page_init.php')) {
-    $initSrc = file_get_contents(__DIR__ . '/ajax_page_init.php');
-    if (preg_match_all('/(?:require|include)(?:_once)?\s*[\(\'"\s]+([A-Za-z0-9_\-\.\/]+\.php)[\'"\)\s]*;/i', $initSrc, $m)) {
-        foreach ($m[1] as $incFile) {
-            if (stripos($incFile, 'auth') !== false || stripos($incFile, 'session') !== false) {
-                continue;
-            }
-            $fullPath = __DIR__ . '/' . ltrim($incFile, './');
-            if (!function_exists('getConnection') && file_exists($fullPath)) {
-                include_once $fullPath;
-            }
-        }
-    }
-}
-if (!function_exists('getConnection')) {
+if (!function_exists('getConnection') && function_exists('rlGetPdoConnection')) {
     function getConnection() {
-        return new PDO(
-            'mysql:host=localhost;dbname=u574399506_tlog;charset=utf8',
-            'u574399506_tlog',
-            'LongMayURun20@#',
-            array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION)
-        );
+        return rlGetPdoConnection();
     }
 }
 
@@ -70,7 +54,7 @@ try {
     if (!$stateRow) {
         // גיבוי אחרון לסשן למקרה שמישהו התחיל תהליך בדיוק בזמן העדכון
         if (session_status() === PHP_SESSION_NONE) @session_start();
-        if (!empty($_SESSION['garmin_oauth_state']) && $_SESSION['garmin_oauth_state'] === $state && !empty($_SESSION['member_id'])) {
+        if (!empty($_SESSION['garmin_oauth_state']) && hash_equals((string)$_SESSION['garmin_oauth_state'], $state) && !empty($_SESSION['member_id'])) {
             $loggedRunnerId = (int)$_SESSION['member_id'];
             $verifier = isset($_SESSION['garmin_pkce_verifier']) ? $_SESSION['garmin_pkce_verifier'] : '';
         } else {
