@@ -75,28 +75,34 @@ if (!$isAdmin) {
 
 .sec_btn {
     min-height: 38px;
-    padding: 7px 18px;
+    padding: 7px 16px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.35);
     background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
     font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     transition: transform 0.12s ease, background 0.15s ease;
 }
 .sec_btn:hover {
     background: rgba(255, 255, 255, 0.24);
     transform: translateY(-1px);
+    color: #ffffff;
 }
 .sec_btn_primary {
     background: #fde047;
-    color: #1e1035;
+    color: #1e1035 !important;
     border-color: #fde047;
 }
 .sec_btn_primary:hover {
     background: #fef08a;
+    color: #1e1035 !important;
 }
 
 .sec_status_banner {
@@ -177,6 +183,10 @@ if (!$isAdmin) {
     border-radius: 20px;
     padding: 20px 22px;
     box-shadow: 0 8px 22px rgba(76, 29, 149, 0.05);
+    margin-bottom: 18px;
+}
+.sec_grid_2 .sec_card {
+    margin-bottom: 0;
 }
 
 .sec_card_h {
@@ -190,6 +200,7 @@ if (!$isAdmin) {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -205,6 +216,88 @@ if (!$isAdmin) {
 .sec_pill_err { background: #fee2e2; color: #991b1b; }
 .sec_pill_purple { background: #ede9fe; color: #5b21b6; }
 
+/* סרגל כלים לניהול, סינון, ייצוא והתעלמות מממצאים */
+.sec_findings_toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #faf5ff;
+    border: 1px solid #ede9fe;
+    margin-bottom: 12px;
+}
+
+.sec_tabs_group {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.sec_tab_btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #d8b4fe;
+    background: #ffffff;
+    color: #4c1d95;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.sec_tab_btn.is-active {
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%);
+    color: #ffffff;
+    border-color: transparent;
+}
+
+.sec_tool_actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sec_mini_btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.sec_mini_btn:hover {
+    background: #f1f5f9;
+}
+.sec_mini_btn.is-purple {
+    border-color: #c4b5fd;
+    background: #f5f3ff;
+    color: #5b21b6;
+}
+.sec_mini_btn.is-purple:hover {
+    background: #ede9fe;
+}
+.sec_mini_btn.is-danger {
+    border-color: #fecaca;
+    background: #fff1f2;
+    color: #be123c;
+}
+
+.sec_findings_scroll {
+    max-height: 460px;
+    overflow-y: auto;
+    padding-left: 2px;
+}
+
 .sec_list {
     list-style: none;
     margin: 0;
@@ -215,8 +308,8 @@ if (!$isAdmin) {
 }
 
 .sec_list li {
-    padding: 9px 12px;
-    border-radius: 11px;
+    padding: 10px 13px;
+    border-radius: 12px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     font-size: 13.5px;
@@ -225,13 +318,76 @@ if (!$isAdmin) {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
 }
 
 .sec_list li.is-alert {
     background: #fef2f2;
     border-color: #fecaca;
-    color: #991b1b;
+    color: #7f1d1d;
+}
+
+.sec_list li.is-warn-item {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #78350f;
+}
+
+.sec_list li.is-ignored-item {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #475569;
+    opacity: 0.9;
+}
+
+.sec_finding_main {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.sec_finding_chk {
+    margin-top: 4px;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.sec_finding_body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sec_finding_cat {
+    font-size: 11.5px;
+    font-weight: 800;
+    opacity: 0.85;
+}
+
+.sec_finding_target {
+    font-family: monospace;
+    font-size: 13.5px;
+    font-weight: 800;
+    direction: ltr;
+    text-align: right;
+    word-break: break-all;
+}
+
+.sec_finding_detail {
+    font-size: 12.5px;
+    color: #334155;
+    word-break: break-word;
+}
+
+.sec_finding_btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
 .sec_table {
@@ -282,6 +438,45 @@ if (!$isAdmin) {
     line-height: 1.55;
 }
 
+/* חלונית סקירת שורות קוד / רשומת DB */
+.sec_modal_backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.sec_modal_card {
+    width: 100%;
+    max-width: 780px;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 20px 22px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+}
+.sec_modal_pre {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 12px;
+    padding: 14px;
+    font-family: monospace;
+    font-size: 12.5px;
+    direction: ltr;
+    text-align: left;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.55;
+    margin: 12px 0;
+    flex: 1;
+}
+
 @media screen and (max-width: 767px) {
     .sec_wrap { width: auto; margin: 12px 12px 42px; }
     .sec_hero { padding: 18px 16px; }
@@ -296,12 +491,13 @@ if (!$isAdmin) {
     <section class="sec_hero">
         <div>
             <h1 class="sec_hero_title">🛡️ מרכז אבטחה ושלמות נתונים</h1>
-            <div class="sec_hero_sub">סריקת קוד חיה (SHA-256), ניטור הרשאות אדמין/מאמן, זיהוי XSS וגיבויי מסד נתונים (אדמין בלבד)</div>
+            <div class="sec_hero_sub">סריקת קוד חיה (SHA-256), סקירה והתעלמות מממצאים מוכרים, ניטור הרשאות וגיבויי DB</div>
         </div>
         <div class="sec_actions_bar">
-            <button type="button" class="sec_btn sec_btn_primary" id="btnRunLiveAudit" onclick="runSecurityAction('run_audit');">🔍 הרץ סריקה חיה עכשיו</button>
-            <button type="button" class="sec_btn" id="btnApproveBaseline" onclick="approveCurrentBaseline();">✓ אשר מצב נוכחי כ-Baseline</button>
-            <button type="button" class="sec_btn" id="btnCreateBackup" onclick="createInstantBackup();">💾 צור גיבוי DB עכשיו</button>
+            <button type="button" class="sec_btn sec_btn_primary" id="btnRunLiveAudit" onclick="runSecurityAction('run_audit');">🔍 הרץ סריקה חיה</button>
+            <button type="button" class="sec_btn" id="btnApproveBaseline" onclick="approveCurrentBaseline();">✓ אשר כ-Baseline</button>
+            <button type="button" class="sec_btn" id="btnCreateBackup" onclick="createInstantBackup();">💾 צור גיבוי DB</button>
+            <a class="sec_btn" href="php/security_dashboard_api.php?action=export_findings&format=csv&scope=all">⬇ הורד ממצאים (CSV)</a>
         </div>
     </section>
 
@@ -334,18 +530,40 @@ if (!$isAdmin) {
         </div>
     </div>
 
-    <!-- שורה 1: ממצאי אבטחה ושינויי קבצים + בעלי הרשאות גבוהות -->
-    <div class="sec_grid_2">
-        <div class="sec_card">
-            <h2 class="sec_card_h">
-                <span>ממצאי סריקת קבצים, נוזקות ו-XSS</span>
-                <span id="findingsBadge" class="sec_pill sec_pill_purple">בודק...</span>
-            </h2>
+    <!-- כרטיס ראשי: ממצאי אבטחה עם סקירה, ייצוא והתעלמות -->
+    <section class="sec_card">
+        <h2 class="sec_card_h">
+            <span>ממצאי סריקת קבצים, סיסמאות בקוד, שינויים ו-XSS</span>
+            <span id="findingsBadge" class="sec_pill sec_pill_purple">בודק...</span>
+        </h2>
+
+        <div class="sec_findings_toolbar">
+            <div class="sec_tabs_group">
+                <button type="button" id="tabBtnActive" class="sec_tab_btn is-active" onclick="switchFindingsTab('active');">ממצאים פעילים (<span id="cntTabActive">0</span>)</button>
+                <button type="button" id="tabBtnIgnored" class="sec_tab_btn" onclick="switchFindingsTab('ignored');">בהתעלמות / אושרו (<span id="cntTabIgnored">0</span>)</button>
+            </div>
+
+            <div class="sec_tool_actions">
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:800; cursor:pointer;">
+                    <input type="checkbox" id="chkSelectAllFindings" onchange="toggleSelectAllFindings(this.checked);">
+                    <span>בחר הכל</span>
+                </label>
+                <button type="button" id="btnBulkIgnore" class="sec_mini_btn is-purple" onclick="bulkIgnoreSelected();">🔕 העבר מסומנים להתעלמות</button>
+                <button type="button" id="btnBulkUnignore" class="sec_mini_btn is-danger" style="display:none;" onclick="bulkUnignoreSelected();">↩ החזר מסומנים לבדיקה</button>
+                <a class="sec_mini_btn" href="php/security_dashboard_api.php?action=export_findings&format=csv&scope=all" title="פתיחה נוחה ב-Excel">📊 ייצוא CSV לאקסל</a>
+                <a class="sec_mini_btn" href="php/security_dashboard_api.php?action=export_findings&format=json&scope=all" title="קובץ JSON מלא לסקירה טכנית">📄 ייצוא JSON</a>
+            </div>
+        </div>
+
+        <div class="sec_findings_scroll">
             <ul id="secFindingsList" class="sec_list">
                 <li>טוען נתונים...</li>
             </ul>
         </div>
+    </section>
 
+    <!-- שורה 2: בעלי הרשאות גבוהות + גיבויי מסד נתונים -->
+    <div class="sec_grid_2">
         <div class="sec_card">
             <h2 class="sec_card_h">
                 <span>בעלי הרשאות Admin / Coach במסד הנתונים</span>
@@ -367,42 +585,62 @@ if (!$isAdmin) {
                 </table>
             </div>
         </div>
-    </div>
 
-    <!-- שורה 2: גיבויי מסד נתונים להורדה + קובצי PHP ששונו ב-7 הימים האחרונים -->
-    <div class="sec_grid_2">
         <div class="sec_card">
             <h2 class="sec_card_h">
                 <span>גיבויי מסד נתונים שמורים בכספת (`.sql.gz`)</span>
                 <span id="backupsCountBadge" class="sec_pill sec_pill_purple">0</span>
             </h2>
-            <ul id="secBackupsList" class="sec_list">
+            <ul id="secBackupsList" class="sec_list" style="max-height:260px; overflow-y:auto;">
                 <li>טוען רשימת גיבויים...</li>
             </ul>
         </div>
+    </div>
 
+    <!-- שורה 3: קובצי PHP ששונו לאחרונה + יומן ריצות ה-Cron -->
+    <div class="sec_grid_2">
         <div class="sec_card">
             <h2 class="sec_card_h">
                 <span>קובצי PHP ששונו ב-7 הימים האחרונים</span>
                 <span id="recentCountBadge" class="sec_pill sec_pill_purple">0</span>
             </h2>
-            <ul id="secRecentFilesList" class="sec_list" style="max-height:260px; overflow-y:auto;">
+            <ul id="secRecentFilesList" class="sec_list" style="max-height:240px; overflow-y:auto;">
                 <li>טוען...</li>
             </ul>
         </div>
-    </div>
 
-    <!-- שורה 3: היסטוריית ריצות הסוכן היומי (Cron + סריקות ידניות) -->
-    <div class="sec_card">
-        <h2 class="sec_card_h">
-            <span>יומן הרצות סוכן האבטחה (`watchdog_history.log`)</span>
-            <span id="lastCronBadge" class="sec_pill sec_pill_purple">יומן כספת</span>
-        </h2>
-        <div id="secHistoryLog" class="sec_log_box">Loading watchdog history...</div>
+        <div class="sec_card">
+            <h2 class="sec_card_h">
+                <span>יומן הרצות סוכן האבטחה (`watchdog_history.log`)</span>
+                <span id="lastCronBadge" class="sec_pill sec_pill_purple">יומן כספת</span>
+            </h2>
+            <div id="secHistoryLog" class="sec_log_box">Loading watchdog history...</div>
+        </div>
     </div>
 </main>
 
+<!-- חלונית סקירה מהירה של שורות הקוד / הרשומה לפני התעלמות -->
+<div id="secInspectModal" class="sec_modal_backdrop" onclick="if(event.target===this) closeInspectModal();">
+    <div class="sec_modal_card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <strong id="secInspectTitle" style="font-family:'Rubik',sans-serif; font-size:17px; color:#2e1065;">סקירת ממצא</strong>
+            <button type="button" class="sec_mini_btn" onclick="closeInspectModal();">✕ סגור</button>
+        </div>
+        <pre id="secInspectPre" class="sec_modal_pre">טוען תוכן לסקירה...</pre>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:12.5px; color:#64748b;">סיסמאות פעילות מוסתרות אוטומטית בתצוגה המקדימה.</span>
+            <div style="display:flex; gap:8px;">
+                <button type="button" id="secModalIgnoreBtn" class="sec_mini_btn is-purple">🔕 העבר ממצא זה להתעלמות</button>
+                <button type="button" class="sec_mini_btn" onclick="closeInspectModal();">סגור</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script type="text/javascript">
+var gLastSecurityData = null;
+var gCurrentFindingsTab = 'active';
+
 function escSec(s) {
     return $('<div>').text(s == null ? '' : String(s)).html();
 }
@@ -410,7 +648,7 @@ function escSec(s) {
 function parseSecApiResponse(rawTxt) {
     var trimmed = $.trim(rawTxt == null ? '' : String(rawTxt));
     if (!trimmed) {
-        return { _parseErr: 'השרת החזיר תשובה ריקה (ודא שהעלית את הקובץ המעודכן ל-runlog/php/security_dashboard_api.php)' };
+        return { _parseErr: 'השרת החזיר תשובה ריקה' };
     }
     try {
         return JSON.parse(trimmed);
@@ -426,16 +664,18 @@ function parseSecApiResponse(rawTxt) {
     }
 }
 
-function runSecurityAction(actionName) {
+function runSecurityAction(actionName, extraPayload) {
     $('#btnRunLiveAudit, #btnApproveBaseline').prop('disabled', true);
-    $('#secStatusText').text('מבצע סריקה חיה של כל קובצי האתר ומסד הנתונים...');
+    $('#secStatusText').text('מעדכן נתוני אבטחה...');
+
+    var postData = $.extend({ action: actionName || 'run_audit' }, extraPayload || {});
 
     $.ajax({
         url: 'php/security_dashboard_api.php',
         type: 'POST',
         dataType: 'text',
         cache: false,
-        data: { action: actionName || 'run_audit' },
+        data: postData,
         success: function (rawTxt) {
             $('#btnRunLiveAudit, #btnApproveBaseline').prop('disabled', false);
             var res = parseSecApiResponse(rawTxt);
@@ -453,6 +693,7 @@ function runSecurityAction(actionName) {
                 alert('שגיאה בטעינת נתוני האבטחה: ' + errMsg);
                 return;
             }
+            gLastSecurityData = res.data;
             renderSecurityDashboard(res.data);
         },
         error: function (xhr) {
@@ -467,8 +708,110 @@ function runSecurityAction(actionName) {
     });
 }
 
+function switchFindingsTab(tabName) {
+    gCurrentFindingsTab = (tabName === 'ignored') ? 'ignored' : 'active';
+    $('#tabBtnActive').toggleClass('is-active', gCurrentFindingsTab === 'active');
+    $('#tabBtnIgnored').toggleClass('is-active', gCurrentFindingsTab === 'ignored');
+    $('#btnBulkIgnore').toggle(gCurrentFindingsTab === 'active');
+    $('#btnBulkUnignore').toggle(gCurrentFindingsTab === 'ignored');
+    $('#chkSelectAllFindings').prop('checked', false);
+    if (gLastSecurityData) {
+        renderFindingsTabList(gLastSecurityData);
+    }
+}
+
+function toggleSelectAllFindings(checked) {
+    $('#secFindingsList .sec_finding_chk').prop('checked', !!checked);
+}
+
+function getSelectedFindingKeys() {
+    var keys = [];
+    $('#secFindingsList .sec_finding_chk:checked').each(function () {
+        var k = $(this).attr('data-fkey');
+        if (k) keys.push(k);
+    });
+    return keys;
+}
+
+function ignoreSingleFinding(fKey) {
+    runSecurityAction('ignore_findings', { keys: JSON.stringify([fKey]) });
+}
+
+function unignoreSingleFinding(fKey) {
+    runSecurityAction('unignore_findings', { keys: JSON.stringify([fKey]) });
+}
+
+function bulkIgnoreSelected() {
+    var keys = getSelectedFindingKeys();
+    if (!keys.length) {
+        alert('סמן קודם בתיבות הסימון את הממצאים שברצונך להעביר להתעלמות (או לחץ על "בחר הכל").');
+        return;
+    }
+    var note = prompt('הערת תיעוד קצרה להתעלמות מ-' + keys.length + ' הממצאים שנבחרו (אופציונלי — למשל "קובצי מערכת תקינים שנבדקו"):', 'נבדק ואושר ע"י אדמין');
+    if (note === null) return;
+    $('#chkSelectAllFindings').prop('checked', false);
+    runSecurityAction('ignore_findings', {
+        keys: JSON.stringify(keys),
+        note: note
+    });
+}
+
+function bulkUnignoreSelected() {
+    var keys = getSelectedFindingKeys();
+    if (!keys.length) {
+        alert('סמן את הממצאים שברצונך להחזיר לרשימת הבדיקה הפעילה.');
+        return;
+    }
+    $('#chkSelectAllFindings').prop('checked', false);
+    runSecurityAction('unignore_findings', {
+        keys: JSON.stringify(keys)
+    });
+}
+
+function openInspectModal(titleTxt, inspectType, inspectRef, fKey, isIgnored) {
+    $('#secInspectTitle').text('סקירת ממצא: ' + titleTxt);
+    $('#secInspectPre').text('טוען שורות קוד / נתונים מהשרת...');
+    $('#secInspectModal').css('display', 'flex');
+
+    var $igBtn = $('#secModalIgnoreBtn');
+    if (isIgnored) {
+        $igBtn.hide();
+    } else {
+        $igBtn.show().off('click').on('click', function () {
+            closeInspectModal();
+            ignoreSingleFinding(fKey);
+        });
+    }
+
+    $.ajax({
+        url: 'php/security_dashboard_api.php',
+        type: 'POST',
+        dataType: 'text',
+        data: {
+            action: 'inspect_finding',
+            inspect_type: inspectType,
+            inspect_ref: inspectRef
+        },
+        success: function (rawTxt) {
+            var res = parseSecApiResponse(rawTxt);
+            if (!res || res._parseErr || !res.status || Number(res.status.ecode) !== 0) {
+                $('#secInspectPre').text('לא ניתן לטעון תצוגה מקדימה: ' + ((res && res._parseErr) || (res && res.status && res.status.emessage) || 'שגיאה'));
+                return;
+            }
+            $('#secInspectPre').text(res.data.preview || '');
+        },
+        error: function () {
+            $('#secInspectPre').text('שגיאת תקשורת בטעינת התצוגה המקדימה.');
+        }
+    });
+}
+
+function closeInspectModal() {
+    $('#secInspectModal').hide();
+}
+
 function approveCurrentBaseline() {
-    if (!confirm('לאשר את כל קובצי הקוד הנוכחיים ואת רשימת האדמינים/מאמנים כקו הבסיס התקים (Baseline)?\nעשה זאת רק לאחר שהעלית עדכון קוד בעצמך ווידאת שאין התראות חשודות.')) {
+    if (!confirm('לאשר את כל קובצי הקוד הנוכחיים ואת רשימת האדמינים/מאמנים כקו הבסיס התקים (Baseline)?\nפעולה זו גם תאפס התראות על קבצים שהוספת או ערכת בעצמך.')) {
         return;
     }
     runSecurityAction('approve_baseline');
@@ -482,7 +825,7 @@ function createInstantBackup() {
         dataType: 'text',
         data: { action: 'create_backup' },
         success: function (rawTxt) {
-            $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB עכשיו');
+            $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB');
             var res = parseSecApiResponse(rawTxt);
             if (!res || res._parseErr || !res.status || Number(res.status.ecode) !== 0) {
                 var em = (res && res._parseErr) ? res._parseErr : (res && res.status ? res.status.emessage : 'שגיאה לא ידועה');
@@ -493,7 +836,7 @@ function createInstantBackup() {
             alert('✓ גיבוי מסד הנתונים נוצר בהצלחה: ' + res.data.backup.filename + ' (' + res.data.backup.size_kb + ' KB)');
         },
         error: function (xhr) {
-            $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB עכשיו');
+            $('#btnCreateBackup').prop('disabled', false).text('💾 צור גיבוי DB');
             alert('יצירת הגיבוי נכשלה (HTTP ' + (xhr ? xhr.status : 0) + ')');
         }
     });
@@ -503,7 +846,7 @@ function renderBackupsList(backups) {
     $('#backupsCountBadge').text(backups.length + ' גיבויים');
     var $ul = $('#secBackupsList').empty();
     if (!backups.length) {
-        $ul.append('<li><span>עדיין אין גיבויים שמורים בכספת — לחץ למעלה על "צור גיבוי DB עכשיו".</span></li>');
+        $ul.append('<li><span>עדיין אין גיבויים שמורים בכספת — לחץ למעלה על "צור גיבוי DB".</span></li>');
         return;
     }
     $.each(backups, function (_, bk) {
@@ -517,24 +860,99 @@ function renderBackupsList(backups) {
     });
 }
 
+function renderFindingsTabList(d) {
+    var activeList = d.active_findings || [];
+    var ignoredList = d.ignored_findings || [];
+
+    $('#cntTabActive').text(activeList.length);
+    $('#cntTabIgnored').text(ignoredList.length);
+
+    var listToRender = (gCurrentFindingsTab === 'ignored') ? ignoredList : activeList;
+    var $fList = $('#secFindingsList').empty();
+
+    if (activeList.length === 0) {
+        $('#findingsBadge').removeClass('sec_pill_err sec_pill_warn sec_pill_purple').addClass('sec_pill_ok').text('נקי (0 פעילים)');
+    } else {
+        $('#findingsBadge').removeClass('sec_pill_ok sec_pill_purple').addClass('sec_pill_err').text(activeList.length + ' פעילים לבדיקה');
+    }
+
+    if (!listToRender.length) {
+        if (gCurrentFindingsTab === 'active') {
+            $fList.append('<li style="background:#ecfdf5; border-color:#a7f3d0; color:#065f46;"><span>✓ אין ממצאים פתוחים! כל הקבצים ומסד הנתונים נקיים או שנסקרו והועברו להתעלמות.</span></li>');
+        } else {
+            $fList.append('<li><span>אין כרגע פריטים ברשימת ההתעלמות.</span></li>');
+        }
+        return;
+    }
+
+    $.each(listToRender, function (_, item) {
+        var isIgnored = (gCurrentFindingsTab === 'ignored');
+        var liCls = isIgnored ? 'is-ignored-item' : (item.severity === 'critical' ? 'is-alert' : 'is-warn-item');
+        var icon = isIgnored ? '🔕' : (item.severity === 'critical' ? '🚨' : '⚠️');
+
+        var $li = $('<li></li>').addClass(liCls);
+        var $main = $('<div class="sec_finding_main"></div>');
+
+        var $chk = $('<input type="checkbox" class="sec_finding_chk">').attr('data-fkey', item.key);
+        $main.append($chk);
+
+        var $body = $('<div class="sec_finding_body"></div>');
+        var metaDate = item.date ? (' • ' + escSec(item.date)) : '';
+        if (isIgnored && item.ignored_at) {
+            metaDate += ' • הועבר להתעלמות: ' + escSec(item.ignored_at) + (item.ignore_note ? (' (' + escSec(item.ignore_note) + ')') : '');
+        }
+        $body.append('<span class="sec_finding_cat">' + icon + ' ' + escSec(item.category) + metaDate + '</span>');
+        $body.append('<span class="sec_finding_target">' + escSec(item.target) + '</span>');
+        $body.append('<span class="sec_finding_detail">' + escSec(item.detail) + '</span>');
+        $main.append($body);
+
+        var $btns = $('<div class="sec_finding_btns"></div>');
+        if (item.inspect_type && item.inspect_ref) {
+            var $btnInspect = $('<button type="button" class="sec_mini_btn">👁 סקירה</button>');
+            $btnInspect.on('click', function () {
+                openInspectModal(item.target, item.inspect_type, item.inspect_ref, item.key, isIgnored);
+            });
+            $btns.append($btnInspect);
+        }
+
+        if (!isIgnored) {
+            var $btnIgnore = $('<button type="button" class="sec_mini_btn is-purple">🔕 התעלם</button>');
+            $btnIgnore.on('click', function () {
+                ignoreSingleFinding(item.key);
+            });
+            $btns.append($btnIgnore);
+        } else {
+            var $btnRestore = $('<button type="button" class="sec_mini_btn is-danger">↩ החזר לבדיקה</button>');
+            $btnRestore.on('click', function () {
+                unignoreSingleFinding(item.key);
+            });
+            $btns.append($btnRestore);
+        }
+
+        $li.append($main).append($btns);
+        $fList.append($li);
+    });
+}
+
 function renderSecurityDashboard(d) {
     var $banner = $('#secStatusBanner').removeClass('is-healthy is-warning is-critical');
     $('#secCheckedAt').text('נבדק לאחרונה: ' + d.checked_at);
 
     if (d.overall_state === 'critical') {
         $banner.addClass('is-critical');
-        $('#secStatusText').text('🚨 נמצאו ' + d.critical_count + ' ממצאים הדורשים בדיקה מיידית (שינויי קבצים / הרשאות / קוד חשוד)!');
+        $('#secStatusText').text('🚨 נמצאו ' + d.critical_count + ' ממצאים פתוחים לבדיקה — ניתן לסקור כל שורה ב-"👁 סקירה", להוריד CSV או לסמן "🔕 התעלם" על קבצים מוכרים.');
     } else if (d.overall_state === 'warning') {
         $banner.addClass('is-warning');
         $('#secStatusText').text(!d.has_baseline
-            ? '⚠️ טרם נשמר Baseline מאושר — בדוק למטה שהכל תקין ולחץ למעלה על "אשר מצב נוכחי כ-Baseline".'
+            ? '⚠️ טרם נשמר Baseline מאושר — לחץ למעלה על "✓ אשר כ-Baseline".'
             : '⚠️ המערכת תקינה עם ' + d.warning_count + ' אזהרות קלות לבדיקה.');
     } else {
         $banner.addClass('is-healthy');
-        $('#secStatusText').text('✅ כל הבדיקות תקינות! חתימות הקוד (SHA-256), הרשאות ה-DB ושלמות האימונים תואמים במלואם ל-Baseline.');
+        var igCount = (d.ignored_findings || []).length;
+        var igSuffix = igCount > 0 ? (' (' + igCount + ' פריטים מוכרים בהתעלמות)') : '';
+        $('#secStatusText').text('✅ כל הבדיקות הפעילות תקינות! חתימות הקוד, ההרשאות ושלמות האימונים מאומתים' + igSuffix + '.');
     }
 
-    // KPIs
     $('#kpiFilesCount').text(d.files_monitored);
     $('#kpiBaselineDate').text(d.has_baseline ? ('Baseline מאושר: ' + d.baseline_created_at) : 'אין עדיין Baseline שמור');
     $('#kpiEventsCount').text(Number(d.metrics.events_count).toLocaleString('en-US') + ' אימונים');
@@ -549,55 +967,8 @@ function renderSecurityDashboard(d) {
     }
     $('#kpiVaultState').text(d.vault_outside_web ? 'כספת מחוץ ל-runlog הציבורית' : 'כספת מוגנת ב-.htaccess');
 
-    // ממצאים ושינויי קבצים
-    var $fList = $('#secFindingsList').empty();
-    var findingsCount = 0;
+    renderFindingsTabList(d);
 
-    $.each(d.suspicious_files || [], function (_, sf) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>🚨 דפוס קוד חשוד בקובץ <strong dir="ltr">' + escSec(sf.file) + '</strong>: ' + escSec(sf.hits.join(', ')) + '</span><span>' + escSec(sf.mtime) + '</span></li>');
-    });
-    $.each(d.exposed_secrets || [], function (_, es) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>🚨 קובץ רגיש חשוף בתיקייה ציבורית: <strong dir="ltr">' + escSec(es) + '</strong></span></li>');
-    });
-    $.each(d.xss_suspects || [], function (_, xs) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>🚨 חשד ל-XSS ב-DB (' + escSec(xs.table) + ' #' + xs.id + '): <code>' + escSec(xs.snippet) + '</code></span></li>');
-    });
-    $.each(d.privilege_diffs || [], function (_, pd) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>🚨 ' + escSec(pd) + '</span></li>');
-    });
-    $.each(d.metrics_diffs || [], function (_, md) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>🚨 ' + escSec(md) + '</span></li>');
-    });
-    $.each((d.file_changes && d.file_changes.added) || [], function (_, fa) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>➕ קובץ חדש נוסף מאז ה-Baseline: <strong dir="ltr">' + escSec(fa.file) + '</strong></span><span>' + escSec(fa.date) + '</span></li>');
-    });
-    $.each((d.file_changes && d.file_changes.modified) || [], function (_, fm) {
-        findingsCount++;
-        $fList.append('<li class="is-alert"><span>✏️ קובץ שונה מאז ה-Baseline: <strong dir="ltr">' + escSec(fm.file) + '</strong></span><span>' + escSec(fm.date) + '</span></li>');
-    });
-    $.each((d.file_changes && d.file_changes.deleted) || [], function (_, fd) {
-        findingsCount++;
-        $fList.append('<li><span>🗑️ קובץ שהיה ב-Baseline הוסר: <strong dir="ltr">' + escSec(fd.file) + '</strong></span></li>');
-    });
-    $.each(d.anomalous_events || [], function (_, ae) {
-        findingsCount++;
-        $fList.append('<li><span>⚠️ אימון חריג ב-tl_events (ID #' + escSec(ae.id) + ', מרחק: ' + escSec(ae.run_distance) + ', זמן: ' + escSec(ae.run_time) + ')</span></li>');
-    });
-
-    if (findingsCount === 0) {
-        $('#findingsBadge').removeClass('sec_pill_err sec_pill_warn sec_pill_purple').addClass('sec_pill_ok').text('נקי (0 חריגות)');
-        $fList.append('<li style="background:#ecfdf5; border-color:#a7f3d0; color:#065f46;"><span>✓ לא נמצאו קובצי Webshell, קבצים שהשתנו ללא אישור, חשיפת סודות או הזרקות XSS במסד הנתונים.</span></li>');
-    } else {
-        $('#findingsBadge').removeClass('sec_pill_ok sec_pill_purple').addClass('sec_pill_err').text(findingsCount + ' ממצאים');
-    }
-
-    // טבלת אדמינים ומאמנים
     var privs = d.privileged_users || [];
     $('#privCountBadge').text(privs.length + ' מורשים');
     var $ptb = $('#secPrivTbody').empty();
@@ -615,10 +986,8 @@ function renderSecurityDashboard(d) {
         );
     });
 
-    // גיבויים
     renderBackupsList(d.backups || []);
 
-    // קבצים אחרונים
     var rec = d.recent_modified || [];
     $('#recentCountBadge').text(rec.length + ' קבצים');
     var $rList = $('#secRecentFilesList').empty();
@@ -630,12 +999,11 @@ function renderSecurityDashboard(d) {
         });
     }
 
-    // לוג ריצות Cron
     var logs = d.history_log || [];
     if (d.last_cron_report && d.last_cron_report.ran_at) {
         $('#lastCronBadge').text('ריצת Cron אחרונה: ' + d.last_cron_report.ran_at);
     }
-    $('#secHistoryLog').text(logs.length ? logs.join('\n') : 'טרם נרשמו הרצות ב-watchdog_history.log (לחץ על "אשר מצב נוכחי כ-Baseline" או הגדר את ה-Cron היומי).');
+    $('#secHistoryLog').text(logs.length ? logs.join('\n') : 'טרם נרשמו הרצות ב-watchdog_history.log.');
 }
 
 $(document).ready(function () {
