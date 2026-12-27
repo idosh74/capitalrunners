@@ -30,7 +30,7 @@ $WATCHDOG_CONFIG = array(
     'telegram_chat_id'       => '', // למשל: '987654321'
 
     // התראות למייל
-    'alert_email'            => 'eyaloren86@gmail.com', // למשל: 'eyal@example.com'
+    'alert_email'            => '', // למשל: 'eyal@example.com'
     'from_email'             => 'security@cp-runners.com',
 
     // האם לשלוח הודעת "הכל תקין" יומית גם כשאין ממצאים חריגים? (false = שולח התראה רק כשיש ממצא, או ביום ראשון כדוח שבועי)
@@ -162,7 +162,8 @@ function wdConnectDb($scanRoot) {
         if (is_file($sc) && is_readable($sc)) {
             $cfg = include $sc;
             if (is_array($cfg) && !empty($cfg['dbname']) && !empty($cfg['user'])) {
-                $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8', $cfg['host'], $cfg['dbname']);
+                $port = !empty($cfg['port']) ? (int)$cfg['port'] : 3306;
+                $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8', $cfg['host'], $port, $cfg['dbname']);
                 return new PDO($dsn, $cfg['user'], $cfg['pass'], array(
                     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -716,6 +717,27 @@ try {
     }
 
     $reportText = implode("\n", $lines) . "\n";
+
+    // שמירת הדוח המובנה האחרון כ-JSON עבור דשבורד האבטחה באתר
+    $structuredReport = array(
+        'ran_at'           => date('Y-m-d H:i:s'),
+        'mode'             => $mode,
+        'scan_root'        => $scanRoot,
+        'vault_dir'        => $vaultDir,
+        'files_count'      => count($fsResult['files']),
+        'metrics'          => $dbResult['metrics'],
+        'privileged_users' => array_values($dbResult['privileged_users']),
+        'alerts'           => $alerts,
+        'warnings'         => $warnings,
+        'info_notes'       => $infoNotes,
+        'recent_modified'  => $fsResult['recent_modified'],
+        'suspicious_files' => $fsResult['suspicious_files'],
+        'exposed_secrets'  => $fsResult['exposed_secrets'],
+        'xss_suspects'     => $dbResult['xss_suspects'],
+        'anomalous_events' => $dbResult['anomalous_events'],
+        'backup_info'      => $backupInfo
+    );
+    @file_put_contents($vaultDir . '/last_report.json', json_encode($structuredReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
     // שמירה ללוג ההיסטורי בכספת
     $logLine = sprintf(
