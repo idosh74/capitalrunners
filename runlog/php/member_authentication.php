@@ -2,12 +2,45 @@
 
 require_once 'constants.php';
 require_once 'DBLogger.php';
+if (!function_exists('getConnection') && file_exists(__DIR__ . '/utils.php')) {
+    require_once __DIR__ . '/utils.php';
+}
 
 /**
  * Manages the aspects of authenticating a member
  */
 class memberAuthentication
 {
+    private function ensureSessionStarted()
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            @session_start();
+        }
+    }
+
+    private function isHttpsRequest()
+    {
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    }
+
+    private function sendAuthCookieHeader($value, $expiresAt)
+    {
+        $secure = $this->isHttpsRequest();
+        if (PHP_VERSION_ID >= 70300) {
+            setcookie(AUTH_COOKIE_NAME, $value, array(
+                'expires'  => $expiresAt,
+                'path'     => '/',
+                'secure'   => $secure,
+                'httponly' => true,
+                'samesite' => 'Lax'
+            ));
+        } else {
+            setcookie(AUTH_COOKIE_NAME, $value, $expiresAt, '/; samesite=Lax', '', $secure, true);
+        }
+    }
+
     /**
      * Tests if current member is authenticated according to this order:
      * 1. If an authentication session value exists
@@ -15,8 +48,8 @@ class memberAuthentication
      */
     public function isMemberAuthenticated()
     {
-        session_start();
-        if (isset($_SESSION[AUTH_SESSION_KEY_NAME]))
+        $this->ensureSessionStarted();
+        if (isset($_SESSION[AUTH_SESSION_KEY_NAME]) && (int)$_SESSION[AUTH_SESSION_KEY_NAME] > 0)
         {
             return true;
         }
@@ -25,28 +58,23 @@ class memberAuthentication
             $cookieAuth = $this->getCookieAuth();
             if (empty($cookieAuth))
             {
-                // authentication cookie is not valid
                 return false;
             }
             else
             {
-                $memberId = $cookieAuth[0];
-                $this->setSessionAuth($memberId);
+                $memberId = (int)$cookieAuth[0];
+                $this->setSessionAuth($memberId, false);
                 return true;
             }
         }
     }
 
     /**
-     * Returns the authenticated member id if member is authenticated, null otherwise. The value is
-     * taken from a session variable which currently only holds the member id but could hold more
-     * stuff in the future
-     *
-     * @return string the authenticated member id if member is authenticated, null otherwise
+     * Returns the authenticated member id if member is authenticated, empty string otherwise.
      */
     public function getMemberId()
     {
-        session_start();
+        $this->ensureSessionStarted();
         if (isset($_SESSION[AUTH_SESSION_KEY_NAME]))
         {
             return $_SESSION[AUTH_SESSION_KEY_NAME];
@@ -57,45 +85,45 @@ class memberAuthentication
         }
     }
 
-public function getStravaId()
+    public function getStravaId()
     {
-		$conn = getConnection();
-		$sql = "SELECT s_client_id FROM tl_runners WHERE tl_runners.id = '{$this->getMemberId()}'";
-		$stmt = $conn->query($sql);
-		$result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-		if (empty($result))
-		{
-			// no member with such an id
-			return '';
-		}
-
-		$stravaId = $result[0]['s_client_id'];
-		
-		return $stravaId;
+        $memberId = (int)$this->getMemberId();
+        if ($memberId <= 0) {
+            return '';
+        }
+        $conn = getConnection();
+        $stmt = $conn->prepare("SELECT s_client_id FROM tl_runners WHERE tl_runners.id = ? LIMIT 1");
+        $stmt->execute(array($memberId));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return '';
+        }
+        return $row['s_client_id'];
     }
-    
+
     public function getMemberName()
     {
-        session_start();
+        $this->ensureSessionStarted();
         if (isset($_SESSION[MEMBER_NAME_SESSION_KEY_NAME]))
         {
             return $_SESSION[MEMBER_NAME_SESSION_KEY_NAME];
         }
         else
         {
+            $memberId = (int)$this->getMemberId();
+            if ($memberId <= 0) {
+                return '';
+            }
             $conn = getConnection();
-            $sql = "SELECT member_name FROM tl_runners WHERE tl_runners.id = ?";
-            //$sql = "SELECT member_name FROM tl_runners WHERE tl_runners.id = '{$this->getMemberId()}'";
-            $stmt = $conn->prepare($sql);
-            $stmt->execute(array($this->getMemberId()));
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (empty($result))
+            $stmt = $conn->prepare("SELECT member_name FROM tl_runners WHERE tl_runners.id = ? LIMIT 1");
+            $stmt->execute(array($memberId));
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row)
             {
-                // no member with such an id
                 return '';
             }
 
-            $memberName = $result[0]['member_name'];
+            $memberName = $row['member_name'];
             $_SESSION[MEMBER_NAME_SESSION_KEY_NAME] = $memberName;
 
             return $memberName;
@@ -104,26 +132,27 @@ public function getStravaId()
 
     public function isAdmin()
     {
-        session_start();
+        $this->ensureSessionStarted();
         if (isset($_SESSION[MEMBER_ADMIN_SESSION_KEY_NAME]))
         {
             return $_SESSION[MEMBER_ADMIN_SESSION_KEY_NAME];
         }
         else
         {
+            $memberId = (int)$this->getMemberId();
+            if ($memberId <= 0) {
+                return '';
+            }
             $conn = getConnection();
-            $sql = "SELECT m_is_admin FROM tl_runners WHERE tl_runners.id = ?";
-            //$sql = "SELECT member_name FROM tl_runners WHERE tl_runners.id = '{$this->getMemberId()}'";
-            $stmt = $conn->prepare($sql);
-            $stmt->execute(array($this->getMemberId()));
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (empty($result))
+            $stmt = $conn->prepare("SELECT m_is_admin FROM tl_runners WHERE tl_runners.id = ? LIMIT 1");
+            $stmt->execute(array($memberId));
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row)
             {
-                // no member with such an id
                 return '';
             }
 
-            $isAdmin = $result[0]['m_is_admin'];
+            $isAdmin = $row['m_is_admin'];
             $_SESSION[MEMBER_ADMIN_SESSION_KEY_NAME] = $isAdmin;
 
             return $isAdmin;
@@ -132,26 +161,27 @@ public function getStravaId()
 
     public function isCoach()
     {
-        session_start();
+        $this->ensureSessionStarted();
         if (isset($_SESSION[MEMBER_COACH_SESSION_KEY_NAME]))
         {
             return $_SESSION[MEMBER_COACH_SESSION_KEY_NAME];
         }
         else
         {
+            $memberId = (int)$this->getMemberId();
+            if ($memberId <= 0) {
+                return '';
+            }
             $conn = getConnection();
-            $sql = "SELECT m_is_coach FROM tl_runners WHERE tl_runners.id = ?";
-            //$sql = "SELECT member_name FROM tl_runners WHERE tl_runners.id = '{$this->getMemberId()}'";
-            $stmt = $conn->prepare($sql);
-            $stmt->execute(array($this->getMemberId()));
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (empty($result))
+            $stmt = $conn->prepare("SELECT m_is_coach FROM tl_runners WHERE tl_runners.id = ? LIMIT 1");
+            $stmt->execute(array($memberId));
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row)
             {
-                // no member with such an id
                 return '';
             }
 
-            $isCoach = $result[0]['m_is_coach'];
+            $isCoach = $row['m_is_coach'];
             $_SESSION[MEMBER_COACH_SESSION_KEY_NAME] = $isCoach;
 
             return $isCoach;
@@ -160,23 +190,19 @@ public function getStravaId()
 
     public function showWeigth()
     {
-        
-            $conn = getConnection();
-            $sql = "SELECT m_show_weight FROM tl_runners WHERE tl_runners.id = ?";
-            $stmt = $conn->prepare($sql);
-            $stmt->execute(array($this->getMemberId()));
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (empty($result))
-            {
-                // no member with such an id
-                return '';
-            }
-
-            $showWeigth = $result[0]['m_show_weight'];
-            
-
-            return $showWeigth;
-        
+        $memberId = (int)$this->getMemberId();
+        if ($memberId <= 0) {
+            return '';
+        }
+        $conn = getConnection();
+        $stmt = $conn->prepare("SELECT m_show_weight FROM tl_runners WHERE tl_runners.id = ? LIMIT 1");
+        $stmt->execute(array($memberId));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row)
+        {
+            return '';
+        }
+        return $row['m_show_weight'];
     }
 
     public function redirectToLoginPage()
@@ -186,38 +212,52 @@ public function getStravaId()
             DBLogger::log(LOGGER_DBG, debug_backtrace(), 'Unauthenticated user. Redirect to login page');
         }
         header("Location: login.php");
-      	exit();
+        exit();
     }
 
     public function login($memberEmail, $memberPassword, $rememberMe)
     {
-    	if (empty($memberEmail) || empty($memberPassword))
-    	{
-    		return false;
-    	}
-    	
-    	if (!filter_var($memberEmail, FILTER_VALIDATE_EMAIL))
-    	{
-    		return false;
-    	}
-    	
-        $conn = getConnection();
-        //$sql = "SELECT * FROM tl_runners WHERE tl_runners.email = '$memberEmail' AND tl_runners.member_num = '$memberPassword'";
-        $sql = "SELECT * FROM tl_runners WHERE tl_runners.email = ? AND tl_runners.member_num = ?";
-        $stmt = $conn->prepare($sql);
-        $stmt->execute(array($memberEmail, $memberPassword));
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (empty($result))
+        $memberEmail = trim((string)$memberEmail);
+        $memberPassword = (string)$memberPassword;
+        if ($memberEmail === '' || $memberPassword === '')
         {
-            // no member with such an email or password
             return false;
         }
 
-        $memberId = $result[0]['id'];
-        $this->setSessionAuth($memberId);
+        if (!filter_var($memberEmail, FILTER_VALIDATE_EMAIL))
+        {
+            return false;
+        }
+
+        $conn = getConnection();
+        $stmt = $conn->prepare("SELECT id, member_num FROM tl_runners WHERE LOWER(TRIM(tl_runners.email)) = LOWER(?) LIMIT 1");
+        $stmt->execute(array($memberEmail));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row)
+        {
+            return false;
+        }
+
+        $storedPassword = (string)$row['member_num'];
+        $passwordMatched = false;
+
+        // תמיכה הן בסיסמאות מוצפנות (bcrypt/argon2) והן בסיסמאות הקיימות במערכת
+        if (strpos($storedPassword, '$2y$') === 0 || strpos($storedPassword, '$argon2') === 0) {
+            $passwordMatched = password_verify($memberPassword, $storedPassword);
+        } else {
+            $passwordMatched = hash_equals($storedPassword, $memberPassword);
+        }
+
+        if (!$passwordMatched)
+        {
+            return false;
+        }
+
+        $memberId = (int)$row['id'];
+        $this->setSessionAuth($memberId, true);
         if ($rememberMe)
         {
-            $this->setCookieAuth($memberId, $memberPassword);
+            $this->setCookieAuth($memberId, $storedPassword);
         }
 
         return true;
@@ -225,63 +265,76 @@ public function getStravaId()
 
     public function logout()
     {
+        $this->ensureSessionStarted();
+        $_SESSION = array();
+        $this->sendAuthCookieHeader('', time() - AUTH_COOKIE_DURATION);
         setcookie(AUTH_COOKIE_NAME, '', time() - AUTH_COOKIE_DURATION);
-        session_destroy();
+        @session_destroy();
     }
 
     private function getCookieAuth()
     {
         if (!isset($_COOKIE[AUTH_COOKIE_NAME]))
         {
-            // no auth cookie sent from client
             return null;
         }
 
-        $cookieAuth = explode('-', openssl_decrypt($_COOKIE[AUTH_COOKIE_NAME], "AES-256-CBC", AUTH_SECRET_KEY));
+        $decrypted = @openssl_decrypt($_COOKIE[AUTH_COOKIE_NAME], "AES-256-CBC", AUTH_SECRET_KEY);
+        if (!is_string($decrypted) || $decrypted === '')
+        {
+            return null;
+        }
+
+        $cookieAuth = explode('-', $decrypted);
         if (!is_array($cookieAuth) || count($cookieAuth) != 2)
         {
-            // cookie auth structure is not valid
             return null;
         }
 
         $memberId = $cookieAuth[0];
-        if (!is_numeric($memberId) || intval($memberId) < 0)
+        if (!is_numeric($memberId) || intval($memberId) <= 0)
         {
-            // member id is not a positive integer
             return null;
         }
         $memberId = intval($memberId);
 
         $conn = getConnection();
-        $sql = "SELECT tl_runners.id as member_id, tl_runners.member_num as member_password FROM tl_runners WHERE tl_runners.id = $memberId";
-        $stmt = $conn->query($sql);
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (empty($result))
+        $stmt = $conn->prepare("SELECT tl_runners.id AS member_id, tl_runners.member_num AS member_password FROM tl_runners WHERE tl_runners.id = ? LIMIT 1");
+        $stmt->execute(array($memberId));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row)
         {
-            // no member with such an id exists
             return null;
         }
 
-        $memberHash = $cookieAuth[1];
-        if ($memberHash != md5($memberId . '-' . $result[0]['member_password']))
+        $memberHash = (string)$cookieAuth[1];
+        $expectedHash = md5($memberId . '-' . (string)$row['member_password']);
+        if (!hash_equals($expectedHash, $memberHash))
         {
-            // cookie hashed info is not valid
             return null;
         }
 
         return $cookieAuth;
     }
 
-    private function setCookieAuth($memberId, $memberPassword)
+    private function setCookieAuth($memberId, $storedPassword)
     {
-        $memberHash = md5("$memberId-$memberPassword");
-        $cookieAuth = openssl_encrypt("$memberId-$memberHash", "AES-256-CBC", AUTH_SECRET_KEY);
-        setcookie(AUTH_COOKIE_NAME, $cookieAuth, time() + AUTH_COOKIE_DURATION);
+        $memberHash = md5("$memberId-$storedPassword");
+        $cookieAuth = @openssl_encrypt("$memberId-$memberHash", "AES-256-CBC", AUTH_SECRET_KEY);
+        $this->sendAuthCookieHeader($cookieAuth, time() + AUTH_COOKIE_DURATION);
     }
 
-    private function setSessionAuth($memberId)
+    private function setSessionAuth($memberId, $regenerate = false)
     {
-        session_start();
-        $_SESSION[AUTH_SESSION_KEY_NAME] = $memberId;
+        $this->ensureSessionStarted();
+        if ($regenerate) {
+            @session_regenerate_id(true);
+        }
+        $_SESSION[AUTH_SESSION_KEY_NAME] = (int)$memberId;
+        unset(
+            $_SESSION[MEMBER_NAME_SESSION_KEY_NAME],
+            $_SESSION[MEMBER_ADMIN_SESSION_KEY_NAME],
+            $_SESSION[MEMBER_COACH_SESSION_KEY_NAME]
+        );
     }
 }
