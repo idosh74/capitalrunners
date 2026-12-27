@@ -36,17 +36,26 @@ function sdSanitizeUtf8($value) {
         return $clean;
     }
     if (is_string($value)) {
-        if (function_exists('mb_check_encoding') && mb_check_encoding($value, 'UTF-8')) {
+        if (function_exists('mb_check_encoding') && @mb_check_encoding($value, 'UTF-8')) {
             return $value;
         }
-        if (function_exists('mb_convert_encoding')) {
-            return mb_convert_encoding($value, 'UTF-8', 'UTF-8, Windows-1255, ISO-8859-8, ISO-8859-1');
-        }
+        // ב-PHP 8+ הפונקציה mb_convert_encoding זורקת ValueError על "Windows-1255", לכן נשתמש ב-iconv ל-CP1255 או ב-ISO-8859-8 הבטוח
         if (function_exists('iconv')) {
-            $conv = @iconv('UTF-8', 'UTF-8//IGNORE', $value);
-            if ($conv !== false) return $conv;
+            $conv1255 = @iconv('WINDOWS-1255', 'UTF-8//IGNORE', $value);
+            if ($conv1255 !== false && $conv1255 !== '') {
+                return $conv1255;
+            }
+            $convUtf = @iconv('UTF-8', 'UTF-8//IGNORE', $value);
+            if ($convUtf !== false) {
+                return $convUtf;
+            }
         }
-        return preg_replace('/[^\x09\x0A\x0D\x20-\x7E\xC0-\xF7]/', '?', $value);
+        if (function_exists('mb_convert_encoding')) {
+            try {
+                return @mb_convert_encoding($value, 'UTF-8', 'ISO-8859-8');
+            } catch (Throwable $e) {}
+        }
+        return preg_replace('/[^\x09\x0A\x0D\x20-\x7E]/', '?', $value);
     }
     return $value;
 }
@@ -992,15 +1001,13 @@ try {
             exit;
         }
 
-        // ברירת מחדל: CSV בעברית תקינה (UTF-8 BOM) שנפתח ישר ב-Excel
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="cprunners_security_findings_' . $stamp . '.csv"');
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, array('סטטוס', 'חומרה', 'קטגוריה', 'קובץ / יעד', 'פירוט הממצא', 'תאריך עדכון', 'תאריך התעלמות', 'הערת מנהל', 'מזהה ממצא (Key)'));
+        // ברירת מחדל: בניית CSV בזיכרון קודם (למניעת פלט שגיאה לתוך קובץ ההורדה) עם UTF-8 BOM ל-Excel
+        $mem = fopen('php://temp', 'r+');
+        fwrite($mem, "\xEF\xBB\xBF");
+        fputcsv($mem, array('סטטוס', 'חומרה', 'קטגוריה', 'קובץ / יעד', 'פירוט הממצא', 'תאריך עדכון', 'תאריך התעלמות', 'הערת מנהל', 'מזהה ממצא (Key)'));
         foreach ($rowsToExport as $r) {
             $cleanR = sdSanitizeUtf8($r);
-            fputcsv($out, array(
+            fputcsv($mem, array(
                 $cleanR['status_label'],
                 $cleanR['severity'] === 'critical' ? 'קריטי' : 'אזהרה',
                 $cleanR['category'],
@@ -1012,7 +1019,15 @@ try {
                 $cleanR['key']
             ));
         }
-        fclose($out);
+        rewind($mem);
+        $csvOutput = stream_get_contents($mem);
+        fclose($mem);
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="cprunners_security_findings_' . $stamp . '.csv"');
+        header('Content-Length: ' . strlen($csvOutput));
+        header('Cache-Control: no-store, no-cache');
+        echo $csvOutput;
         exit;
     }
 
