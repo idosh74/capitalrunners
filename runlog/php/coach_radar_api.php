@@ -364,14 +364,15 @@ function crLoadLastCoachCommentsMap($conn) {
 }
 
 try {
-    if (function_exists('getConnection')) {
+    if (file_exists(__DIR__ . '/db_secure_connect.php')) {
+        require_once __DIR__ . '/db_secure_connect.php';
+    }
+    if (function_exists('rlGetPdoConnection')) {
+        $conn = rlGetPdoConnection();
+    } elseif (function_exists('getConnection')) {
         $conn = getConnection();
     } else {
-        $conn = new PDO(
-            'mysql:host=localhost;dbname=u574399506_tlog;charset=utf8',
-            'u574399506_tlog',
-            'LongMayURun20@#'
-        );
+        throw new Exception('חיבור למסד הנתונים אינו זמין.');
     }
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $conn->exec("SET NAMES utf8");
@@ -396,6 +397,23 @@ try {
         if ($eventId <= 0 || $commentText === '') {
             echo json_encode(array(
                 'status' => array('ecode' => 0, 'emessage' => 'נא להזין תוכן להערת המאמן.'),
+                'data'   => null
+            ));
+            exit;
+        }
+        $commentLen = function_exists('mb_strlen') ? mb_strlen($commentText, 'UTF-8') : strlen($commentText);
+        if ($commentLen > 2000) {
+            echo json_encode(array(
+                'status' => array('ecode' => 0, 'emessage' => 'הערת המאמן ארוכה מדי (מקסימום 2,000 תווים).'),
+                'data'   => null
+            ));
+            exit;
+        }
+        $stChkEv = $conn->prepare("SELECT id FROM tl_events WHERE id = :eid LIMIT 1");
+        $stChkEv->execute(array(':eid' => $eventId));
+        if (!$stChkEv->fetch(PDO::FETCH_ASSOC)) {
+            echo json_encode(array(
+                'status' => array('ecode' => 0, 'emessage' => 'האימון המבוקש לא נמצא.'),
                 'data'   => null
             ));
             exit;
