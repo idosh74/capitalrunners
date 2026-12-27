@@ -6,21 +6,45 @@ if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
 
 if (!function_exists('rlLoadDbConfig')) {
     function rlLoadDbConfig() {
-        // חיפוש קובץ הסודות קודם כל מחוץ לתיקייה הציבורית (public_html), ואם לא נמצא - בתוך php/db_secret.php
+        // חיפוש runlog_db_secret.php בכל הרמות האפשריות מעל runlog/php/ (למשל capitalrunners/runlog_db_secret.php או מחוץ ל-public_html)
         $candidates = array(
+            dirname(dirname(dirname(dirname(__DIR__)))) . '/runlog_db_secret.php',
             dirname(dirname(dirname(__DIR__))) . '/runlog_db_secret.php',
             dirname(dirname(__DIR__)) . '/runlog_db_secret.php',
+            dirname(__DIR__) . '/runlog_db_secret.php',
+            __DIR__ . '/runlog_db_secret.php',
             __DIR__ . '/db_secret.php'
         );
         foreach ($candidates as $path) {
-            if (@is_readable($path)) {
+            if (@is_file($path) && @is_readable($path)) {
                 $cfg = include $path;
-                if (is_array($cfg) && !empty($cfg['dbname']) && !empty($cfg['user'])) {
+                if (
+                    is_array($cfg)
+                    && !empty($cfg['dbname'])
+                    && !empty($cfg['user'])
+                    && isset($cfg['pass'])
+                    && $cfg['pass'] !== 'REPLACE_WITH_NEW_DB_PASSWORD'
+                ) {
                     return $cfg;
                 }
             }
         }
-        // גיבוי לקבועים קיימים אם כבר הוגדרו ב-constants.php / db_config.php של המערכת
+
+        // גיבוי אוטומטי למשתנים הגלובליים של config.php הקיים במערכת ($HOSTNAME, $DBNAME, $USERNAME, $PASSWORD)
+        global $HOSTNAME, $DBNAME, $USERNAME, $PASSWORD;
+        if (empty($DBNAME) && @is_readable(__DIR__ . '/config.php')) {
+            require_once __DIR__ . '/config.php';
+        }
+        if (!empty($HOSTNAME) && !empty($DBNAME) && !empty($USERNAME)) {
+            return array(
+                'host'    => $HOSTNAME,
+                'dbname'  => $DBNAME,
+                'user'    => $USERNAME,
+                'pass'    => isset($PASSWORD) ? $PASSWORD : '',
+                'charset' => 'utf8'
+            );
+        }
+
         if (defined('DB_HOST') && defined('DB_NAME') && defined('DB_USER') && defined('DB_PASS')) {
             return array(
                 'host'    => DB_HOST,
@@ -30,31 +54,21 @@ if (!function_exists('rlLoadDbConfig')) {
                 'charset' => 'utf8'
             );
         }
-        throw new RuntimeException('Database configuration file (db_secret.php) was not found.');
+
+        throw new RuntimeException('Database configuration file (runlog_db_secret.php) was not found or password placeholder was not updated.');
     }
 }
 
 if (!function_exists('rlGetPdoConnection')) {
     function rlGetPdoConnection() {
-        if (function_exists('getConnection')) {
-            $conn = getConnection();
-            $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            $conn->exec("SET NAMES utf8");
-            return $conn;
-        }
         $cfg = rlLoadDbConfig();
-        $dsn = sprintf(
-            'mysql:host=%s;dbname=%s;charset=%s',
-            $cfg['host'],
-            $cfg['dbname'],
-            !empty($cfg['charset']) ? $cfg['charset'] : 'utf8'
-        );
+        $charset = !empty($cfg['charset']) ? $cfg['charset'] : 'utf8';
+        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $cfg['host'], $cfg['dbname'], $charset);
         $conn = new PDO($dsn, $cfg['user'], $cfg['pass'], array(
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8",
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false
         ));
-        $conn->exec("SET NAMES utf8");
         return $conn;
     }
 }
