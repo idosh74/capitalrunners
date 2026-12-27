@@ -110,14 +110,15 @@ function buildReactionSummaryForTargets($conn, $targetType, $targetIds, $loggedR
 }
 
 try {
-    if (function_exists('getConnection')) {
+    if (file_exists(__DIR__ . '/db_secure_connect.php')) {
+        require_once __DIR__ . '/db_secure_connect.php';
+    }
+    if (function_exists('rlGetPdoConnection')) {
+        $conn = rlGetPdoConnection();
+    } elseif (function_exists('getConnection')) {
         $conn = getConnection();
     } else {
-        $conn = new PDO(
-            'mysql:host=localhost;dbname=u574399506_tlog;charset=utf8',
-            'u574399506_tlog',
-            'LongMayURun20@#'
-        );
+        throw new Exception('חיבור למסד הנתונים אינו זמין.');
     }
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $conn->exec("SET NAMES utf8");
@@ -270,12 +271,52 @@ try {
         $parentCommentId = isset($_POST['parent_comment_id']) ? (int)$_POST['parent_comment_id'] : 0;
         $eventId = isset($_POST['event_id']) ? (int)$_POST['event_id'] : 0;
 
-        if ($commentId <= 0 || $parentCommentId <= 0 || $commentId === $parentCommentId) {
+        if ($commentId <= 0 || $parentCommentId <= 0 || $eventId <= 0 || $commentId === $parentCommentId) {
             echo json_encode(array(
                 'status' => array('ecode' => 0, 'emessage' => 'מזהי תגובה לא תקינים'),
                 'data'   => null
             ));
             exit;
+        }
+
+        // חסימת IDOR: וידוא שהתגובה החדשה אכן שייכת למשתמש המחובר ולאותו אימון כמו תגובת-האב
+        $isAdminUser = (isset($memberAuthentication) && is_object($memberAuthentication) && method_exists($memberAuthentication, 'isAdmin') && (int)$memberAuthentication->isAdmin() === 1);
+        foreach (array('tl_comments', 'tl_event_comments') as $cTbl) {
+            try {
+                $stTbl = $conn->query("SHOW TABLES LIKE " . $conn->quote($cTbl));
+                if (!$stTbl || $stTbl->fetchColumn() === false) continue;
+
+                $colsMap = array();
+                $stCols = $conn->query("SHOW COLUMNS FROM `$cTbl`");
+                while ($stCols && ($cRow = $stCols->fetch(PDO::FETCH_ASSOC))) {
+                    $colsMap[$cRow['Field']] = true;
+                }
+                $idCol = isset($colsMap['id']) ? 'id' : (isset($colsMap['comment_id']) ? 'comment_id' : '');
+                $evCol = isset($colsMap['event_id']) ? 'event_id' : '';
+                $auCol = '';
+                foreach (array('commenter_id', 'runner_id', 'member_id', 'author_id', 'user_id') as $cand) {
+                    if (isset($colsMap[$cand])) { $auCol = $cand; break; }
+                }
+                if ($idCol !== '' && $evCol !== '' && $auCol !== '') {
+                    $stVerify = $conn->prepare("SELECT `$idCol` AS cid, `$evCol` AS eid, `$auCol` AS aid FROM `$cTbl` WHERE `$idCol` IN (:c1, :c2)");
+                    $stVerify->execute(array(':c1' => $commentId, ':c2' => $parentCommentId));
+                    $foundChild = null;
+                    $foundParent = null;
+                    while ($vr = $stVerify->fetch(PDO::FETCH_ASSOC)) {
+                        if ((int)$vr['cid'] === $commentId) $foundChild = $vr;
+                        if ((int)$vr['cid'] === $parentCommentId) $foundParent = $vr;
+                    }
+                    if (!$foundChild || !$foundParent || (int)$foundChild['eid'] !== $eventId || (int)$foundParent['eid'] !== $eventId) {
+                        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'התגובות אינן תואמות לאימון.'), 'data' => null));
+                        exit;
+                    }
+                    if (!$isAdminUser && (int)$foundChild['aid'] !== $loggedRunnerId) {
+                        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'אין הרשאה לקשר תגובה של משתמש אחר.'), 'data' => null));
+                        exit;
+                    }
+                }
+                break;
+            } catch (Exception $ignore) {}
         }
 
         $stLink = $conn->prepare("
