@@ -11,11 +11,18 @@ require_once 'ValidationResult.php';
 require_once 'event_common.php';
 
 $eventFields = getEventFields();
+
+$loggedRunnerId = isset($memberAuthentication) ? (int)$memberAuthentication->getMemberId() : 0;
+if ($loggedRunnerId <= 0) {
+    die(getErrorStatusWithDummyData("אינך מחובר למערכת."));
+}
+$isAdminUser = isset($memberAuthentication) && ((int)$memberAuthentication->isAdmin() === 1);
+
 //
-// Make sure we have the 'event_id'
+// Make sure we have a valid positive 'event_id'
 //
-$event_id = $eventFields-> {"event_id" };
-if (!isset ($event_id)) {
+$event_id = isset($eventFields->{"event_id"}) ? (int)$eventFields->{"event_id"} : 0;
+if ($event_id <= 0) {
     die(getErrorStatusWithDummyData("Mandatory input - event_id was not found."));
 }
 
@@ -33,17 +40,28 @@ if(!$validationResult->isValid()) {
 try {
     $conn = getConnection();
     if (function_exists('ensureEventDistancePrecision')) { ensureEventDistancePrecision($conn); }
-    $sql = "UPDATE  tl_events  SET run_type_id=?,pulse=?,max_pulse=?,elevation=?,weight=?,warmup_time=?,run_time=?,cooldown_time=?,warmup_distance=?,run_distance=?,cooldown_distance=?,notes=?,shoe_id=?,extra_shoe_id=?,course_id=?,rpe_id=?, race_id=? WHERE id=?";
-    //$sql = "UPDATE tl_events  SET run_type_id=?,warmup_time=? WHERE id=?";
 
+    // אימות בעלות על האימון לפני עדכון (חסימת IDOR)
+    $stOwn = $conn->prepare("SELECT runner_id FROM tl_events WHERE id = :eid LIMIT 1");
+    $stOwn->execute(array(':eid' => $event_id));
+    $existingRow = $stOwn->fetch(PDO::FETCH_ASSOC);
+    if (!$existingRow) {
+        die(getErrorStatusWithDummyData("האימון המבוקש לא נמצא."));
+    }
+    $ownerRunnerId = (int)$existingRow['runner_id'];
+    if (!$isAdminUser && $ownerRunnerId !== $loggedRunnerId) {
+        die(getErrorStatusWithDummyData("אין הרשאה לערוך אימון של מתאמן אחר."));
+    }
+
+    $sql = "UPDATE tl_events SET run_type_id=?,pulse=?,max_pulse=?,elevation=?,weight=?,warmup_time=?,run_time=?,cooldown_time=?,warmup_distance=?,run_distance=?,cooldown_distance=?,notes=?,shoe_id=?,extra_shoe_id=?,course_id=?,rpe_id=?,race_id=? WHERE id=? AND runner_id=?";
     $sth = $conn->prepare($sql);
 
     $ok = $sth->execute(array (
         (int)$eventFields->{"run_type_id"},
         (int)$eventFields->{"pulse"},
-		(int)$eventFields->{"max_pulse"},
-		(int)$eventFields->{"elevation"},
-		$eventFields->{"weight"},
+        (int)$eventFields->{"max_pulse"},
+        (int)$eventFields->{"elevation"},
+        $eventFields->{"weight"},
         0,
         (int)$eventFields->{"run_time"},
         0,
@@ -56,21 +74,18 @@ try {
         (int)$eventFields->{"course_id"},
         (int)$eventFields->{"rpe"},
         (int)$eventFields->{"race_id"},
-        (int)$eventFields->{"event_id"},    
-
+        $event_id,
+        $ownerRunnerId
     ));
 
-    if ($eventFields->{"run_type_id"}==8 && $eventFields->{"race_id"}!=0 && $eventFields->{"run_time"}!=0){
+    if ((int)$eventFields->{"run_type_id"} === 8 && (int)$eventFields->{"race_id"} !== 0 && (int)$eventFields->{"run_time"} !== 0) {
         $sql2 = 'INSERT INTO tl_races_data (race_id,runner_id,run_time) VALUES (:race_id,:runner_id,:run_time) ON DUPLICATE KEY UPDATE run_time=:run_time';
         $sth2 = $conn->prepare($sql2);
-    
-    
         $ok = $sth2->execute(array (
-            ':run_time' => $eventFields->{"run_time"},
-            ':runner_id' => $eventFields->{"runner_id"},
-            ':race_id' => $eventFields->{"race_id"},
+            ':run_time'  => (int)$eventFields->{"run_time"},
+            ':runner_id' => $ownerRunnerId,
+            ':race_id'   => (int)$eventFields->{"race_id"},
         ));
-
     }
 
     if (!$ok) {
