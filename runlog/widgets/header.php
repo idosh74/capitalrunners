@@ -19,20 +19,28 @@
     $start = (date('w', $ts) == 0) ? $ts : strtotime('last sunday', $ts);
     $start_date = date('Y-m-d', $start);
     $end_date = date('Y-m-d', strtotime('next saturday', $start));
-    $runner_id = $memberAuthentication->getMemberId();
+    $runner_id = (int)$memberAuthentication->getMemberId();
     $member_display_name = method_exists($memberAuthentication, 'getMemberName') ? $memberAuthentication->getMemberName() : '';
 
-    $link = mysqli_connect("localhost", "u574399506_tlog", "LongMayURun20@#", "u574399506_tlog") or die("Could not connect");
-    mysqli_set_charset($link, "utf8");
-    mysqli_select_db($link, "u574399506_tlog") or die("Could not select database");
+    if (file_exists(dirname(__DIR__) . '/php/db_secure_connect.php')) {
+        require_once dirname(__DIR__) . '/php/db_secure_connect.php';
+    }
+    $hdrPdo = function_exists('rlGetPdoConnection')
+        ? rlGetPdoConnection()
+        : (function_exists('getConnection') ? getConnection() : null);
+    if (!$hdrPdo) {
+        die("Database connection unavailable");
+    }
+    $hdrPdo->exec("SET NAMES utf8");
+
     try {
-        $chkTbl = mysqli_query($link, "SHOW TABLES LIKE 'tl_run_types'");
-        if ($chkTbl && mysqli_num_rows($chkTbl) > 0) {
-            $chkRow = mysqli_query($link, "SELECT id FROM tl_run_types WHERE id = 16 LIMIT 1");
-            if ($chkRow && mysqli_num_rows($chkRow) === 0) {
-                $colsRes = mysqli_query($link, "SHOW COLUMNS FROM tl_run_types");
+        $chkTbl = $hdrPdo->query("SHOW TABLES LIKE 'tl_run_types'");
+        if ($chkTbl && $chkTbl->fetchColumn() !== false) {
+            $chkRow = $hdrPdo->query("SELECT id FROM tl_run_types WHERE id = 16 LIMIT 1");
+            if ($chkRow && $chkRow->fetchColumn() === false) {
+                $colsRes = $hdrPdo->query("SHOW COLUMNS FROM tl_run_types");
                 $labelCol = '';
-                while ($colsRes && ($cRow = mysqli_fetch_assoc($colsRes))) {
+                while ($colsRes && ($cRow = $colsRes->fetch(PDO::FETCH_ASSOC))) {
                     $fName = $cRow['Field'];
                     if (in_array($fName, array('type', 'name', 'run_type', 'type_name', 'description'), true)) {
                         $labelCol = $fName;
@@ -40,55 +48,60 @@
                     }
                 }
                 if ($labelCol !== '') {
-                    mysqli_query($link, "INSERT IGNORE INTO tl_run_types (id, `" . $labelCol . "`) VALUES (16, 'פילאטיס מכשירים')");
+                    $hdrPdo->exec("INSERT IGNORE INTO tl_run_types (id, `" . $labelCol . "`) VALUES (16, 'פילאטיס מכשירים')");
                 }
             }
         }
-        $chkDecCol = mysqli_query($link, "SHOW COLUMNS FROM tl_runners LIKE 'm_two_decimal_distance'");
-        if ($chkDecCol && mysqli_num_rows($chkDecCol) === 0) {
-            mysqli_query($link, "ALTER TABLE tl_runners ADD COLUMN m_two_decimal_distance TINYINT(1) NOT NULL DEFAULT 0");
+        $chkDecCol = $hdrPdo->query("SHOW COLUMNS FROM tl_runners LIKE 'm_two_decimal_distance'");
+        if ($chkDecCol && $chkDecCol->fetchColumn() === false) {
+            $hdrPdo->exec("ALTER TABLE tl_runners ADD COLUMN m_two_decimal_distance TINYINT(1) NOT NULL DEFAULT 0");
         }
     } catch (Throwable $e) {
         // Ignore schema differences safely without halting page render
     }
 
     $two_decimal_distance = 0;
-    if (!empty($runner_id)) {
-        $res_tdd = mysqli_query($link, "SELECT COALESCE(m_two_decimal_distance, 0) AS tdd FROM tl_runners WHERE id = '" . (int)$runner_id . "' LIMIT 1");
-        if ($res_tdd && ($row_tdd = mysqli_fetch_assoc($res_tdd))) {
+    if ($runner_id > 0) {
+        $stTdd = $hdrPdo->prepare("SELECT COALESCE(m_two_decimal_distance, 0) AS tdd FROM tl_runners WHERE id = :rid LIMIT 1");
+        $stTdd->execute(array(':rid' => $runner_id));
+        $row_tdd = $stTdd->fetch(PDO::FETCH_ASSOC);
+        if ($row_tdd) {
             $two_decimal_distance = ((int)$row_tdd['tdd'] === 1) ? 1 : 0;
         }
     }
 
-    $query_d = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as daily from tl_events where run_type_id NOT IN (14) and date(run_date) = '" . date('Y-m-d') . "'";
-    $result_d = mysqli_query($link, $query_d) or die("Query failed");
-    $row_d = mysqli_fetch_array($result_d, MYSQLI_ASSOC);
-    if ($row_d['daily'] == "" or $row_d['daily'] == null) {
-        $row_d['daily'] = 0;
+    $row_d = array('daily' => 0);
+    $stDaily = $hdrPdo->prepare("SELECT (COALESCE(SUM(run_distance), 0) + COALESCE(SUM(warmup_distance), 0) + COALESCE(SUM(cooldown_distance), 0)) AS daily FROM tl_events WHERE run_type_id NOT IN (14) AND DATE(run_date) = :today");
+    $stDaily->execute(array(':today' => date('Y-m-d')));
+    $resDaily = $stDaily->fetch(PDO::FETCH_ASSOC);
+    if ($resDaily && $resDaily['daily'] !== null) {
+        $row_d['daily'] = (float)$resDaily['daily'];
     }
 
-    $query_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as weekly from tl_events where run_type_id NOT IN (14) and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "'";
-    $result_w = mysqli_query($link, $query_w) or die("Query failed");
-    $row_w = mysqli_fetch_array($result_w, MYSQLI_ASSOC);
-    if ($row_w['weekly'] == "" or $row_w['weekly'] == null) {
-        $row_w['weekly'] = 0;
+    $row_w = array('weekly' => 0);
+    $stWeekly = $hdrPdo->prepare("SELECT (COALESCE(SUM(run_distance), 0) + COALESCE(SUM(warmup_distance), 0) + COALESCE(SUM(cooldown_distance), 0)) AS weekly FROM tl_events WHERE run_type_id NOT IN (14) AND DATE(run_date) >= :sdate AND DATE(run_date) <= :edate");
+    $stWeekly->execute(array(':sdate' => $start_date, ':edate' => $end_date));
+    $resWeekly = $stWeekly->fetch(PDO::FETCH_ASSOC);
+    if ($resWeekly && $resWeekly['weekly'] !== null) {
+        $row_w['weekly'] = (float)$resWeekly['weekly'];
     }
 
-    $query_bd = "SELECT member_name AS runner_name FROM tl_runners WHERE m_show_profile = true and DATE_FORMAT(birthday, '%d-%m') = DATE_FORMAT(CURDATE(), '%d-%m')";
-    $result_bd = mysqli_query($link, $query_bd) or die("Query failed");
     $bd_names = array();
-    while ($row_bd = mysqli_fetch_array($result_bd, MYSQLI_NUM)) {
-        $bd_names[] = $row_bd[0];
+    $stBd = $hdrPdo->query("SELECT member_name AS runner_name FROM tl_runners WHERE m_show_profile = 1 AND DATE_FORMAT(birthday, '%d-%m') = DATE_FORMAT(CURDATE(), '%d-%m')");
+    if ($stBd) {
+        while ($row_bd = $stBd->fetch(PDO::FETCH_NUM)) {
+            $bd_names[] = $row_bd[0];
+        }
     }
     $counter = count($bd_names);
 
     $row_r_w = array('runner_weekly' => 0);
-    if (!empty($runner_id)) {
-        $query_r_w = "SELECT (SUM(run_distance) + SUM(warmup_distance) + SUM(cooldown_distance)) as runner_weekly from tl_events where run_type_id NOT IN (14) and date(run_date) >= '" . $start_date . "' and date(run_date) <= '" . $end_date . "' and tl_events.runner_id = '" . $runner_id . "'";
-        $result_r_w = mysqli_query($link, $query_r_w) or die("Query failed");
-        $row_r_w = mysqli_fetch_array($result_r_w, MYSQLI_ASSOC);
-        if ($row_r_w['runner_weekly'] == "" or $row_r_w['runner_weekly'] == null) {
-            $row_r_w['runner_weekly'] = 0;
+    if ($runner_id > 0) {
+        $stRw = $hdrPdo->prepare("SELECT (COALESCE(SUM(run_distance), 0) + COALESCE(SUM(warmup_distance), 0) + COALESCE(SUM(cooldown_distance), 0)) AS runner_weekly FROM tl_events WHERE run_type_id NOT IN (14) AND DATE(run_date) >= :sdate AND DATE(run_date) <= :edate AND runner_id = :rid");
+        $stRw->execute(array(':sdate' => $start_date, ':edate' => $end_date, ':rid' => $runner_id));
+        $resRw = $stRw->fetch(PDO::FETCH_ASSOC);
+        if ($resRw && $resRw['runner_weekly'] !== null) {
+            $row_r_w['runner_weekly'] = (float)$resRw['runner_weekly'];
         }
     }
 
@@ -660,43 +673,6 @@ $(window).on('resize', function () {
 (function () {
     window.gGarminPendingCache = { items: [], defaultShoeId: 0 };
     var autoApproveHandled = false;
-    var mergeMode = false;
-    var mergeSelection = {};
-
-    function selectedMergeIds() {
-        var ids = [];
-        $.each(window.gGarminPendingCache.items, function (_, item) {
-            if (mergeSelection[item.id]) ids.push(Number(item.id));
-        });
-        return ids;
-    }
-
-    function prepareGarminMerge(ids) {
-        $.ajax({
-            url: 'php/garmin_pending_api.php',
-            type: 'POST',
-            dataType: 'json',
-            data: { action: 'prepare_merge', pending_ids: JSON.stringify(ids) },
-            success: function (res) {
-                if (!res || !res.status || Number(res.status.ecode) !== 1 || !res.data) {
-                    alert(res && res.status ? res.status.emessage : 'לא ניתן להכין את האימונים למיזוג.');
-                    return;
-                }
-                var tries = 0;
-                var waitTimer = setInterval(function () {
-                    tries++;
-                    if (typeof Calendar !== 'undefined' && $('#run_types option').length > 0) {
-                        clearInterval(waitTimer);
-                        Calendar.openGarminPendingDialog(res.data, window.gGarminPendingCache.defaultShoeId);
-                    } else if (tries >= 40) {
-                        clearInterval(waitTimer);
-                        alert('לא ניתן לפתוח את חלון האימון. יש לרענן ולנסות שוב.');
-                    }
-                }, 150);
-            },
-            error: function () { alert('לא ניתן להכין את האימונים למיזוג. יש לנסות שוב.'); }
-        });
-    }
 
     function fmtDurationHeb(sec) {
         sec = parseInt(sec, 10) || 0;
@@ -896,51 +872,6 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
                     return;
                 }
 
-                var garminItems = $.grep(list, function (item) {
-                    return String(item.garmin_activity_id || '').indexOf('apple_') !== 0;
-                });
-                if (res.data.merge_enabled && garminItems.length) {
-                    var $mergeActions = $('<div class="rl_garmin_merge_actions"></div>');
-                    if (!mergeMode && garminItems.length >= 2) {
-                        $('<button type="button">מיזוג אימונים</button>').on('click', function () {
-                            mergeMode = true;
-                            mergeSelection = {};
-                            window.refreshGarminPendingBanner();
-                        }).appendTo($mergeActions);
-                    } else if (mergeMode) {
-                        var $continue = $('<button type="button">המשך למיזוג</button>').appendTo($mergeActions);
-                        var $message = $('<span class="rl_garmin_merge_message"></span>').appendTo($mergeActions);
-                        function updateMergeActions() {
-                            var ids = selectedMergeIds();
-                            var day = null;
-                            var sameDay = true;
-                            $.each(list, function (_, item) {
-                                if (!mergeSelection[item.id]) return;
-                                if (day === null) day = item.run_day;
-                                else if (day !== item.run_day) sameDay = false;
-                            });
-                            $continue.prop('disabled', ids.length < 2 || !sameDay);
-                            $continue.text('המשך למיזוג (' + ids.length + ')');
-                            $message.text(sameDay ? 'בחרו לפחות שני אימוני Garmin מאותו יום.' : 'יש לבחור אימונים מאותו יום בלבד.');
-                        }
-                        $continue.on('click', function () {
-                            var ids = selectedMergeIds();
-                            var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1);
-                            if (page === 'runlog.php') {
-                                prepareGarminMerge(ids);
-                            } else {
-                                window.location.href = 'runlog.php?mergeGarmin=' + encodeURIComponent(ids.join(','));
-                            }
-                        });
-                        $('<button type="button">ביטול</button>').on('click', function () {
-                            mergeMode = false;
-                            mergeSelection = {};
-                            window.refreshGarminPendingBanner();
-                        }).appendTo($mergeActions);
-                    }
-                    $tray.append($mergeActions);
-                }
-
                 $.each(list, function (_, item) {
                     var isSwimItem = (Number(item.suggested_run_type_id) === 14 || String(item.activity_type || '').indexOf('SWIM') !== -1);
                     var distVal = Number(item.distance_km || 0);
@@ -954,70 +885,24 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
                     var noun = isSwimItem ? 'נמצאה שחייה חדשה מהשעון' : (distVal > 0 ? 'נמצאה ריצה חדשה מהשעון' : 'נמצא אימון חדש מהשעון');
 
                     var $pill = $('<div class="rl_garmin_bubble" role="button" tabindex="0"></div>');
-var watchBrand = (String(item.garmin_activity_id || '').indexOf('apple_') === 0) ? 'APPLE WATCH' :
-    (String(item.garmin_activity_id || '').indexOf('test_copy_') === 0 ? 'GARMIN TEST' : 'GARMIN');
+var watchBrand = (String(item.garmin_activity_id || '').indexOf('apple_') === 0) ? 'APPLE WATCH' : 'GARMIN';
 $pill.append('<span class="rl_garmin_badge">' + watchBrand + '</span>');
                     $pill.append(
                         $('<span class="rl_garmin_text"></span>').html(
                             noun + ' (<strong>' + summary + '</strong>) — לחץ להשלמת סוג אימון והערות'
                         )
                     );
-                    var isGarmin = String(item.garmin_activity_id || '').indexOf('apple_') !== 0;
-                    if (mergeMode && isGarmin) {
-                        var $check = $('<input type="checkbox" class="rl_garmin_merge_check" aria-label="בחירת אימון למיזוג">');
-                        $check.prop('checked', !!mergeSelection[item.id]);
-                        $check.on('click', function (e) { e.stopPropagation(); }).on('change', function () {
-                            if (this.checked) mergeSelection[item.id] = true;
-                            else delete mergeSelection[item.id];
-                            updateMergeActions();
-                        });
-                        $pill.prepend($check);
-                        $pill.on('click', function () { $check.prop('checked', !$check.prop('checked')).trigger('change'); });
-                    } else {
-                        var $dismiss = $('<button type="button" class="rl_garmin_dismiss" title="התעלם מאימון זה">✕</button>');
-                        $dismiss.on('click', function (e) { window.dismissGarminPendingItem(item.id, e); });
-                        $pill.append($dismiss);
-                        $pill.on('click', function () { window.openGarminPendingItem(item.id); });
-                    }
-                    if (res.data.merge_test_enabled && isGarmin && watchBrand !== 'GARMIN TEST') {
-                        $('<button type="button" class="rl_garmin_test_copy">עותק לבדיקה</button>').on('click', function (e) {
-                            e.stopPropagation();
-                            if (!confirm('ליצור עותק בדיקה של האימון הממתין?')) return;
-                            $.ajax({
-                                url: 'php/garmin_pending_api.php', type: 'POST', dataType: 'json',
-                                data: { action: 'duplicate_for_merge_test', pending_id: item.id },
-                                success: function (reply) {
-                                    if (!reply || !reply.status || Number(reply.status.ecode) !== 1) {
-                                        alert(reply && reply.status ? reply.status.emessage : 'יצירת עותק הבדיקה נכשלה.');
-                                        return;
-                                    }
-                                    window.refreshGarminPendingBanner();
-                                },
-                                error: function () { alert('יצירת עותק הבדיקה נכשלה.'); }
-                            });
-                        }).appendTo($pill);
-                    }
+                    var $dismiss = $('<button type="button" class="rl_garmin_dismiss" title="התעלם מאימון זה">✕</button>');
+                    $dismiss.on('click', function (e) { window.dismissGarminPendingItem(item.id, e); });
+                    $pill.append($dismiss);
+
+                    $pill.on('click', function () { window.openGarminPendingItem(item.id); });
                     $tray.append($pill);
                 });
 
-                if (mergeMode && res.data.merge_enabled && garminItems.length) updateMergeActions();
                 $tray.show();
                 window.syncTopBannersLayout();
 
-                if (!autoApproveHandled && res.data.merge_enabled && $('#create_update_event_dialog').length) {
-                    var mergeQuery = GarminMerge.parseQuery(window.location.search);
-                    if (mergeQuery) {
-                        autoApproveHandled = true;
-                        if (window.history && window.history.replaceState) {
-                            window.history.replaceState({}, document.title, window.location.pathname + mergeQuery.cleanQuery);
-                        }
-                        if (!mergeQuery.ids) {
-                            alert('בחירת האימונים למיזוג אינה תקינה. יש לבחור מחדש.');
-                        } else {
-                            prepareGarminMerge(mergeQuery.ids);
-                        }
-                    }
-                }
                 if (!autoApproveHandled && window.location.search.indexOf('approveGarmin=') !== -1) {
                     autoApproveHandled = true;
                     var m = window.location.search.match(/[?&]approveGarmin=(\d+)/);
