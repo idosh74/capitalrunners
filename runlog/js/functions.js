@@ -50,38 +50,6 @@ var SaveHelper = {
     }
 };
 
-var GarminMerge = {
-    parseQuery:function (query) {
-        var match = String(query || '').match(/[?&]mergeGarmin=([^&]*)/);
-        if (!match) return null;
-        var value = match[1];
-        return {
-            ids:/^\d+(?:(?:,|%2c)\d+)*$/i.test(value) ? value.replace(/%2c/ig, ',').split(',') : null,
-            cleanQuery:query.replace(/([?&])mergeGarmin=[^&]*&?/, '$1').replace(/[?&]$/, '')
-        };
-    }
-};
-
-var GarminLaps = {
-    table:function (laps) {
-        if (!laps || !laps.length) return '';
-        var html = '<table class="rl_garmin_laps"><thead><tr><th>הקפה</th><th>מרחק</th><th>קצב</th></tr></thead><tbody>';
-        for (var i = 0; i < laps.length; i++) {
-            var meters = Number(laps[i][0]);
-            var seconds = Number(laps[i][1]);
-            if (!isFinite(meters) || !isFinite(seconds) || meters <= 0 || seconds <= 0) continue;
-            var pace = Math.round(seconds * 1000 / meters);
-            html += '<tr><td>' + (i + 1) + '</td><td>' + Math.round(meters) + ' מ׳</td><td dir="ltr">' +
-                Math.floor(pace / 60) + ':' + ('0' + (pace % 60)).slice(-2) + ' דק׳/ק״מ</td></tr>';
-        }
-        return html + '</tbody></table>';
-    },
-
-    render:function (notes, laps) {
-        return Utils.htmlEscape(notes || '') + GarminLaps.table(laps);
-    }
-};
-
 var Calendar = {
 
     init:function () {
@@ -344,8 +312,8 @@ var Calendar = {
             if (mobileSummary.meta) {
                 eventButton.append($('<span class="mobileAgendaEventMeta"></span>').text(mobileSummary.meta));
             }
-            if (mobileSummary.notes || (item.garmin_laps && item.garmin_laps.length)) {
-                eventButton.append($('<span class="mobileAgendaEventNotes"></span>').html(GarminLaps.render(mobileSummary.notes, item.garmin_laps)));
+            if (mobileSummary.notes) {
+                eventButton.append($('<span class="mobileAgendaEventNotes"></span>').text(mobileSummary.notes));
             }
             eventButton.click(function () {
                 Calendar.handleClickEvent(mobileEvent, null, null);
@@ -510,7 +478,6 @@ var Calendar = {
         $('#create_update_event_dialog').dialog({
             height:550,
             width:500,
-            title:'עדכון אימון',
             dialogClass:'mobileWorkoutDialog',
             open:Calendar.openWorkoutDialog,
             close:Calendar.closeWorkoutDialog,
@@ -620,14 +587,10 @@ var Calendar = {
         var isSubmittingGarmin = false;
 
         EventDialog.reset();
-        if (pendingItem.pending_ids) {
-            EventDialog.forceTwoDecimalDistance = true;
-            EventDialog.configureDistanceInputForMode(false);
-        }
         $('#create_update_event_dialog').dialog({
             height: 550,
             width: 500,
-            title: (pendingItem.pending_ids ? 'אישור אימונים ממוזגים' : 'אישור והשלמת אימון משעון Garmin') + ' (' + Time.jsDateToHebDate(jsDate) + ')',
+            title: 'אישור והשלמת אימון משעון Garmin (' + Time.jsDateToHebDate(jsDate) + ')',
             dialogClass: 'mobileWorkoutDialog',
             open: Calendar.openWorkoutDialog,
             close: Calendar.closeWorkoutDialog,
@@ -643,13 +606,11 @@ var Calendar = {
                         var $eventDialog = $(this);
                         event_fields_data.date = the_date;
                         event_fields_data.runner_id = memberId;
-                        var requestData = { event_fields: JSON.stringify(event_fields_data) };
-                        if (pendingItem.pending_ids) requestData.garmin_merge_ids = JSON.stringify(pendingItem.pending_ids);
                         $.ajax({
                             url: 'php/create_event.php',
                             type: 'POST',
                             dataType: 'text',
-                            data: requestData,
+                            data: { event_fields: JSON.stringify(event_fields_data) },
                             success: function (txt) {
                                 var doc = Utils.parseJSON(txt);
                                 if (doc.status.ecode == STATUS_ERR) {
@@ -658,27 +619,19 @@ var Calendar = {
                                 } else {
                                     if (window.gGarminPendingCache && window.gGarminPendingCache.items) {
                                         window.gGarminPendingCache.items = $.grep(window.gGarminPendingCache.items, function (it) {
-                                            return pendingItem.pending_ids
-                                                ? $.inArray(Number(it.id), pendingItem.pending_ids) === -1
-                                                : Number(it.id) !== Number(pendingItem.id);
+                                            return Number(it.id) !== Number(pendingItem.id);
                                         });
                                     }
                                     $eventDialog.dialog("close");
 
-                                    if (pendingItem.pending_ids) {
+                                    $.post('php/garmin_pending_api.php', {
+                                        action: 'mark_approved',
+                                        pending_id: pendingItem.id
+                                    }).always(function () {
                                         if (typeof window.refreshGarminPendingBanner === 'function') {
                                             window.refreshGarminPendingBanner();
                                         }
-                                    } else {
-                                        $.post('php/garmin_pending_api.php', {
-                                            action: 'mark_approved',
-                                            pending_id: pendingItem.id
-                                        }).always(function () {
-                                            if (typeof window.refreshGarminPendingBanner === 'function') {
-                                                window.refreshGarminPendingBanner();
-                                            }
-                                        });
-                                    }
+                                    });
 
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
@@ -734,9 +687,6 @@ var Calendar = {
         if (pendingItem.activity_name) noteLines.push(pendingItem.activity_name);
         if (pendingItem.laps_summary) noteLines.push(pendingItem.laps_summary);
         $('#notes').val(noteLines.join('\n')).trigger('input');
-        if (pendingItem.pending_ids) {
-            EventDialog.showGarminLaps(pendingItem.laps, pendingItem.missing_laps);
-        }
 
         EventDialog.calculatePace();
         $('#create_update_event_dialog').css('background-color', '#feffe5');
@@ -819,7 +769,7 @@ var Calendar = {
         var runDistanceAndPace = EventFormatter.getRunDistanceAndPace(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_time, event.run_type_id);
         var notes = event.notes;
 
-        var eventTitle = '<span class="runlogEventTitle">' + eventType + '</span>';
+        var eventTitle = '<span class="runlogEventTitle">' + Utils.attrEscape(eventType) + '</span>';
         if (eventTotalDistance != null) {
             eventTitle += '<br>' + eventTotalDistance;
             if (runDistanceAndPace != null) {
@@ -829,14 +779,14 @@ var Calendar = {
             eventTitle += '<br>' + $.trim(runDistanceAndPace);
         }
 
-        if ((notes != null && notes != '') || (event.garmin_laps && event.garmin_laps.length)) {
+        if (notes != null && notes != '') {
             if (eventTotalDistance != null || runDistanceAndPace != null) {
                 eventTitle += '<div class="runlogEventSeparator"></div>';
             }
             else {
                 eventTitle += '<br>';
             }
-            eventTitle += GarminLaps.render(notes, event.garmin_laps);
+            eventTitle += Utils.htmlEscape(notes);
         }
 
         return eventTitle;
@@ -852,17 +802,17 @@ var Calendar = {
 
     getFeedEventHtml: function(event) {
 
-        var runnerName = event.name;
-		var pulse = event.pulse;
-		var max_pulse = event.max_pulse;
-		var elevation = event.elevation;
-        var rpe = event.rpe;
-  		var weight = event.weight;
-		var run_time = event.HourAndMinutes;
-        var eventTypeName = event.type;
+        var runnerName = Utils.attrEscape(event.name || '');
+        var pulse = parseInt(event.pulse, 10) || 0;
+        var elevation = parseInt(event.elevation, 10) || 0;
+        var rpe = event.rpe != null ? Utils.attrEscape(event.rpe) : null;
+        var weightNum = parseFloat(event.weight) || 0;
+        var weight = weightNum > 0 ? Utils.attrEscape(event.weight) : 0;
+        var run_time = event.HourAndMinutes != null ? Utils.attrEscape(event.HourAndMinutes) : '00:00';
+        var eventTypeName = Utils.attrEscape(event.type || '');
         var eventTotalDistance = EventFormatter.getTotalDistance(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_type_id);
         var runDistanceAndPace = EventFormatter.getRunDistanceAndPace(event.warmup_distance, event.run_distance, event.cooldown_distance, event.run_time, event.run_type_id);
-        var notes = event.notes;
+        var notes = event.notes != null ? Utils.safeFeedHtml(event.notes) : '';
 
         var html = '';
         html += "<div style=\"font-weight:bold;\">";
@@ -870,45 +820,44 @@ var Calendar = {
         html += "<span>" + eventTypeName + "</span>";
         if (eventTotalDistance != null)
         {
-            html += ": <span>"+eventTotalDistance+"</span>";
+            html += ": <span>" + Utils.attrEscape(eventTotalDistance) + "</span>";
         }
-        
-        if (pulse != 0 && pulse != null)
+
+        if (pulse !== 0)
         {
-            html += " - דופק: <span>"+ pulse+"</span>  ";
+            html += " - דופק: <span>" + pulse + "</span>  ";
         }
-        if (elevation != 0 && elevation != null)
+        if (elevation !== 0)
         {
-            html += " - טיפוס: <span>"+ elevation+" מ'</span>  ";
+            html += " - טיפוס: <span>" + elevation + " מ'</span>  ";
         }
-        if (rpe != null && Number(event.run_type_id) !== EventTypes.CROSSFIT && Number(event.run_type_id) !== EventTypes.SWIMMING && Number(event.run_type_id) !== EventTypes.PILATES_REFORMER)
+        if (rpe != null && rpe !== '' && Number(event.run_type_id) !== EventTypes.CROSSFIT && Number(event.run_type_id) !== EventTypes.SWIMMING && Number(event.run_type_id) !== EventTypes.PILATES_REFORMER)
         {
-            html += " - מאמץ: <span>"+ rpe+"</span>  ";
+            html += " - מאמץ: <span>" + rpe + "</span>  ";
         }
-        if (weight != 0 && weight != null)
+        if (weight !== 0)
         {
-             html += " - משקל: <span>"+ weight+" קג'</span>  ";
+            html += " - משקל: <span>" + weight + " קג'</span>  ";
         }
-        
+
         html += "</div>";
-        
+
         if (runDistanceAndPace != null)
         {
-            html += "<div><span>"+runDistanceAndPace+"</span></div>";
+            html += "<div><span>" + Utils.attrEscape(runDistanceAndPace) + "</span></div>";
         }
 
-		if (run_time != "00:00")
+        if (run_time && run_time !== "00:00")
         {
-    		html += "<div style=\"font-weight:bold;\">";
-            html += "<div><span> שעה: <span>"+run_time+"</span></span></div>";
+            html += "<div style=\"font-weight:bold;\">";
+            html += "<div><span> שעה: <span>" + run_time + "</span></span></div>";
             html += "</div>";
-		}
+        }
 
         html += "<div style=\"font-weight:normal;\">";
-        if (notes != '' || (event.garmin_laps && event.garmin_laps.length))
+        if (notes !== '')
         {
-            html += "<div>" + (event.garmin_laps && event.garmin_laps.length
-                ? GarminLaps.render(notes, event.garmin_laps) : notes) + "</div>";
+            html += "<div><span>" + notes + "</span></div>";
         }
 
         html += "</div>";
@@ -1137,7 +1086,7 @@ var EventDialog = {
     },
 
     getDistanceDecimals:function () {
-        return window.gTwoDecimalDistance || EventDialog.forceTwoDecimalDistance ? 2 : 1;
+        return window.gTwoDecimalDistance ? 2 : 1;
     },
 
     getDistanceMaskPattern:function () {
@@ -1270,7 +1219,6 @@ var EventDialog = {
     },
 
     reset:function (forEditExisting) {
-        EventDialog.forceTwoDecimalDistance = false;
         EventDialog.isEditingExisting = !!forEditExisting;
         EventDialog.isLoadingExistingData = !!forEditExisting;
         EventDialog.lastIsSwimMode = false;
@@ -1308,14 +1256,6 @@ var EventDialog = {
 		$('#max_pulse').val('0');
 		$('#elevation').val('0');
  		$('#weight').val('00.0');
-    },
-
-    showGarminLaps:function (laps, missing) {
-        $('#garminLapsPreview').remove();
-        var $preview = $('<div id="garminLapsPreview"></div>');
-        if (missing) $preview.append($('<p></p>').text('לא התקבלו נתוני הקפות עבור ' + missing + ' מהאימונים שנבחרו.'));
-        $preview.append(GarminLaps.table(laps));
-        $('#notesContainer').append($preview);
     },
 
     initRunTypes:function () {
@@ -1590,10 +1530,6 @@ var EventDialog = {
                     $('#run_types').trigger('change');
 
                     var fields = doc.data.event_fields;
-                    if (fields.garmin_laps && fields.garmin_laps.length && loadedRunTypeId !== EventTypes.SWIMMING) {
-                        EventDialog.forceTwoDecimalDistance = true;
-                        EventDialog.configureDistanceInputForMode(false);
-                    }
                     if (loadedRunTypeId == EventTypes.SWIMMING) {
                         var swimMeters = Math.round((parseFloat(fields.run_distance) || 0) * 1000);
                         $('#run_distance').val(swimMeters > 0 ? String(swimMeters) : '0');
@@ -1617,7 +1553,6 @@ var EventDialog = {
                     $('#notes').val(fields.notes).elastic();
                     TextLimit.attach($('#notes'), TextLimit.NOTES_MAX);
                     $('#notes').trigger('input');
-                    if (fields.garmin_laps && fields.garmin_laps.length) EventDialog.showGarminLaps(fields.garmin_laps, 0);
 					$('#pulse').val(fields.pulse);
 					$('#max_pulse').val(fields.max_pulse);
 					$('#elevation').val(fields.elevation);
@@ -2208,6 +2143,8 @@ var Comments = {
         var isMine = Comments.isCurrentUserFeedEvent(event);
         var myClass = isMine ? ' my_feed_event' : '';
         var rTypeId = parseInt(event.run_type_id, 10) || 1;
+        var safeEvId = parseInt(event.id, 10) || 0;
+        event.id = safeEvId;
         var evColor = Calendar.getEventColor(rTypeId);
         var evBorder = Calendar.getEventBorderColor(rTypeId);
         var eventHtml =
@@ -2299,8 +2236,10 @@ var Comments = {
             commentCssClass += ' my_comment';
         }
 
+        var safeCid = parseInt(comment.comment_id, 10) || 0;
+        var safeEid = parseInt(comment.event_id, 10) || 0;
         var commentHtml =
-            '<div class="' + commentCssClass + '" id="event_comment_' + comment.comment_id + '" data-event-id="' + comment.event_id + '" data-commenter="' + Utils.htmlEscape(comment.commenter_name || '') + '">' +
+            '<div class="' + commentCssClass + '" id="event_comment_' + safeCid + '" data-event-id="' + safeEid + '" data-commenter="' + Utils.attrEscape(comment.commenter_name || '') + '">' +
                 '<div class="comment_main_line">' +
                     Comments.getCommentHtml(comment.event_id, comment.comment_id, comment.commenter_name, comment.comment) +
                 '</div>' +
@@ -2328,10 +2267,14 @@ var Comments = {
     },
 
     getCommentHtml: function(eventId, commentId, commenterName, comment) {
+        var safeEventId = parseInt(eventId, 10) || 0;
+        var safeCommentId = parseInt(commentId, 10) || 0;
+        var safeAuthor = Utils.attrEscape(commenterName || '');
+        var safeBody = Utils.safeFeedHtml(comment || '');
         var commentHtml =
-            '<span class="comment_html"><b>' + commenterName + '</b>: <span id="event_comment_inner_' + commentId + '">' + comment + '</span>' +
+            '<span class="comment_html"><b>' + safeAuthor + '</b>: <span id="event_comment_inner_' + safeCommentId + '">' + safeBody + '</span>' +
                 (commenterName == gMemberName ?
-                    ' <a class="menu_btn" href="#" onclick="Comments.showMenu(\'' + eventId + '\', \'' + commentId + '\'); return false;">&or;</a>' :
+                    ' <a class="menu_btn" href="#" onclick="Comments.showMenu(\'' + safeEventId + '\', \'' + safeCommentId + '\'); return false;">&or;</a>' :
                     '') +
                 '</span>';
 
@@ -2438,7 +2381,7 @@ var Comments = {
                     parent_comment_id: parentCommentId,
                     commenter_name: gMemberName,
                     is_coach: (typeof gIsCoach !== 'undefined' && gIsCoach) ? 1 : 0,
-                    comment: Utils.htmlEscape(comment)
+                    comment: comment
                 }, null, parentCommentId);
 
                 $replyTextarea.val('').trigger('input');
@@ -2733,12 +2676,36 @@ var Utils = {
     },
 
     htmlEscape:function (s) {
+        if (s == null) return '';
         return String(s).replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/'/g, '&#039;')
             .replace(/"/g, '&quot;')
             .replace(/\n/g, '<br />');
+    },
+
+    attrEscape:function (s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/'/g, '&#039;')
+            .replace(/"/g, '&quot;')
+            .replace(/[\r\n]+/g, ' ');
+    },
+
+    safeFeedHtml:function (s) {
+        if (s == null || s === '') return '';
+        // פענוח ישויות בסיסיות אם הגיעו מקודדות מהשרת כדי למנוע קידוד כפול (&amp;quot;), ואז סינון XSS מלא והמרת ירידות שורה ל-<br />
+        var normalized = String(s)
+            .replace(/<br\s*\/?\s*>/gi, '\n')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#0*39;/g, "'")
+            .replace(/&amp;/g, '&');
+        return Utils.htmlEscape(normalized);
     }
 };
 
