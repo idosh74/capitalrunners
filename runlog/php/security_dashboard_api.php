@@ -4,7 +4,6 @@ error_reporting(E_ALL);
 ini_set('display_errors', '0');
 date_default_timezone_set('Asia/Jerusalem');
 
-// לוכד שגיאות פטאליות (Fatal Error / Out of Memory / Timeout) כדי שלעולם לא יחזור גוף תשובה ריק לדשבורד
 register_shutdown_function(function () {
     $err = error_get_last();
     if ($err && in_array($err['type'], array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR), true)) {
@@ -27,9 +26,6 @@ if (file_exists(__DIR__ . '/db_secure_connect.php')) {
     require_once __DIR__ . '/db_secure_connect.php';
 }
 
-/**
- * ניקוי רקורסיבי של מחרוזות ל-UTF-8 תקני כדי ש-json_encode לעולם לא יחזיר false
- */
 function sdSanitizeUtf8($value) {
     if (is_array($value)) {
         $clean = array();
@@ -79,9 +75,6 @@ function sdOutputJson($payload) {
     exit;
 }
 
-/**
- * בדיקה האם נתיב מותר לגישה תחת הגבלת open_basedir של חברת האחסון (Hostinger)
- */
 function sdIsPathAllowedByOpenBasedir($path) {
     $obd = trim((string)ini_get('open_basedir'));
     if ($obd === '') {
@@ -166,12 +159,26 @@ function sdDetectVaultDir($scanRoot) {
     return $rpTarget ? $rpTarget : $target;
 }
 
-function sdScanFilesystem($rootDir) {
-    $monitoredExts = array('php', 'phtml', 'phar', 'inc', 'js', 'css', 'htaccess', 'sh', 'py');
-    $dangerousPublicNames = array('.env', '.git', 'db_secret.php', 'runlog_db_secret.php', 'dump.sql', 'backup.sql');
-    $skipDirs = array('.runlog_watchdog_vault', 'node_modules', '.git', 'vendor');
+function sdLoadIgnoredMap($vaultDir) {
+    $f = $vaultDir . '/ignored_findings.json';
+    if (!@is_readable($f)) {
+        return array();
+    }
+    $data = json_decode((string)@file_get_contents($f), true);
+    return is_array($data) ? $data : array();
+}
 
-    $malwarePatterns = array(
+function sdSaveIgnoredMap($vaultDir, array $map) {
+    $f = $vaultDir . '/ignored_findings.json';
+    $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE;
+    if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+        $flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+    }
+    @file_put_contents($f, json_encode(sdSanitizeUtf8($map), $flags));
+}
+
+function sdGetMalwarePatterns() {
+    return array(
         'eval_call'          => '/\beval\s*\(/i',
         'assert_exec'        => '/\bassert\s*\(\s*\$_(GET|POST|REQUEST|COOKIE)/i',
         'base64_eval'        => '/base64_decode\s*\([^)]*\$_(GET|POST|REQUEST|COOKIE)/i',
@@ -181,16 +188,27 @@ function sdScanFilesystem($rootDir) {
         'raw_file_uploader'  => '/move_uploaded_file\s*\(\s*\$_FILES/i',
         'create_function_bd' => '/\bcreate_function\s*\(/i'
     );
+}
 
-    $activeDbPass = '';
+function sdGetActiveDbPassword() {
     if (function_exists('rlLoadDbConfig')) {
         try {
             $cfg = rlLoadDbConfig();
             if (!empty($cfg['pass']) && strlen((string)$cfg['pass']) >= 6) {
-                $activeDbPass = (string)$cfg['pass'];
+                return (string)$cfg['pass'];
             }
         } catch (Throwable $e) {}
     }
+    return '';
+}
+
+function sdScanFilesystem($rootDir) {
+    $monitoredExts = array('php', 'phtml', 'phar', 'inc', 'js', 'css', 'htaccess', 'sh', 'py');
+    $dangerousPublicNames = array('.env', '.git', 'db_secret.php', 'runlog_db_secret.php', 'dump.sql', 'backup.sql');
+    $skipDirs = array('.runlog_watchdog_vault', 'node_modules', '.git', 'vendor');
+
+    $malwarePatterns = sdGetMalwarePatterns();
+    $activeDbPass = sdGetActiveDbPassword();
 
     $filesMap = array();
     $suspiciousFiles = array();
@@ -198,7 +216,6 @@ function sdScanFilesystem($rootDir) {
     $recentModified = array();
     $now = time();
 
-    // סורק תיקיות חסין לשגיאות הרשאה / Symlinks שבורים
     $stack = array($rootDir);
     while (!empty($stack)) {
         $currentDir = array_pop($stack);
@@ -280,6 +297,7 @@ function sdScanFilesystem($rootDir) {
                         $hits[] = 'hardcoded_db_password_in_webroot';
                     }
                     if (!empty($hits)) {
+                        sort($hits);
                         $suspiciousFiles[] = array(
                             'file'  => $relPath,
                             'mtime' => date('Y-m-d H:i:s', $mtime),
@@ -352,27 +370,28 @@ function sdAuditDatabase(PDO $conn) {
     $xssSuspects = array();
     try {
         $stEvXss = $conn->query("
-            SELECT id, runner_id, run_date, LEFT(notes, 140) AS snippet
+            SELECT id, runner_id, run_date, LEFT(notes, 180) AS snippet
             FROM tl_events
             WHERE notes IS NOT NULL AND notes <> '' AND " . sdBuildXssLikeClause('notes') . "
-            ORDER BY id DESC LIMIT 20
+            ORDER BY id DESC LIMIT 100
         ");
         while ($stEvXss && ($row = $stEvXss->fetch(PDO::FETCH_ASSOC))) {
             $xssSuspects[] = array(
-                'table'   => 'tl_events.notes',
-                'id'      => (int)$row['id'],
-                'runner'  => (int)$row['runner_id'],
-                'snippet' => (string)$row['snippet']
+                'table'    => 'tl_events.notes',
+                'id'       => (int)$row['id'],
+                'runner'   => (int)$row['runner_id'],
+                'run_date' => (string)$row['run_date'],
+                'snippet'  => (string)$row['snippet']
             );
         }
     } catch (Throwable $e) {}
 
     try {
         $stCmXss = $conn->query("
-            SELECT id, event_id, LEFT(comment, 140) AS snippet
+            SELECT id, event_id, LEFT(comment, 180) AS snippet
             FROM tl_comments
             WHERE comment IS NOT NULL AND comment <> '' AND " . sdBuildXssLikeClause('comment') . "
-            ORDER BY id DESC LIMIT 20
+            ORDER BY id DESC LIMIT 100
         ");
         while ($stCmXss && ($row = $stCmXss->fetch(PDO::FETCH_ASSOC))) {
             $xssSuspects[] = array(
@@ -387,17 +406,17 @@ function sdAuditDatabase(PDO $conn) {
     $anomalousEvents = array();
     try {
         $stAnom = $conn->query("
-            SELECT id, runner_id, run_date, run_distance, run_time
-            FROM tl_events
-            WHERE run_distance < 0 OR run_distance > 250 OR run_time < 0 OR run_time > 172800
-            ORDER BY id DESC LIMIT 15
+            SELECT e.id, e.runner_id, COALESCE(r.member_name, '') AS runner_name, e.run_date, e.run_distance, e.run_time
+            FROM tl_events e
+            LEFT JOIN tl_runners r ON r.id = e.runner_id
+            WHERE e.run_distance < 0 OR e.run_distance > 250 OR e.run_time < 0 OR e.run_time > 172800
+            ORDER BY e.id DESC LIMIT 100
         ");
         while ($stAnom && ($row = $stAnom->fetch(PDO::FETCH_ASSOC))) {
             $anomalousEvents[] = $row;
         }
     } catch (Throwable $e) {}
 
-    // בדיקת חיבור קובץ הסוד החיצוני תוך כיבוד open_basedir
     $secretLocation = 'fallback_config_php';
     $secretCheckPaths = array(
         dirname(dirname(dirname(dirname(__DIR__)))) . '/runlog_db_secret.php',
@@ -425,6 +444,247 @@ function sdAuditDatabase(PDO $conn) {
         'anomalous_events' => $anomalousEvents,
         'secret_status'    => $secretLocation
     );
+}
+
+/**
+ * מאחד את כל הממצאים לרשימה אחידה עם מזהה קבוע (key) כדי לאפשר ייצוא לסקירה, הצגת תוכן והתעלמות סלקטיבית
+ */
+function sdBuildUnifiedFindings($fsResult, $dbResult, $fileChanges, $privilegeDiffs, $metricsDiffs, $ignoredMap) {
+    $active = array();
+    $ignored = array();
+
+    $pushItem = function ($item) use (&$active, &$ignored, $ignoredMap) {
+        $k = $item['key'];
+        if (isset($ignoredMap[$k])) {
+            $item['ignored_at'] = isset($ignoredMap[$k]['ignored_at']) ? $ignoredMap[$k]['ignored_at'] : '';
+            $item['ignore_note'] = isset($ignoredMap[$k]['note']) ? $ignoredMap[$k]['note'] : '';
+            $ignored[] = $item;
+        } else {
+            $active[] = $item;
+        }
+    };
+
+    foreach ($fsResult['suspicious_files'] as $sf) {
+        $hitsKey = implode(',', $sf['hits']);
+        $pushItem(array(
+            'key'          => 'suspicious:' . $sf['file'] . ':' . $hitsKey,
+            'severity'     => 'critical',
+            'category'     => 'קוד חשוד / סיסמה בקובץ',
+            'target'       => $sf['file'],
+            'detail'       => implode(', ', $sf['hits']),
+            'date'         => $sf['mtime'],
+            'inspect_type' => 'file',
+            'inspect_ref'  => $sf['file']
+        ));
+    }
+
+    foreach ($fsResult['exposed_secrets'] as $es) {
+        $cleanPath = preg_replace('/\s*\(.*$/', '', $es);
+        $pushItem(array(
+            'key'          => 'exposed:' . $cleanPath,
+            'severity'     => 'critical',
+            'category'     => 'קובץ רגיש/גיבוי חשוף',
+            'target'       => $es,
+            'detail'       => 'קובץ רגיש נמצא בתיקייה ציבורית',
+            'date'         => '',
+            'inspect_type' => 'file',
+            'inspect_ref'  => $cleanPath
+        ));
+    }
+
+    foreach ($dbResult['xss_suspects'] as $xs) {
+        $pushItem(array(
+            'key'          => 'xss:' . $xs['table'] . ':' . $xs['id'],
+            'severity'     => 'critical',
+            'category'     => 'חשד ל-HTML/XSS ב-DB',
+            'target'       => $xs['table'] . ' #' . $xs['id'],
+            'detail'       => $xs['snippet'],
+            'date'         => isset($xs['run_date']) ? $xs['run_date'] : '',
+            'inspect_type' => 'db_xss',
+            'inspect_ref'  => $xs['table'] . ':' . $xs['id']
+        ));
+    }
+
+    foreach ($privilegeDiffs as $pdKey => $pdObj) {
+        $pushItem(array(
+            'key'          => 'priv:' . $pdObj['uid'],
+            'severity'     => 'critical',
+            'category'     => 'שינוי הרשאות Admin/Coach',
+            'target'       => 'משתמש #' . $pdObj['uid'],
+            'detail'       => $pdObj['msg'],
+            'date'         => '',
+            'inspect_type' => '',
+            'inspect_ref'  => ''
+        ));
+    }
+
+    foreach ($metricsDiffs as $idx => $md) {
+        $pushItem(array(
+            'key'          => 'metric_drop:' . date('Y-m-d'),
+            'severity'     => 'critical',
+            'category'     => 'ירידה בכמות אימונים',
+            'target'       => 'tl_events',
+            'detail'       => $md,
+            'date'         => date('Y-m-d'),
+            'inspect_type' => '',
+            'inspect_ref'  => ''
+        ));
+    }
+
+    foreach ($fileChanges['added'] as $fa) {
+        $pushItem(array(
+            'key'          => 'file_added:' . $fa['file'],
+            'severity'     => 'critical',
+            'category'     => 'קובץ חדש (לא ב-Baseline)',
+            'target'       => $fa['file'],
+            'detail'       => 'נוסף קובץ חדש בגודל ' . $fa['size'] . ' בייטים',
+            'date'         => $fa['date'],
+            'inspect_type' => 'file',
+            'inspect_ref'  => $fa['file']
+        ));
+    }
+
+    foreach ($fileChanges['modified'] as $fm) {
+        $pushItem(array(
+            'key'          => 'file_modified:' . $fm['file'] . ':' . $fm['sha256_short'],
+            'severity'     => 'critical',
+            'category'     => 'קובץ שונה מאז ה-Baseline',
+            'target'       => $fm['file'],
+            'detail'       => 'חתימת SHA-256 השתנתה (' . $fm['size'] . ' בייטים)',
+            'date'         => $fm['date'],
+            'inspect_type' => 'file',
+            'inspect_ref'  => $fm['file']
+        ));
+    }
+
+    foreach ($fileChanges['deleted'] as $fd) {
+        $pushItem(array(
+            'key'          => 'file_deleted:' . $fd['file'],
+            'severity'     => 'warning',
+            'category'     => 'קובץ הוסר מהשרת',
+            'target'       => $fd['file'],
+            'detail'       => 'קובץ שהיה ב-Baseline אינו קיים עוד',
+            'date'         => '',
+            'inspect_type' => '',
+            'inspect_ref'  => ''
+        ));
+    }
+
+    foreach ($dbResult['anomalous_events'] as $ae) {
+        $rName = !empty($ae['runner_name']) ? (' (' . $ae['runner_name'] . ')') : '';
+        $pushItem(array(
+            'key'          => 'anomaly_event:' . $ae['id'],
+            'severity'     => 'warning',
+            'category'     => 'אימון עם ערך חריג',
+            'target'       => 'אימון #' . $ae['id'] . $rName,
+            'detail'       => 'מרחק: ' . $ae['run_distance'] . ' ק״מ | זמן: ' . $ae['run_time'] . ' שנ׳',
+            'date'         => (string)$ae['run_date'],
+            'inspect_type' => 'db_event',
+            'inspect_ref'  => (string)$ae['id']
+        ));
+    }
+
+    return array(
+        'active'  => $active,
+        'ignored' => $ignored
+    );
+}
+
+/**
+ * תצוגה מקדימה בטוחה של השורות החשודות בקובץ או הרשומה ב-DB כדי שהאדמין יוכל לסקור לפני התעלמות
+ */
+function sdInspectFinding(PDO $conn, $scanRoot, $type, $ref) {
+    if ($type === 'file') {
+        $rel = ltrim(str_replace(array('..', '\\'), array('', '/'), (string)$ref), '/');
+        $full = @realpath($scanRoot . '/' . $rel);
+        if (!$full || strpos(str_replace('\\', '/', $full), str_replace('\\', '/', $scanRoot)) !== 0 || !@is_readable($full)) {
+            throw new Exception('הקובץ המבוקש לא נמצא או שאינו קריא.');
+        }
+        $lines = @file($full);
+        if (!is_array($lines)) {
+            throw new Exception('לא ניתן לקרוא את תוכן הקובץ.');
+        }
+
+        $patterns = sdGetMalwarePatterns();
+        $activePass = sdGetActiveDbPassword();
+        $matchedLines = array();
+
+        foreach ($lines as $idx => $lineText) {
+            $lineNum = $idx + 1;
+            $reasons = array();
+            foreach ($patterns as $pName => $rx) {
+                if (preg_match($rx, $lineText)) {
+                    $reasons[] = $pName;
+                }
+            }
+            if ($activePass !== '' && strpos($lineText, $activePass) !== false) {
+                $reasons[] = 'hardcoded_db_password_in_webroot';
+                // מסתיר את הסיסמה עצמה בתצוגה המקדימה כדי שלא תופיע גלויה על המסך
+                $lineText = str_replace($activePass, '********[DB_PASSWORD_HIDDEN]********', $lineText);
+            }
+            if (!empty($reasons)) {
+                $start = max(0, $idx - 2);
+                $end = min(count($lines) - 1, $idx + 2);
+                $snippetBlock = array();
+                for ($i = $start; $i <= $end; $i++) {
+                    $lTxt = rtrim((string)$lines[$i], "\r\n");
+                    if ($activePass !== '') {
+                        $lTxt = str_replace($activePass, '********[DB_PASSWORD_HIDDEN]********', $lTxt);
+                    }
+                    $prefix = ($i === $idx) ? '>> ' : '   ';
+                    $snippetBlock[] = sprintf('%s%4d: %s', $prefix, $i + 1, mb_substr($lTxt, 0, 220, 'UTF-8'));
+                }
+                $matchedLines[] = "ממצא [" . implode(', ', $reasons) . "] בשורה {$lineNum}:\n" . implode("\n", $snippetBlock);
+            }
+        }
+
+        if (empty($matchedLines)) {
+            // קובץ חדש או קובץ ששונה מאז ה-Baseline — נציג את 35 השורות הראשונות שלו לסקירה
+            $preview = array();
+            $maxL = min(count($lines), 35);
+            for ($i = 0; $i < $maxL; $i++) {
+                $lTxt = rtrim((string)$lines[$i], "\r\n");
+                if ($activePass !== '') {
+                    $lTxt = str_replace($activePass, '********', $lTxt);
+                }
+                $preview[] = sprintf('%4d: %s', $i + 1, mb_substr($lTxt, 0, 220, 'UTF-8'));
+            }
+            return "תצוגת תחילת הקובץ ({$rel}, סה״כ " . count($lines) . " שורות):\n\n" . implode("\n", $preview);
+        }
+
+        return "קובץ: {$rel}\nסה״כ מופעים שנמצאו: " . count($matchedLines) . "\n\n" . implode("\n\n----------------------------------------\n\n", array_slice($matchedLines, 0, 15));
+    }
+
+    if ($type === 'db_xss') {
+        $parts = explode(':', (string)$ref);
+        $tblCol = isset($parts[0]) ? $parts[0] : '';
+        $rowId = isset($parts[1]) ? (int)$parts[1] : 0;
+        if ($tblCol === 'tl_events.notes' && $rowId > 0) {
+            $st = $conn->prepare("SELECT e.id, e.runner_id, COALESCE(r.member_name,'') AS member_name, e.run_date, e.notes FROM tl_events e LEFT JOIN tl_runners r ON r.id = e.runner_id WHERE e.id = :id LIMIT 1");
+            $st->execute(array(':id' => $rowId));
+            $r = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$r) return 'הרשומה לא נמצאה.';
+            return "טבלה: tl_events | אימון #{$r['id']}\nמתאמן: {$r['member_name']} (#{$r['runner_id']}) | תאריך: {$r['run_date']}\n\nתוכן מלא של ההערה:\n" . (string)$r['notes'];
+        }
+        if ($tblCol === 'tl_comments.comment' && $rowId > 0) {
+            $st = $conn->prepare("SELECT id, event_id, comment FROM tl_comments WHERE id = :id LIMIT 1");
+            $st->execute(array(':id' => $rowId));
+            $r = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$r) return 'התגובה לא נמצאה.';
+            return "טבלה: tl_comments | תגובה #{$r['id']} (על אימון #{$r['event_id']})\n\nתוכן מלא של התגובה:\n" . (string)$r['comment'];
+        }
+    }
+
+    if ($type === 'db_event') {
+        $rowId = (int)$ref;
+        $st = $conn->prepare("SELECT e.id, e.runner_id, COALESCE(r.member_name,'') AS member_name, e.run_date, e.run_distance, e.warmup_distance, e.cooldown_distance, e.run_time, e.notes FROM tl_events e LEFT JOIN tl_runners r ON r.id = e.runner_id WHERE e.id = :id LIMIT 1");
+        $st->execute(array(':id' => $rowId));
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$r) return 'האימון לא נמצא.';
+        return "אימון #{$r['id']} | מתאמן: {$r['member_name']} (#{$r['runner_id']})\nתאריך: {$r['run_date']}\nמרחק: {$r['run_distance']} ק״מ | חימום: {$r['warmup_distance']} | שחרור: {$r['cooldown_distance']}\nזמן בשניות: {$r['run_time']}\nהערות: " . (string)$r['notes'];
+    }
+
+    return 'אין תצוגה מקדימה זמינה לפריט זה.';
 }
 
 function sdCreateDbBackup(PDO $conn, $vaultDir) {
@@ -513,7 +773,7 @@ try {
 
     $action = isset($_REQUEST['action']) ? trim((string)$_REQUEST['action']) : 'run_audit';
 
-    // הורדת קובץ גיבוי שמור למחשב האישי של האדמין
+    // 1. הורדת קובץ גיבוי DB
     if ($action === 'download_backup') {
         $reqFile = isset($_GET['file']) ? basename((string)$_GET['file']) : '';
         if (!preg_match('/^runlog_backup_[0-9_\-]+\.sql\.gz$/', $reqFile)) {
@@ -534,7 +794,71 @@ try {
         exit;
     }
 
-    // יצירת גיבוי DB מיידי בלחיצת כפתור
+    // 2. תצוגה מקדימה של שורות הקוד / הרשומה של ממצא ספציפי
+    if ($action === 'inspect_finding') {
+        $iType = isset($_POST['inspect_type']) ? trim((string)$_POST['inspect_type']) : '';
+        $iRef  = isset($_POST['inspect_ref']) ? trim((string)$_POST['inspect_ref']) : '';
+        $previewTxt = sdInspectFinding($conn, $scanRoot, $iType, $iRef);
+        sdOutputJson(array(
+            'status' => array('ecode' => 0, 'emessage' => ''),
+            'data'   => array('preview' => $previewTxt)
+        ));
+    }
+
+    // 3. העברת ממצא אחד או מספר ממצאים ל"התעלמות" (שמור בכספת ומסונכרן ל-Cron היומי)
+    if ($action === 'ignore_findings') {
+        $ignoredMap = sdLoadIgnoredMap($vaultDir);
+        $keysRaw = isset($_POST['keys']) ? $_POST['keys'] : array();
+        if (is_string($keysRaw)) {
+            $decoded = json_decode($keysRaw, true);
+            $keys = is_array($decoded) ? $decoded : array($keysRaw);
+        } elseif (is_array($keysRaw)) {
+            $keys = $keysRaw;
+        } else {
+            $keys = array();
+        }
+        $note = isset($_POST['note']) ? trim((string)$_POST['note']) : '';
+        $addedCount = 0;
+        foreach ($keys as $k) {
+            $kStr = trim((string)$k);
+            if ($kStr === '') continue;
+            $ignoredMap[$kStr] = array(
+                'ignored_at' => date('Y-m-d H:i:s'),
+                'admin_id'   => $loggedMemberId,
+                'note'       => $note
+            );
+            $addedCount++;
+        }
+        sdSaveIgnoredMap($vaultDir, $ignoredMap);
+        @file_put_contents($logFile, sprintf("[%s] mode=ignore_findings admin_id=%d count=%d\n", date('Y-m-d H:i:s'), $loggedMemberId, $addedCount), FILE_APPEND);
+        // ממשיכים מיד לסריקה מלאה כדי להחזיר לדשבורד תמונת מצב מעודכנת!
+    }
+
+    // 4. החזרת ממצא מ"התעלמות" חזרה לרשימת הבדיקה הפעילה
+    if ($action === 'unignore_findings') {
+        $ignoredMap = sdLoadIgnoredMap($vaultDir);
+        $keysRaw = isset($_POST['keys']) ? $_POST['keys'] : array();
+        if (is_string($keysRaw)) {
+            $decoded = json_decode($keysRaw, true);
+            $keys = is_array($decoded) ? $decoded : array($keysRaw);
+        } elseif (is_array($keysRaw)) {
+            $keys = $keysRaw;
+        } else {
+            $keys = array();
+        }
+        if (!empty($_POST['clear_all'])) {
+            $ignoredMap = array();
+        } else {
+            foreach ($keys as $k) {
+                $kStr = trim((string)$k);
+                unset($ignoredMap[$kStr]);
+            }
+        }
+        sdSaveIgnoredMap($vaultDir, $ignoredMap);
+        @file_put_contents($logFile, sprintf("[%s] mode=unignore_findings admin_id=%d\n", date('Y-m-d H:i:s'), $loggedMemberId), FILE_APPEND);
+    }
+
+    // 5. יצירת גיבוי DB מיידי
     if ($action === 'create_backup') {
         $bk = sdCreateDbBackup($conn, $vaultDir);
         @file_put_contents($logFile, sprintf("[%s] mode=manual_backup admin_id=%d file=%s\n", date('Y-m-d H:i:s'), $loggedMemberId, $bk['filename']), FILE_APPEND);
@@ -544,7 +868,7 @@ try {
         ));
     }
 
-    // סריקה חיה או אישור ועדכון Baseline
+    // הרצת סריקה + בניית רשימת הממצאים המאוחדת
     $fsResult = sdScanFilesystem($scanRoot);
     $dbResult = sdAuditDatabase($conn);
 
@@ -588,7 +912,12 @@ try {
                 if (!isset($oldFiles[$path])) {
                     $fileChanges['added'][] = array('file' => $path, 'size' => $meta['size'], 'date' => date('Y-m-d H:i:s', $meta['mtime']));
                 } elseif ($oldFiles[$path]['sha256'] !== $meta['sha256']) {
-                    $fileChanges['modified'][] = array('file' => $path, 'size' => $meta['size'], 'date' => date('Y-m-d H:i:s', $meta['mtime']));
+                    $fileChanges['modified'][] = array(
+                        'file'         => $path,
+                        'size'         => $meta['size'],
+                        'date'         => date('Y-m-d H:i:s', $meta['mtime']),
+                        'sha256_short' => substr($meta['sha256'], 0, 12)
+                    );
                 }
             }
             foreach ($oldFiles as $path => $meta) {
@@ -600,9 +929,9 @@ try {
             $oldPriv = isset($baseline['privileged_users']) ? $baseline['privileged_users'] : array();
             foreach ($dbResult['privileged_users'] as $uid => $uInfo) {
                 if (!isset($oldPriv[$uid])) {
-                    $privilegeDiffs[] = "נוסף בעל הרשאה חדש שלא היה ב-Baseline: #{$uid} {$uInfo['name']} ({$uInfo['email']})";
+                    $privilegeDiffs[] = array('uid' => $uid, 'msg' => "נוסף בעל הרשאה חדש שלא היה ב-Baseline: #{$uid} {$uInfo['name']} ({$uInfo['email']})");
                 } elseif ((int)$oldPriv[$uid]['is_admin'] !== (int)$uInfo['is_admin'] || (int)$oldPriv[$uid]['is_coach'] !== (int)$uInfo['is_coach']) {
-                    $privilegeDiffs[] = "שונתה רמת הרשאה למשתמש #{$uid} {$uInfo['name']}";
+                    $privilegeDiffs[] = array('uid' => $uid, 'msg' => "שונתה רמת הרשאה למשתמש #{$uid} {$uInfo['name']}");
                 }
             }
         }
@@ -618,20 +947,89 @@ try {
         }
     }
 
+    $ignoredMap = sdLoadIgnoredMap($vaultDir);
+    $unified = sdBuildUnifiedFindings($fsResult, $dbResult, $fileChanges, $privilegeDiffs, $metricsDiffs, $ignoredMap);
+
+    // 6. הורדת קובץ ממצאים לסקירה (CSV לאקסל או JSON מלא)
+    if ($action === 'export_findings') {
+        $fmt = isset($_GET['format']) ? strtolower(trim((string)$_GET['format'])) : 'csv';
+        $scope = isset($_GET['scope']) ? strtolower(trim((string)$_GET['scope'])) : 'all'; // active | ignored | all
+        if (ob_get_length()) {
+            @ob_end_clean();
+        }
+
+        $rowsToExport = array();
+        if ($scope === 'active' || $scope === 'all') {
+            foreach ($unified['active'] as $it) {
+                $it['status_label'] = 'פעיל לבדיקה';
+                $rowsToExport[] = $it;
+            }
+        }
+        if ($scope === 'ignored' || $scope === 'all') {
+            foreach ($unified['ignored'] as $it) {
+                $it['status_label'] = 'בהתעלמות (אושר)';
+                $rowsToExport[] = $it;
+            }
+        }
+
+        $stamp = date('Y-m-d_His');
+        if ($fmt === 'json') {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Content-Disposition: attachment; filename="cprunners_security_findings_' . $stamp . '.json"');
+            $exportPayload = sdSanitizeUtf8(array(
+                'exported_at'      => date('Y-m-d H:i:s'),
+                'files_monitored'  => count($fsResult['files']),
+                'metrics'          => $dbResult['metrics'],
+                'privileged_users' => array_values($dbResult['privileged_users']),
+                'active_findings'  => $unified['active'],
+                'ignored_findings' => $unified['ignored']
+            ));
+            $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE;
+            if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+                $flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+            }
+            echo json_encode($exportPayload, $flags);
+            exit;
+        }
+
+        // ברירת מחדל: CSV בעברית תקינה (UTF-8 BOM) שנפתח ישר ב-Excel
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="cprunners_security_findings_' . $stamp . '.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, array('סטטוס', 'חומרה', 'קטגוריה', 'קובץ / יעד', 'פירוט הממצא', 'תאריך עדכון', 'תאריך התעלמות', 'הערת מנהל', 'מזהה ממצא (Key)'));
+        foreach ($rowsToExport as $r) {
+            $cleanR = sdSanitizeUtf8($r);
+            fputcsv($out, array(
+                $cleanR['status_label'],
+                $cleanR['severity'] === 'critical' ? 'קריטי' : 'אזהרה',
+                $cleanR['category'],
+                $cleanR['target'],
+                preg_replace('/\s+/', ' ', (string)$cleanR['detail']),
+                $cleanR['date'],
+                isset($cleanR['ignored_at']) ? $cleanR['ignored_at'] : '',
+                isset($cleanR['ignore_note']) ? $cleanR['ignore_note'] : '',
+                $cleanR['key']
+            ));
+        }
+        fclose($out);
+        exit;
+    }
+
+    $criticalCount = 0;
+    $warningCount = $hasBaseline ? 0 : 1;
+    foreach ($unified['active'] as $af) {
+        if ($af['severity'] === 'critical') {
+            $criticalCount++;
+        } else {
+            $warningCount++;
+        }
+    }
+
     $lastCronReport = null;
     if (@is_readable($vaultDir . '/last_report.json')) {
         $lastCronReport = json_decode((string)@file_get_contents($vaultDir . '/last_report.json'), true);
     }
-
-    $criticalCount = count($fsResult['suspicious_files'])
-                   + count($fsResult['exposed_secrets'])
-                   + count($dbResult['xss_suspects'])
-                   + count($fileChanges['added'])
-                   + count($fileChanges['modified'])
-                   + count($privilegeDiffs)
-                   + count($metricsDiffs);
-
-    $warningCount = count($fileChanges['deleted']) + count($dbResult['anomalous_events']) + ($hasBaseline ? 0 : 1);
 
     sdOutputJson(array(
         'status' => array('ecode' => 0, 'emessage' => ''),
@@ -647,13 +1045,8 @@ try {
             'files_monitored'     => count($fsResult['files']),
             'metrics'             => $dbResult['metrics'],
             'privileged_users'    => array_values($dbResult['privileged_users']),
-            'privilege_diffs'     => $privilegeDiffs,
-            'metrics_diffs'       => $metricsDiffs,
-            'file_changes'        => $fileChanges,
-            'suspicious_files'    => $fsResult['suspicious_files'],
-            'exposed_secrets'     => $fsResult['exposed_secrets'],
-            'xss_suspects'        => $dbResult['xss_suspects'],
-            'anomalous_events'    => $dbResult['anomalous_events'],
+            'active_findings'     => $unified['active'],
+            'ignored_findings'    => $unified['ignored'],
             'recent_modified'     => array_slice($fsResult['recent_modified'], 0, 25),
             'backups'             => sdListBackups($vaultDir),
             'history_log'         => sdReadHistoryLog($vaultDir, 20),
