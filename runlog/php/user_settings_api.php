@@ -197,7 +197,7 @@ try {
         $stmt = $conn->query("
             SELECT id,
                    member_name,
-                   member_num,
+                   CASE WHEN COALESCE(member_num, '') <> '' THEN 1 ELSE 0 END AS has_password,
                    email,
                    birthday,
                    COALESCE(m_show_profile, 0) AS active_runner,
@@ -214,7 +214,7 @@ try {
             $users[] = array(
                 'user_id' => (int)$r['id'],
                 'member_name' => (string)$r['member_name'],
-                'member_num' => (string)$r['member_num'],
+                'has_password' => (int)$r['has_password'],
                 'email' => (string)$r['email'],
                 'birthday_iso' => extractIsoBirthday($r['birthday']),
                 'active_runner' => (int)$r['active_runner'],
@@ -246,42 +246,80 @@ try {
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new Exception('יש להזין כתובת אימייל תקינה');
         }
-        if ($password === '') {
-            throw new Exception('יש להזין סיסמה למשתמש');
+        if ($userId <= 0 && $password === '') {
+            throw new Exception('יש להזין סיסמה ראשונית למשתמש חדש');
+        }
+        if ($password !== '' && strlen($password) < 4) {
+            throw new Exception('סיסמה חדשה חייבת להכיל לפחות 4 תווים');
         }
         if ($userId === $loggedMemberId && $setAdmin === 0) {
             throw new Exception('לא ניתן להסיר הרשאת אדמין מהמשתמש שאיתו אתה מחובר כרגע');
         }
 
+        // וידוא כפילות אימייל גם בעריכת אדמין
+        $stDupAdm = $conn->prepare("SELECT id FROM tl_runners WHERE LOWER(email) = LOWER(:em) AND id <> :id LIMIT 1");
+        $stDupAdm->execute(array(':em' => $email, ':id' => $userId));
+        if ($stDupAdm->fetch(PDO::FETCH_ASSOC)) {
+            throw new Exception('כתובת האימייל הזו כבר משויכת למשתמש אחר במערכת');
+        }
+
         if ($userId > 0) {
-            $stmt = $conn->prepare("
-                UPDATE tl_runners
-                SET member_name = :nm,
-                    member_num = :pwd,
-                    email = :em,
-                    birthday = :bd,
-                    m_show_profile = :act,
-                    m_show_weight = :sw,
-                    m_two_decimal_distance = :tdd,
-                    m_is_coach = :ic,
-                    m_is_admin = :ia
-                WHERE id = :id
-            ");
-            $stmt->execute(array(
-                ':nm'  => $memberName,
-                ':pwd' => $password,
-                ':em'  => $email,
-                ':bd'  => $birthdayDb,
-                ':act' => $activeRunner,
-                ':sw'  => $showWeight,
-                ':tdd' => $twoDecimalDistance,
-                ':ic'  => $setCoach,
-                ':ia'  => $setAdmin,
-                ':id'  => $userId
-            ));
+            if ($password !== '') {
+                $stmt = $conn->prepare("
+                    UPDATE tl_runners
+                    SET member_name = :nm,
+                        member_num = :pwd,
+                        email = :em,
+                        birthday = :bd,
+                        m_show_profile = :act,
+                        m_show_weight = :sw,
+                        m_two_decimal_distance = :tdd,
+                        m_is_coach = :ic,
+                        m_is_admin = :ia
+                    WHERE id = :id
+                ");
+                $stmt->execute(array(
+                    ':nm'  => $memberName,
+                    ':pwd' => $password,
+                    ':em'  => $email,
+                    ':bd'  => $birthdayDb,
+                    ':act' => $activeRunner,
+                    ':sw'  => $showWeight,
+                    ':tdd' => $twoDecimalDistance,
+                    ':ic'  => $setCoach,
+                    ':ia'  => $setAdmin,
+                    ':id'  => $userId
+                ));
+            } else {
+                $stmt = $conn->prepare("
+                    UPDATE tl_runners
+                    SET member_name = :nm,
+                        email = :em,
+                        birthday = :bd,
+                        m_show_profile = :act,
+                        m_show_weight = :sw,
+                        m_two_decimal_distance = :tdd,
+                        m_is_coach = :ic,
+                        m_is_admin = :ia
+                    WHERE id = :id
+                ");
+                $stmt->execute(array(
+                    ':nm'  => $memberName,
+                    ':em'  => $email,
+                    ':bd'  => $birthdayDb,
+                    ':act' => $activeRunner,
+                    ':sw'  => $showWeight,
+                    ':tdd' => $twoDecimalDistance,
+                    ':ic'  => $setCoach,
+                    ':ia'  => $setAdmin,
+                    ':id'  => $userId
+                ));
+            }
             if ($userId === $loggedMemberId) {
                 $_SESSION[MEMBER_NAME_SESSION_KEY_NAME] = $memberName;
-                refreshAuthCookieIfPresent($loggedMemberId, $password);
+                if ($password !== '') {
+                    refreshAuthCookieIfPresent($loggedMemberId, $password);
+                }
             }
         } else {
             $stmt = $conn->prepare("
