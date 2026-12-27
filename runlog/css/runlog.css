@@ -285,7 +285,9 @@ caption, th {
     color: #ffffff;
 }
 
-.add_today_workout_btn {
+.add_today_workout_btn,
+.rl_garmin_merge_actions button,
+.rl_garmin_test_copy {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -303,15 +305,23 @@ caption, th {
     transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
-.add_today_workout_btn:hover {
+.add_today_workout_btn:hover,
+.rl_garmin_merge_actions button:hover:not(:disabled),
+.rl_garmin_test_copy:hover:not(:disabled) {
     background: linear-gradient(135deg, #ec4899, #8b5cf6);
     box-shadow: 0 6px 18px rgba(236, 72, 153, 0.48);
     transform: translateY(-1px);
 }
 
-.add_today_workout_btn:focus-visible {
+.add_today_workout_btn:focus-visible,
+.rl_garmin_merge_actions button:focus-visible,
+.rl_garmin_test_copy:focus-visible {
     outline: 2px solid #ffffff;
     outline-offset: 3px;
+}
+
+.rl_garmin_merge_actions button:focus-visible {
+    outline-color: #4c1d95;
 }
 
 .add_today_plus {
@@ -2998,14 +3008,9 @@ body {
     gap: 8px;
 }
 
-.rl_garmin_merge_actions button,
 .rl_garmin_test_copy {
-    padding: 6px 12px;
-    border: 1px solid #6d28d9;
-    border-radius: 6px;
-    background: #fff;
-    color: #4c1d95;
-    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .rl_garmin_merge_actions button:disabled {
