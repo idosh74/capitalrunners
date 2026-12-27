@@ -15,7 +15,24 @@ if (!function_exists('rlLoadDbConfig')) {
             __DIR__ . '/runlog_db_secret.php',
             __DIR__ . '/db_secret.php'
         );
+        $obd = trim((string)ini_get('open_basedir'));
+        $obdRoots = $obd !== '' ? array_filter(explode((DIRECTORY_SEPARATOR === '\\') ? ';' : ':', $obd)) : array();
+
         foreach ($candidates as $path) {
+            if (!empty($obdRoots)) {
+                $normP = str_replace('\\', '/', $path);
+                $allowed = false;
+                foreach ($obdRoots as $r) {
+                    $nr = rtrim(str_replace('\\', '/', trim($r)), '/');
+                    if ($nr !== '' && strpos($normP, $nr) === 0) {
+                        $allowed = true;
+                        break;
+                    }
+                }
+                if (!$allowed) {
+                    continue;
+                }
+            }
             if (@is_file($path) && @is_readable($path)) {
                 $cfg = include $path;
                 if (
