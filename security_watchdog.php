@@ -558,17 +558,29 @@ try {
     $warnings = array();
     $infoNotes = array();
 
-    // ממצאים מיידיים שתמיד נבדקים (גם ב-audit ראשוני!)
+    // טעינת ממצאים שהאדמין העביר ל"התעלמות" בדשבורד האבטחה
+    $ignoredFile = $vaultDir . '/ignored_findings.json';
+    $ignoredMap = @is_readable($ignoredFile) ? (json_decode((string)@file_get_contents($ignoredFile), true) ?: array()) : array();
+
+    // ממצאים מיידיים שתמיד נבדקים (למעט פריטים שאושרו והועברו להתעלמות)
     foreach ($fsResult['suspicious_files'] as $sf) {
+        $sfHits = $sf['hits'];
+        sort($sfHits);
+        $fKey = 'suspicious:' . $sf['file'] . ':' . implode(',', $sfHits);
+        if (isset($ignoredMap[$fKey])) continue;
         $alerts[] = "קובץ עם דפוס קוד חשוד: {$sf['file']} (שונה ב-{$sf['mtime']}) — ממצאים: " . implode(', ', $sf['hits']);
     }
     foreach ($fsResult['exposed_secrets'] as $es) {
+        $cleanEs = preg_replace('/\s*\(.*$/', '', $es);
+        if (isset($ignoredMap['exposed:' . $cleanEs])) continue;
         $alerts[] = "קובץ רגיש/גיבוי חשוף בתיקיית האתר: {$es}";
     }
     foreach ($dbResult['xss_suspects'] as $xs) {
+        if (isset($ignoredMap['xss:' . $xs['table'] . ':' . $xs['id']])) continue;
         $alerts[] = "חשד לקוד HTML/XSS במסד הנתונים ({$xs['table']} ID #{$xs['id']}): {$xs['snippet']}";
     }
     foreach ($dbResult['anomalous_events'] as $ae) {
+        if (isset($ignoredMap['anomaly_event:' . $ae['id']])) continue;
         $warnings[] = "אימון עם ערך מספרי חריג ב-tl_events (ID #{$ae['id']}, רץ #{$ae['runner_id']}, מרחק: {$ae['run_distance']}, זמן: {$ae['run_time']})";
     }
 
