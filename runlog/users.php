@@ -715,8 +715,7 @@ function adminSendResetEmail(userId, memberName, email) {
         });
 
         $('#admBtnWaResetLink').off('click').on('click', function () {
-            var msg = 'היי ' + (d.member_name || memberName) + ', הנה קישור אישי לבחירת סיסמה חדשה ליומן הריצות של רצי הבירה (תקף לשעה הקרובה):
-' + link;
+            var msg = 'היי ' + (d.member_name || memberName) + ', הנה קישור אישי לבחירת סיסמה חדשה ליומן הריצות של רצי הבירה (תקף לשעה הקרובה):\n' + link;
             window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
         });
 
