@@ -897,6 +897,85 @@ body #calendar .fc-event strong {
     font-weight: 800;
 }
 
+#garmin_merge_extra {
+    min-width: 0;
+    margin: 14px 0;
+    padding: 10px 12px 12px;
+    border: 1px solid #e9d5ff;
+    border-radius: 12px;
+    background: #faf8ff;
+}
+
+#garmin_merge_extra legend {
+    padding: 0 5px;
+    color: #4c1d95;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.rl_garmin_extra_help,
+.rl_garmin_extra_hint {
+    color: #594970;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.rl_garmin_extra_hint:not(:empty) {
+    margin-top: 5px;
+    color: #7c3aed;
+    font-weight: 700;
+}
+
+.rl_garmin_extra_item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e9d5ff;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.rl_garmin_extra_item:has(input:checked) {
+    border-color: #a78bfa;
+    background: #f3e8ff;
+}
+
+.rl_garmin_extra_item:has(input:disabled) {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.rl_garmin_extra_item input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 0;
+    accent-color: #6d28d9;
+}
+
+.rl_garmin_extra_item input:focus-visible {
+    outline: 2px solid #6d28d9;
+    outline-offset: 3px;
+}
+
+.rl_garmin_extra_details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 10px;
+    min-width: 0;
+    color: #1e1035;
+    overflow-wrap: anywhere;
+}
+
+.rl_garmin_extra_details span {
+    color: #594970;
+    font-size: 13.5px;
+}
+
 #run_time_fields {
     display: inline-flex !important;
     align-items: center !important;

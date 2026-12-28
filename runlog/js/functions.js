@@ -1225,17 +1225,18 @@ var Calendar = {
         if (pendingIds.length && pendingItem.activities) {
             var $extraSessions = $('<fieldset id="garmin_merge_extra"></fieldset>');
             $extraSessions.append($('<legend></legend>').text('אימונים לתוספת מרחק (חימום ושחרור)'));
-            $extraSessions.append($('<div></div>').text('סימון משנה את המרחקים, הזמן והמדדים לפי האימונים שנבחרו.'));
-            var $extraHint = $('<div></div>').appendTo($extraSessions);
+            $extraSessions.append($('<div class="rl_garmin_extra_help"></div>').text('סימון משנה את המרחקים, הזמן והמדדים לפי האימונים שנבחרו.'));
+            var $extraHint = $('<div class="rl_garmin_extra_hint"></div>').appendTo($extraSessions);
             $.each(pendingItem.activities, function (_, activity) {
                 var name = activity.activity_name || 'אימון Garmin';
                 var time = String(activity.start_time_local || '').substr(11, 5);
-                var description = name + (time ? ' • ' + time : '') + ' • ' +
-                    GarminMerge.distanceKmFromMeters(activity.distance_meters).toFixed(2) + ' ק״מ';
-                var $label = $('<label></label>');
+                var distance = GarminMerge.distanceKmFromMeters(activity.distance_meters).toFixed(2) + ' ק״מ';
+                var $label = $('<label class="rl_garmin_extra_item"></label>');
                 var $check = $('<input type="checkbox">').val(activity.id);
-                $label.append($check).append(document.createTextNode(' ' + description));
-                $('<div></div>').append($label).appendTo($extraSessions);
+                var $details = $('<span class="rl_garmin_extra_details"></span>');
+                $details.append($('<bdi dir="auto"></bdi>').text(name));
+                $details.append($('<span dir="ltr"></span>').text((time ? time + ' • ' : '') + distance));
+                $label.append($check).append($details).appendTo($extraSessions);
             });
             $('#type_pulse').after($extraSessions);
 
