@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>מחשבון קצב ריצה וטבלאות זמנים | מועדון רצי הבירה ירושלים (Capital Runners)</title>
+    <title>מחשבון קצב ריצה, המרת קמ״ש, ספליטים וצמיד קצב למרתון | מועדון רצי הבירה</title>
     <meta name="description" content="מחשבון קצב ריצה חינמי ומדויק של מועדון רצי הבירה ירושלים: חישוב קצב לקילומטר, מהירות קמ״ש, זמני סיום ל-5 ק״מ, 10 ק״מ, חצי מרתון ומרתון, ספליטים (Negative Split) וזמני הקפה באצטדיון.">
     <meta name="keywords" content="מחשבון קצב ריצה, מחשבון קצב מרתון, טבלת קצבי ריצה, חישוב קצב ריצה, מחשבון מהירות לקצב, נגטיב ספליט, רצי הבירה, קבוצת ריצה בירושלים">
     <link rel="canonical" href="https://cp-runners.com/pace.html">
@@ -17,24 +17,89 @@
     <meta property="og:url" content="https://cp-runners.com/pace.html">
     <meta property="og:image" content="https://cp-runners.com/hero.jpeg">
 
-    <!-- Schema.org WebApplication for SEO ("מחשבון קצב ריצה") -->
+    <!-- Schema.org WebApplication + FAQPage for SEO -->
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "מחשבון קצב ריצה - מועדון רצי הבירה ירושלים",
-      "alternateName": "Capital Runners Running Pace & Splits Calculator",
+      "@id": "https://cp-runners.com/pace.html#app",
+      "name": "מחשבון קצב ריצה, ספליטים וצמיד קצב - מועדון רצי הבירה ירושלים",
+      "alternateName": "Capital Runners Running Pace, Splits & Treadmill Speed Calculator",
       "url": "https://cp-runners.com/pace.html",
       "applicationCategory": "HealthApplication",
       "operatingSystem": "All",
-      "inLanguage": ["he", "en"],
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ILS" },
+      "inLanguage": [
+        "he",
+        "en"
+      ],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "ILS"
+      },
+      "featureList": [
+        "חישוב קצב ריצה בדקות לקילומטר וזמני סיום למרתון, חצי מרתון, 10 ק״מ ו-5 ק״מ",
+        "המרת מהירות מסילה והליכון מקמ״ש לקצב ריצה",
+        "הפקת צמיד קצב למרוץ (Pace Band) להדפסה או שמירה כתמונה לנייד",
+        "התאמת קצב טופוגרפית למרתון ירושלים מול מרתון שטוח (טבריה / תל אביב)",
+        "חישוב זמני הקפה 400 מטר באצטדיון וטווחי אימון לפי נוסחת ריגל"
+      ],
       "publisher": {
         "@type": "SportsClub",
         "name": "מועדון רצי הבירה - Capital Runners Jerusalem",
         "url": "https://cp-runners.com/"
       }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://cp-runners.com/pace.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "איך ממירים מהירות בקמ״ש על הליכון (מסילה) לקצב ריצה בדקות לקילומטר?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "מחלקים 60 במהירות בקמ״ש. לדוגמה: ריצה במהירות 12 קמ״ש שווה לקצב 5:00 דקות לקילומטר (60 חלקי 12 = 5). מהירות 10 קמ״ש היא קצב 6:00 דק׳/ק״מ, ומהירות 15 קמ״ש היא קצב 4:00 דק׳/ק״מ."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "איזה קצב צריך לרוץ כדי לרדת מ-3 שעות במרתון (Sub-3)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "כדי לסיים מרתון מלא (42.195 ק״מ) מתחת ל-3 שעות נדרש קצב ממוצע מהיר מ-4:15.9 דקות לקילומטר (מהירות של 14.07 קמ״ש). בפועל מומלץ לתכנן קצב מטרה של 4:14–4:15 דק׳/ק״מ (זמן סיום של כ-2:59:20) כדי להשאיר מרווח ביטחון לשעון ה-GPS ולנקודות השתייה."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "מה זה נגטיב ספליט (Negative Split) ואיך מתכננים אותו במרוץ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "נגטיב ספליט היא אסטרטגיית חלוקת מאמץ שבה החצי השני של המרוץ מהיר יותר מהחצי הראשון ב-1% עד 3%. פתיחה מבוקרת שומרת על מאגרי הגליקוגן ומונעת שקיעה בקילומטרים האחרונים של חצי מרתון או מרתון."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "איך מחשבים זמן הקפה של 400 מטר באצטדיון לפי קצב לקילומטר?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "מכפילים את הקצב בשניות לקילומטר ב-0.4 (או מחלקים ב-2.5). לדוגמה: קצב 4:00 דק׳/ק״מ (240 שניות) שווה ל-96 שניות להקפה (1:36 דק׳ ל-400 מ׳, או 48 שניות ל-200 מ׳). קצב 5:00 דק׳/ק״מ שווה ל-2:00 דקות להקפת אצטדיון."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "בכמה זמן איטי יותר מרתון ירושלים בהשוואה למרתון שטוח כמו טבריה או תל אביב?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "מסלול מרתון ירושלים כולל כ-700 עד 750 מטרים של טיפוס מצטבר, ולכן זמן הסיום בו איטי בדרך כלל ב-4.5% עד 6.5% (כ-12 עד 18 שניות לקילומטר בממוצע, או 9 עד 14 דקות במרתון מלא) לעומת מסלול כביש שטוח לחלוטין באותה רמת כושר."
+          }
+        }
+      ]
     }
+  ]
+}
     </script>
 
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='50%25' stop-color='%236D28D9'/%3E%3Cstop offset='100%25' stop-color='%23D91B82'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231A0B2E'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23EC4899'/%3E%3Cpath d='M22 22 C30 16, 39 18, 44 26 L53 29 C55 30, 54 34, 51 33 L40 30 L34 39 L43 46 C45 48, 43 52, 40 50 L28 41 C26 39, 26 36, 28 33 L33 25 L23 26 C20 26, 19 23, 22 22 Z' fill='url(%23g)'/%3E%3Cpath d='M25 39 L14 52 C12 54, 9 51, 11 48 L22 35 Z' fill='%23C084FC'/%3E%3Cpath d='M8 56 Q32 49 56 56' stroke='%23EC4899' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -270,6 +335,67 @@
             background: #faf8ff;
             border-inline-start: 4px solid #7c3aed;
         }
+
+        .rl_course_preset_btn {
+            border: 1px solid #e9d5ff;
+            background: #ffffff;
+            color: #3b0764;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .rl_course_preset_btn:hover {
+            background: #f3e8ff;
+            border-color: #c084fc;
+        }
+        .rl_course_preset_btn.active {
+            background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 55%, #D91B82 100%);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(109, 40, 217, 0.22);
+        }
+        .faq-acc-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .faq-acc-item.open .faq-acc-body {
+            max-height: 360px;
+        }
+        .faq-acc-item.open .faq-acc-icon {
+            transform: rotate(180deg);
+        }
+        /* הדפסת צמיד קצב נקי לפרק כף היד */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #paceBandModal, #paceBandModal #printablePaceBandStrip, #paceBandModal #printablePaceBandStrip * {
+                visibility: visible !important;
+            }
+            #paceBandModal {
+                position: absolute !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            #printablePaceBandStrip {
+                width: 62mm !important;
+                margin: 0 auto !important;
+                border: 1.5px dashed #1e1b4b !important;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -327,6 +453,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" id="btnOpenPaceBand"
+                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white text-xs sm:text-sm font-extrabold shadow-md transition whitespace-nowrap">
+                    <span>⌚</span>
+                    <span id="i18nPaceBandBtn">צמיד קצב להדפסה / לנייד</span>
+                </button>
                 <button type="button" id="btnShareWhatsapp"
                         class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow transition whitespace-nowrap">
                     <span>📲</span>
@@ -363,6 +494,26 @@
                 <button type="button" class="rl_dist_chip" data-km="21.0975" id="chipHalf">חצי מרתון (21.1)</button>
                 <button type="button" class="rl_dist_chip" data-km="30">30K</button>
                 <button type="button" class="rl_dist_chip active" data-km="42.195" id="chipFull">מרתון (42.2)</button>
+            </div>
+
+            <!-- Israeli Race & Track Topography Presets -->
+            <div class="mb-4 p-3 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-extrabold text-purple-950 ml-1" id="i18nPresetTitle">מסלול / מרוץ יעד בישראל:</span>
+                    <button type="button" class="rl_course_preset_btn active" data-course="flat" id="presetFlat">
+                        <span>🏁</span><span>כביש שטוח (טבריה / ת״א)</span>
+                    </button>
+                    <button type="button" class="rl_course_preset_btn" data-course="jerusalem_full" id="presetJlmFull">
+                        <span>⛰️</span><span>מרתון ירושלים (~720 מ׳ טיפוס)</span>
+                    </button>
+                    <button type="button" class="rl_course_preset_btn" data-course="jerusalem_half" id="presetJlmHalf">
+                        <span>⛰️</span><span>חצי מרתון ירושלים (~360 מ׳ טיפוס)</span>
+                    </button>
+                    <button type="button" class="rl_course_preset_btn" data-course="givat_ram" id="presetTrack">
+                        <span>🏟️</span><span>אימון אצטדיון גבעת רם</span>
+                    </button>
+                </div>
+                <div id="courseTopographyBanner" class="hidden text-xs sm:text-[13px] font-semibold text-purple-950 bg-white/90 border border-purple-200 rounded-xl px-3.5 py-2.5 leading-relaxed"></div>
             </div>
 
             <div class="rl_calc_inputs_grid">
@@ -581,6 +732,265 @@
             </div>
         </section>
 
+
+        <!-- SEO SECTION 1: Static Benchmark Race Goals Table (Crawlable HTML + Click to Load) -->
+        <section id="popular-race-goals" class="rl_card space-y-4" aria-labelledby="h2PopularTargets">
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+                <div>
+                    <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800 mb-1">טבלת יעדים מהירה</span>
+                    <h2 id="h2PopularTargets" class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
+                        איזה קצב צריך למרתון Sub-3, חצי מרתון או 10 ק״מ? (טבלת קצבי מטרה)
+                    </h2>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
+                        לחצו על כל שורת יעד בטבלה כדי לטעון את המרחק והקצב שלה ישירות למחשבון ולצמיד הקצב למעלה:
+                    </p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-purple-100 rounded-2xl">
+                <table class="rl_pace_table">
+                    <thead>
+                        <tr>
+                            <th>יעד מרוץ פופולרי</th>
+                            <th>מרחק</th>
+                            <th>זמן סיום</th>
+                            <th>קצב נדרש (דק׳/ק״מ)</th>
+                            <th>מהירות (קמ״ש)</th>
+                            <th>הקפת 400 מ׳</th>
+                            <th>טעינה למחשבון</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="42.195" data-load-pace="255">
+                            <td><strong>מרתון מתחת ל-3 שעות (Sub-3 בטוח)</strong></td>
+                            <td>42.195 ק״מ</td>
+                            <td><span class="rl_ltr_num font-bold text-pink-700">02:59:20</span></td>
+                            <td><strong class="rl_ltr_num">4:15</strong></td>
+                            <td><span class="rl_ltr_num">14.12</span></td>
+                            <td><span class="rl_ltr_num">1:42</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="42.195" data-load-pace="277">
+                            <td><strong>מרתון ב-3:15 שעות</strong></td>
+                            <td>42.195 ק״מ</td>
+                            <td><span class="rl_ltr_num">03:15:00</span></td>
+                            <td><strong class="rl_ltr_num">4:37</strong></td>
+                            <td><span class="rl_ltr_num">12.98</span></td>
+                            <td><span class="rl_ltr_num">1:51</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="42.195" data-load-pace="299">
+                            <td><strong>מרתון ב-3:30 שעות</strong></td>
+                            <td>42.195 ק״מ</td>
+                            <td><span class="rl_ltr_num">03:30:00</span></td>
+                            <td><strong class="rl_ltr_num">4:59</strong></td>
+                            <td><span class="rl_ltr_num">12.06</span></td>
+                            <td><span class="rl_ltr_num">1:59</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="42.195" data-load-pace="341">
+                            <td><strong>מרתון ב-4:00 שעות</strong></td>
+                            <td>42.195 ק״מ</td>
+                            <td><span class="rl_ltr_num">04:00:00</span></td>
+                            <td><strong class="rl_ltr_num">5:41</strong></td>
+                            <td><span class="rl_ltr_num">10.55</span></td>
+                            <td><span class="rl_ltr_num">2:16</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="21.0975" data-load-pace="256">
+                            <td><strong>חצי מרתון ב-1:30 שעות</strong></td>
+                            <td>21.1 ק״מ</td>
+                            <td><span class="rl_ltr_num font-bold text-purple-800">01:30:00</span></td>
+                            <td><strong class="rl_ltr_num">4:16</strong></td>
+                            <td><span class="rl_ltr_num">14.06</span></td>
+                            <td><span class="rl_ltr_num">1:42</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="21.0975" data-load-pace="299">
+                            <td><strong>חצי מרתון ב-1:45 שעות</strong></td>
+                            <td>21.1 ק״מ</td>
+                            <td><span class="rl_ltr_num">01:45:00</span></td>
+                            <td><strong class="rl_ltr_num">4:59</strong></td>
+                            <td><span class="rl_ltr_num">12.06</span></td>
+                            <td><span class="rl_ltr_num">1:59</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="21.0975" data-load-pace="341">
+                            <td><strong>חצי מרתון ב-2:00 שעות</strong></td>
+                            <td>21.1 ק״מ</td>
+                            <td><span class="rl_ltr_num">02:00:00</span></td>
+                            <td><strong class="rl_ltr_num">5:41</strong></td>
+                            <td><span class="rl_ltr_num">10.55</span></td>
+                            <td><span class="rl_ltr_num">2:16</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="10" data-load-pace="240">
+                            <td><strong>10 ק״מ ב-40 דקות</strong></td>
+                            <td>10 ק״מ</td>
+                            <td><span class="rl_ltr_num font-bold text-purple-800">40:00</span></td>
+                            <td><strong class="rl_ltr_num">4:00</strong></td>
+                            <td><span class="rl_ltr_num">15.00</span></td>
+                            <td><span class="rl_ltr_num">1:36</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="10" data-load-pace="270">
+                            <td><strong>10 ק״מ ב-45 דקות</strong></td>
+                            <td>10 ק״מ</td>
+                            <td><span class="rl_ltr_num">45:00</span></td>
+                            <td><strong class="rl_ltr_num">4:30</strong></td>
+                            <td><span class="rl_ltr_num">13.33</span></td>
+                            <td><span class="rl_ltr_num">1:48</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="10" data-load-pace="300">
+                            <td><strong>10 ק״מ ב-50 דקות</strong></td>
+                            <td>10 ק״מ</td>
+                            <td><span class="rl_ltr_num">50:00</span></td>
+                            <td><strong class="rl_ltr_num">5:00</strong></td>
+                            <td><span class="rl_ltr_num">12.00</span></td>
+                            <td><span class="rl_ltr_num">2:00</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="5" data-load-pace="240">
+                            <td><strong>5 ק״מ ב-20 דקות</strong></td>
+                            <td>5 ק״מ</td>
+                            <td><span class="rl_ltr_num">20:00</span></td>
+                            <td><strong class="rl_ltr_num">4:00</strong></td>
+                            <td><span class="rl_ltr_num">15.00</span></td>
+                            <td><span class="rl_ltr_num">1:36</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                        <tr class="cursor-pointer hover:bg-purple-50" data-load-dist="5" data-load-pace="300">
+                            <td><strong>5 ק״מ ב-25 דקות</strong></td>
+                            <td>5 ק״מ</td>
+                            <td><span class="rl_ltr_num">25:00</span></td>
+                            <td><strong class="rl_ltr_num">5:00</strong></td>
+                            <td><span class="rl_ltr_num">12.00</span></td>
+                            <td><span class="rl_ltr_num">2:00</span></td>
+                            <td><span class="text-xs font-extrabold text-purple-700 underline">טען יעד &larr;</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SEO SECTION 2: Static Treadmill Speed (km/h) to Pace (min/km) Conversion Table -->
+        <section id="treadmill-speed-chart" class="rl_card space-y-4" aria-labelledby="h2TreadmillChart">
+            <div>
+                <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 mb-1">המרת מהירות הליכון / מסילה</span>
+                <h2 id="h2TreadmillChart" class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
+                    טבלת המרת מהירות מסילה (קמ״ש) לקצב ריצה (דק׳/ק״מ)
+                </h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
+                    רצים בחדר כושר ותוהים איזה קצב זה 12 קמ״ש או 14 קמ״ש? לפניכם טבלת המרה מדויקת מהליכון לקצב ריצה וזמני מרוץ (לחיצה על כל שורה טוענת את המהירות למחשבון):
+                </p>
+            </div>
+
+            <div class="overflow-x-auto border border-purple-100 rounded-2xl">
+                <table class="rl_pace_table">
+                    <thead>
+                        <tr>
+                            <th>מהירות מסילה (קמ״ש)</th>
+                            <th>קצב ריצה (דק׳/ק״מ)</th>
+                            <th>זמן ל-5 ק״מ</th>
+                            <th>זמן ל-10 ק״מ</th>
+                            <th>זמן לחצי מרתון (21.1)</th>
+                            <th>זמן למרתון (42.2)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="cursor-pointer" data-load-pace="450"><td><strong class="rl_ltr_num">8.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">7:30</strong></td><td><span class="rl_ltr_num">37:30</span></td><td><span class="rl_ltr_num">1:15:00</span></td><td><span class="rl_ltr_num">2:38:14</span></td><td><span class="rl_ltr_num">5:16:28</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="400"><td><strong class="rl_ltr_num">9.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">6:40</strong></td><td><span class="rl_ltr_num">33:20</span></td><td><span class="rl_ltr_num">1:06:40</span></td><td><span class="rl_ltr_num">2:20:39</span></td><td><span class="rl_ltr_num">4:41:18</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="360"><td><strong class="rl_ltr_num">10.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">6:00</strong></td><td><span class="rl_ltr_num">30:00</span></td><td><span class="rl_ltr_num">1:00:00</span></td><td><span class="rl_ltr_num">2:06:35</span></td><td><span class="rl_ltr_num">4:13:10</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="343"><td><strong class="rl_ltr_num">10.5 קמ״ש</strong></td><td><strong class="rl_ltr_num">5:43</strong></td><td><span class="rl_ltr_num">28:34</span></td><td><span class="rl_ltr_num">57:09</span></td><td><span class="rl_ltr_num">2:00:33</span></td><td><span class="rl_ltr_num">4:01:07</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="327"><td><strong class="rl_ltr_num">11.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">5:27</strong></td><td><span class="rl_ltr_num">27:16</span></td><td><span class="rl_ltr_num">54:33</span></td><td><span class="rl_ltr_num">1:55:05</span></td><td><span class="rl_ltr_num">3:50:09</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="313"><td><strong class="rl_ltr_num">11.5 קמ״ש</strong></td><td><strong class="rl_ltr_num">5:13</strong></td><td><span class="rl_ltr_num">26:05</span></td><td><span class="rl_ltr_num">52:10</span></td><td><span class="rl_ltr_num">1:50:04</span></td><td><span class="rl_ltr_num">3:40:09</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="300"><td><strong class="rl_ltr_num">12.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">5:00</strong></td><td><span class="rl_ltr_num">25:00</span></td><td><span class="rl_ltr_num">50:00</span></td><td><span class="rl_ltr_num">1:45:29</span></td><td><span class="rl_ltr_num">3:30:58</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="288"><td><strong class="rl_ltr_num">12.5 קמ״ש</strong></td><td><strong class="rl_ltr_num">4:48</strong></td><td><span class="rl_ltr_num">24:00</span></td><td><span class="rl_ltr_num">48:00</span></td><td><span class="rl_ltr_num">1:41:16</span></td><td><span class="rl_ltr_num">3:22:32</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="277"><td><strong class="rl_ltr_num">13.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">4:37</strong></td><td><span class="rl_ltr_num">23:05</span></td><td><span class="rl_ltr_num">46:09</span></td><td><span class="rl_ltr_num">1:37:22</span></td><td><span class="rl_ltr_num">3:14:45</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="267"><td><strong class="rl_ltr_num">13.5 קמ״ש</strong></td><td><strong class="rl_ltr_num">4:27</strong></td><td><span class="rl_ltr_num">22:13</span></td><td><span class="rl_ltr_num">44:27</span></td><td><span class="rl_ltr_num">1:33:46</span></td><td><span class="rl_ltr_num">3:07:32</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="257"><td><strong class="rl_ltr_num">14.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">4:17</strong></td><td><span class="rl_ltr_num">21:26</span></td><td><span class="rl_ltr_num">42:51</span></td><td><span class="rl_ltr_num">1:30:25</span></td><td><span class="rl_ltr_num">3:00:50</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="248"><td><strong class="rl_ltr_num">14.5 קמ״ש</strong></td><td><strong class="rl_ltr_num">4:08</strong></td><td><span class="rl_ltr_num">20:41</span></td><td><span class="rl_ltr_num">41:23</span></td><td><span class="rl_ltr_num">1:27:18</span></td><td><span class="rl_ltr_num">2:54:36</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="240"><td><strong class="rl_ltr_num">15.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">4:00</strong></td><td><span class="rl_ltr_num">20:00</span></td><td><span class="rl_ltr_num">40:00</span></td><td><span class="rl_ltr_num">1:24:23</span></td><td><span class="rl_ltr_num">2:48:47</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="225"><td><strong class="rl_ltr_num">16.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">3:45</strong></td><td><span class="rl_ltr_num">18:45</span></td><td><span class="rl_ltr_num">37:30</span></td><td><span class="rl_ltr_num">1:19:07</span></td><td><span class="rl_ltr_num">2:38:14</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="212"><td><strong class="rl_ltr_num">17.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">3:32</strong></td><td><span class="rl_ltr_num">17:39</span></td><td><span class="rl_ltr_num">35:18</span></td><td><span class="rl_ltr_num">1:14:28</span></td><td><span class="rl_ltr_num">2:28:55</span></td></tr>
+                        <tr class="cursor-pointer" data-load-pace="200"><td><strong class="rl_ltr_num">18.0 קמ״ש</strong></td><td><strong class="rl_ltr_num">3:20</strong></td><td><span class="rl_ltr_num">16:40</span></td><td><span class="rl_ltr_num">33:20</span></td><td><span class="rl_ltr_num">1:10:20</span></td><td><span class="rl_ltr_num">2:20:39</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SEO SECTION 3: Internal Guide Spotlight Card (Jerusalem Marathon Pace & Elevation Guide) -->
+        <section class="rounded-3xl bg-white border-2 border-purple-200 p-6 sm:p-7 shadow-sm flex flex-col md:flex-row items-center justify-between gap-5">
+            <div class="space-y-1.5">
+                <span class="inline-block text-xs font-extrabold px-3 py-0.5 rounded-full bg-amber-100 text-amber-900">מדריך מקצועי מאת רצי הבירה</span>
+                <h2 class="font-['Rubik'] font-extrabold text-xl text-[#1E1035]">
+                    ⛰️ מתכוננים למרתון ירושלים או חצי מרתון ירושלים?
+                </h2>
+                <p class="text-sm text-slate-600 leading-relaxed max-w-2xl">
+                    קראו את המדריך המלא לתכנון קצבים בעליות של ירושלים: טבלת המרת זמנים ממרתון שטוח (טבריה / תל אביב) לטופוגרפיה של ירושלים, פירוק המסלול למקטעים וטיפים מהקבוצה שמתאמנת על המסלול כל השנה.
+                </p>
+            </div>
+            <a href="./jerusalem-marathon-pace.html"
+               class="px-5 py-3 rounded-full bg-[#4C1D95] hover:bg-[#6D28D9] text-white font-['Rubik'] font-extrabold text-sm shadow transition whitespace-nowrap shrink-0">
+                למדריך הקצבים למרתון ירושלים &larr;
+            </a>
+        </section>
+
+        <!-- SEO SECTION 4: Static FAQ & Running Formulas Guide -->
+        <section id="pace-faq" class="rl_card space-y-4" aria-labelledby="h2PaceFaq">
+            <div>
+                <h2 id="h2PaceFaq" class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
+                    שאלות נפוצות ונוסחאות לחישוב קצב ריצה
+                </h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">
+                    כל מה שחשוב לדעת על חישוב קצבים, אימוני אצטדיון, נגטיב ספליט וחיזוי זמני מרוץ
+                </p>
+            </div>
+
+            <div class="space-y-3">
+                <div class="faq-acc-item open border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden">
+                    <button type="button" class="faq-acc-btn w-full px-5 py-4 text-right flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065]">
+                        <span>איך ממירים מהירות בקמ״ש על הליכון (מסילה) לקצב ריצה בדקות לקילומטר?</span>
+                        <span class="faq-acc-icon transition-transform text-purple-700">▼</span>
+                    </button>
+                    <div class="faq-acc-body px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                        הנוסחה פשוטה: <strong>60 חלקי המהירות בקמ״ש = הקצב בדקות לקילומטר</strong>. לדוגמה, אם המסילה מכוונת על <strong>12 קמ״ש</strong>, החישוב הוא 60/12 = קצב <strong>5:00 דק׳/ק״מ</strong>. אם התוצאה כוללת שבר עשרוני (למשל 60 חלקי 11 קמ״ש = 5.454 דקות), מכפילים את השבר ב-60 שניות ומקבלים <strong>5:27 דק׳/ק״מ</strong>.
+                    </div>
+                </div>
+
+                <div class="faq-acc-item border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden">
+                    <button type="button" class="faq-acc-btn w-full px-5 py-4 text-right flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065]">
+                        <span>איזה קצב צריך לרוץ כדי לרדת מ-3 שעות במרתון (Sub-3)?</span>
+                        <span class="faq-acc-icon transition-transform text-purple-700">▼</span>
+                    </button>
+                    <div class="faq-acc-body px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                        כדי לחצות את קו הסיום של מרתון (42.195 ק״מ) בזמן של 2:59:59 נדרש קצב ממוצע של <strong>4:15.9 דק׳/ק״מ</strong> (מהירות ממוצעת של 14.07 קמ״ש). מאחר ששעוני GPS מודדים במרוצים עירוניים לרוב מרחק של 42.4–42.5 ק״מ עקב פניות ועקיפות, מומלץ לכוון לקצב שעון של <strong>4:14–4:15 דק׳/ק״מ</strong> שמעניק מרווח ביטחון של כ-40 שניות.
+                    </div>
+                </div>
+
+                <div class="faq-acc-item border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden">
+                    <button type="button" class="faq-acc-btn w-full px-5 py-4 text-right flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065]">
+                        <span>מה זה נגטיב ספליט (Negative Split) ואיך משתמשים בו במחשבון?</span>
+                        <span class="faq-acc-icon transition-transform text-purple-700">▼</span>
+                    </button>
+                    <div class="faq-acc-body px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                        <strong>נגטיב ספליט</strong> הוא תכנון מרוץ שבו רצים את המחצית הראשונה מעט לאט יותר מקצב המטרה הממוצע, ומגבירים בהדרגה במחצית השנייה. במחשבון למעלה ניתן לבחור בכפתור <strong>"נגטיב ספליט (2%-)"</strong> ולהפיק צמיד קצב מותאם שמתחיל בשליטה ומסיים חזק ללא "פגיעה בקיר".
+                    </div>
+                </div>
+
+                <div class="faq-acc-item border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden">
+                    <button type="button" class="faq-acc-btn w-full px-5 py-4 text-right flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065]">
+                        <span>איך מחשבים זמני הקפה של 400 מטר באצטדיון ומהי נוסחת ריגל (Riegel)?</span>
+                        <span class="faq-acc-icon transition-transform text-purple-700">▼</span>
+                    </button>
+                    <div class="faq-acc-body px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                        מסלול אתלטיקה תקני (כמו באצטדיון גבעת רם שבו אנו מתאמנים) הוא באורך <strong>400 מטר</strong> (0.4 ק״מ). כדי לדעת זמן הקפה, מכפילים את הקצב בשניות ב-0.4 — לדוגמה, קצב 4:30 לק״מ (270 שניות) שווה ל-108 שניות להקפה (<strong>1:48 דק׳</strong>). לחיזוי זמני מרוץ במרחקים אחרים המחשבון משתמש ב<strong>נוסחת ריגל</strong> המקובלת: <span dir="ltr" class="font-mono">T2 = T1 × (D2 / D1)^1.06</span>.
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Subtle Club CTA Banner -->
         <section class="rounded-3xl bg-club-gradient text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
             <div class="space-y-1 text-center md:text-start">
@@ -603,11 +1013,72 @@
 
     </main>
 
+
+    <!-- Wrist Pace Band & Phone Lock-Screen Image Modal -->
+    <div id="paceBandModal" class="fixed inset-0 z-[70] hidden bg-[#120721]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="relative w-full max-w-md rounded-3xl bg-white text-[#1e1b4b] shadow-2xl border border-purple-200 overflow-hidden my-auto" onclick="event.stopPropagation()">
+            <div class="no-print bg-club-gradient px-6 py-4 text-white flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-['Rubik'] font-extrabold text-lg leading-tight" id="i18nBandModalTitle">⌚ צמיד קצב למרוץ (Pace Band)</h3>
+                    <p class="text-xs text-purple-100" id="i18nBandModalSub">להדפסה וענידה על היד או לשמירה כתמונה בנייד</p>
+                </div>
+                <button type="button" id="btnClosePaceBand" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/30 text-white font-extrabold flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="no-print flex items-center justify-center gap-2">
+                    <span class="text-xs font-bold text-slate-600">פירוט בצמיד:</span>
+                    <div class="rl_mini_pills" id="bandStepPills">
+                        <button type="button" class="rl_mini_pill active" data-bstep="5">כל 5 ק״מ (קומפקטי)</button>
+                        <button type="button" class="rl_mini_pill" data-bstep="1">כל 1 ק״מ (מלא)</button>
+                    </div>
+                </div>
+
+                <!-- Printable Wrist Strip Preview -->
+                <div class="max-h-[360px] overflow-y-auto flex justify-center bg-slate-50 p-3 rounded-2xl border border-purple-100">
+                    <div id="printablePaceBandStrip" class="w-60 bg-white border-2 border-dashed border-purple-900 rounded-xl overflow-hidden shadow-sm text-center">
+                        <div class="bg-[#4c1d95] text-white py-2 px-3">
+                            <div class="font-['Rubik'] font-black text-xs tracking-wider uppercase">CAPITAL RUNNERS • רצי הבירה</div>
+                            <div id="bandHeaderDist" class="font-['Rubik'] font-extrabold text-sm mt-0.5">מרתון • 02:55:07</div>
+                            <div id="bandHeaderPace" class="text-[11px] text-purple-200 font-bold" dir="ltr">4:09 /km • Even Split</div>
+                        </div>
+                        <table class="w-full text-xs border-collapse" dir="ltr">
+                            <thead>
+                                <tr class="bg-purple-100 text-purple-950 font-['Rubik'] font-bold border-b border-purple-200">
+                                    <th class="py-1 px-2 text-left">KM</th>
+                                    <th class="py-1 px-2 text-center">Pace</th>
+                                    <th class="py-1 px-2 text-right">Elapsed</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bandSplitsBody" class="divide-y divide-purple-100 font-semibold"></tbody>
+                        </table>
+                        <div class="bg-purple-50 py-1 px-2 text-[10px] font-bold text-purple-900 border-t border-purple-200">
+                            cp-runners.com/pace.html
+                        </div>
+                    </div>
+                </div>
+
+                <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" id="btnDownloadBandPng"
+                            class="w-full py-3 px-4 rounded-xl bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow flex items-center justify-center gap-1.5">
+                        <span>📱</span><span>שמור כתמונה לנייד (PNG)</span>
+                    </button>
+                    <button type="button" id="btnPrintBand"
+                            class="w-full py-3 px-4 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 font-['Rubik'] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>🖨️</span><span>הדפס צמיד ליד</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
     (function () {
         var state = {
             lang: 'he',
             mode: 'time',
+            course: 'flat',
+            bandStepKm: 5,
             splitStepKm: 1,
             splitStratPct: 0,
             refStepSec: 10
@@ -951,6 +1422,51 @@
             renderSplits(distKm, paceSec);
             renderZones(distKm, paceSec);
             renderRefTable(paceSec);
+            updateCourseTopographyBanner(distKm, timeSec, paceSec);
+            updateDynamicPageTitle(distKm, timeSec, paceSec);
+        }
+
+        function updateDynamicPageTitle(distKm, timeSec, paceSec) {
+            var pStr = formatPaceMMSS(paceSec);
+            var tStr = formatDurationHMS(timeSec, distKm >= 15);
+            var dStr = describeDistance(distKm);
+            if (state.lang === 'en') {
+                document.title = pStr + '/km Pace (' + tStr + ' for ' + dStr + ') | Capital Runners Pace Calculator';
+            } else {
+                document.title = 'קצב ' + pStr + ' ל-' + dStr + ' (' + tStr + ') | מחשבון קצב ריצה - רצי הבירה';
+            }
+        }
+
+        function updateCourseTopographyBanner(distKm, timeSec, paceSec) {
+            var banner = el('courseTopographyBanner');
+            if (!banner) return;
+            document.querySelectorAll('.rl_course_preset_btn').forEach(function (b) {
+                b.classList.toggle('active', b.getAttribute('data-course') === state.course);
+            });
+            if (state.course === 'flat') {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            var en = state.lang === 'en';
+            if (state.course === 'jerusalem_full') {
+                var jlmTime = timeSec * 1.055;
+                var flatEqTime = timeSec / 1.055;
+                var jlmPace = paceSec * 1.055;
+                banner.innerHTML = en
+                    ? ('⛰️ <strong>Jerusalem Marathon Topography (~720m climb):</strong> Running at flat effort <strong>' + formatPaceMMSS(paceSec) + '/km</strong> typically yields ~<strong>' + formatDurationHMS(jlmTime, true) + '</strong> (' + formatPaceMMSS(jlmPace) + '/km) in Jerusalem. Conversely, a <strong>' + formatDurationHMS(timeSec, true) + '</strong> finish in Jerusalem equals ~<strong>' + formatDurationHMS(flatEqTime, true) + '</strong> on a flat course like Tiberias.')
+                    : ('⛰️ <strong>התאמת עליות למרתון ירושלים (~720 מ׳ טיפוס מצטבר):</strong> כושר של <strong>' + formatPaceMMSS(paceSec) + ' דק׳/ק״מ</strong> במרתון שטוח (טבריה/ת״א) מתורגם בירושלים לזמן משוער של <strong>' + formatDurationHMS(jlmTime, true) + '</strong> (קצב ממוצע ~' + formatPaceMMSS(jlmPace) + '). הפוך: יעד של <strong>' + formatDurationHMS(timeSec, true) + '</strong> בירושלים שקול לכושר של ~<strong>' + formatDurationHMS(flatEqTime, true) + '</strong> במרתון שטוח! <a href="./jerusalem-marathon-pace.html" class="underline font-extrabold text-purple-800 mr-1">למדריך המסלול המלא &larr;</a>');
+            } else if (state.course === 'jerusalem_half') {
+                var jlmHalfTime = timeSec * 1.045;
+                var flatHalfEq = timeSec / 1.045;
+                banner.innerHTML = en
+                    ? ('⛰️ <strong>Jerusalem Half Marathon (~360m climb):</strong> Flat pace <strong>' + formatPaceMMSS(paceSec) + '/km</strong> translates to ~<strong>' + formatDurationHMS(jlmHalfTime, true) + '</strong> on Jerusalem hills (or <strong>' + formatDurationHMS(timeSec, true) + '</strong> in Jerusalem ≈ <strong>' + formatDurationHMS(flatHalfEq, true) + '</strong> flat).')
+                    : ('⛰️ <strong>התאמת עליות לחצי מרתון ירושלים (~360 מ׳ טיפוס):</strong> כושר כביש שטוח של <strong>' + formatPaceMMSS(paceSec) + ' דק׳/ק״מ</strong> שווה בירושלים לכ-<strong>' + formatDurationHMS(jlmHalfTime, true) + '</strong> (ויעד של <strong>' + formatDurationHMS(timeSec, true) + '</strong> בירושלים שקול לכ-<strong>' + formatDurationHMS(flatHalfEq, true) + '</strong> בחצי מרתון שטוח).');
+            } else if (state.course === 'givat_ram') {
+                banner.innerHTML = en
+                    ? ('🏟️ <strong>Givat Ram Stadium Track Mode (400m loop):</strong> Target <strong>' + formatLapShort(paceSec * 0.4) + '</strong> per 400m lap • 200m split: <strong>' + (paceSec * 0.2).toFixed(1) + 's</strong> • 1,000m rep: <strong>' + formatPaceMMSS(paceSec) + '</strong>.')
+                    : ('🏟️ <strong>מצב מסלול אצטדיון גבעת רם (הקפת 400 מ׳):</strong> יעד של <strong>' + formatLapShort(paceSec * 0.4) + '</strong> לכל הקפה • מעבר 200 מ׳: <strong>' + (paceSec * 0.2).toFixed(1) + ' שנ׳</strong> • חזרת 1,000 מ׳: <strong>' + formatPaceMMSS(paceSec) + '</strong>.');
+            }
         }
 
         function renderSplits(distKm, basePaceSec) {
@@ -1089,147 +1605,116 @@
             var dist = getDistanceKm();
             var pace = Math.round(getPaceSec());
             var base = window.location.origin + window.location.pathname;
-            return base + '?dist=' + encodeURIComponent(dist) + '&pace=' + encodeURIComponent(pace) + (state.lang === 'en' ? '&lang=en' : '');
+            var url = base + '?dist=' + encodeURIComponent(dist) + '&pace=' + encodeURIComponent(pace);
+            if (state.course && state.course !== 'flat') url += '&course=' + encodeURIComponent(state.course);
+            if (state.splitStratPct) url += '&strat=' + encodeURIComponent(state.splitStratPct);
+            if (state.lang === 'en') url += '&lang=en';
+            return url;
         }
 
-        document.addEventListener('DOMContentLoaded', function () {
-            // Read optional URL params (?dist=42.195&pace=249&lang=en)
-            var params = new URLSearchParams(window.location.search);
-            var urlLang = params.get('lang') === 'en' ? 'en' : 'he';
-            var qDist = parseFloat(params.get('dist'));
-            var qPace = parseInt(params.get('pace'), 10);
-            if (isFinite(qDist) && qDist >= 0.1 && qDist <= 500) {
-                el('inpDistUnit').value = 'km';
-                el('inpDistVal').value = qDist;
-            }
-            if (isFinite(qPace) && qPace >= 120 && qPace <= 900) {
-                setPaceSec(qPace);
-            }
-
-            applyLanguage(urlLang);
-
-            el('btnToggleLang').addEventListener('click', function () {
-                applyLanguage(state.lang === 'he' ? 'en' : 'he');
-            });
-
-            document.querySelectorAll('.rl_pace_mode_btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    state.mode = btn.getAttribute('data-mode');
-                    updateModeUI();
-                    recalculateAll('mode');
-                });
-            });
-
-            document.querySelectorAll('.rl_dist_chip[data-km]').forEach(function (chip) {
-                chip.addEventListener('click', function () {
-                    el('inpDistUnit').value = 'km';
-                    el('inpDistVal').value = parseFloat(chip.getAttribute('data-km'));
-                    if (state.mode === 'distance') { state.mode = 'time'; updateModeUI(); }
-                    recalculateAll('chip');
-                });
-            });
-
-            el('resetDefaultBtn').addEventListener('click', function () {
-                state.mode = 'time';
-                el('inpDistUnit').value = 'km';
-                el('inpDistVal').value = 42.195;
-                setPaceSec(249);
-                updateModeUI();
-                recalculateAll('reset');
-            });
-
-            el('inpDistUnit').addEventListener('change', function () {
-                var cur = parseFloat(el('inpDistVal').value) || 0;
-                el('inpDistVal').value = (this.value === 'm') ? Math.round(cur * 1000) : (Math.round((cur / 1000.0) * 1000) / 1000);
-                recalculateAll('distance');
-            });
-
-            el('inpDistVal').addEventListener('input', function () {
-                if (state.mode === 'distance') { state.mode = 'time'; updateModeUI(); }
-                recalculateAll('distance');
-            });
-
-            ['inpTimeH', 'inpTimeM', 'inpTimeS'].forEach(function (id) {
-                el(id).addEventListener('input', function () {
-                    if (state.mode === 'time') { state.mode = 'pace'; updateModeUI(); }
-                    recalculateAll('time');
-                });
-            });
-
-            ['inpPaceM', 'inpPaceS'].forEach(function (id) {
-                el(id).addEventListener('input', function () {
-                    if (state.mode === 'pace') { state.mode = 'time'; updateModeUI(); }
-                    recalculateAll('pace');
-                });
-            });
-
-            el('inpSpeedKmh').addEventListener('input', function () {
-                if (state.mode === 'pace') { state.mode = 'time'; updateModeUI(); }
-                recalculateAll('speed');
-            });
-
-            el('paceRangeSlider').addEventListener('input', function () {
-                recalculateAll('slider');
-            });
-
-            document.querySelectorAll('#splitStepGroup .rl_mini_pill').forEach(function (p) {
-                p.addEventListener('click', function () {
-                    document.querySelectorAll('#splitStepGroup .rl_mini_pill').forEach(function (x) { x.classList.remove('active'); });
-                    p.classList.add('active');
-                    state.splitStepKm = parseInt(p.getAttribute('data-step'), 10) || 1;
-                    recalculateAll('splits');
-                });
-            });
-
-            document.querySelectorAll('#splitStrategyGroup .rl_mini_pill').forEach(function (p) {
-                p.addEventListener('click', function () {
-                    document.querySelectorAll('#splitStrategyGroup .rl_mini_pill').forEach(function (x) { x.classList.remove('active'); });
-                    p.classList.add('active');
-                    state.splitStratPct = parseFloat(p.getAttribute('data-strat')) || 0;
-                    recalculateAll('splits');
-                });
-            });
-
-            el('refTableStepSel').addEventListener('change', function () {
-                state.refStepSec = parseInt(this.value, 10) || 10;
-                recalculateAll('ref');
-            });
-
-            el('referencePaceBody').addEventListener('click', function (e) {
-                var tr = e.target.closest('tr[data-pace-sec]');
-                if (!tr) return;
-                var pSec = parseInt(tr.getAttribute('data-pace-sec'), 10);
-                if (pSec > 0) {
-                    setPaceSec(pSec);
-                    if (state.mode === 'pace') { state.mode = 'time'; updateModeUI(); }
-                    recalculateAll('table');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+        function computeBandSplits(distKm, basePaceSec, stepKm) {
+            var step = (distKm <= 5) ? 1 : stepKm;
+            var pts = [];
+            var halfAdded = false;
+            for (var km = step; km < distKm - 0.05; km += step) {
+                if (distKm > 22 && !halfAdded && km > 21.0975) {
+                    pts.push({ km: 21.0975, label: 'Half (21.1)' });
+                    halfAdded = true;
                 }
-            });
+                pts.push({ km: km, label: String(Math.round(km)) + 'K' });
+            }
+            if (distKm > 22 && !halfAdded && Math.abs(distKm - 42.195) < 0.2) {
+                pts.push({ km: 21.0975, label: 'Half (21.1)' });
+            }
+            pts.push({ km: distKm, label: (Math.abs(distKm - 42.195) < 0.05 ? '42.2K 🏁' : (Math.abs(distKm - 21.0975) < 0.05 ? '21.1K 🏁' : (Math.round(distKm * 100) / 100 + 'K 🏁'))) });
 
-            el('btnShareWhatsapp').addEventListener('click', function () {
-                var url = buildShareUrl();
-                var distDesc = describeDistance(getDistanceKm());
-                var paceTxt = el('resPaceStr').textContent;
-                var timeTxt = el('resTotalTimeStr').textContent;
-                var msg = state.lang === 'en'
-                    ? ('🏃 Target Pace Plan (' + distDesc + '): ' + timeTxt + ' @ ' + paceTxt + '/km — Capital Runners Pace Calculator:\n' + url)
-                    : ('🏃 תכנון קצב ריצה (' + distDesc + '): זמן סיום ' + timeTxt + ' בקצב ' + paceTxt + ' דק׳/ק״מ — מחשבון הקצב של רצי הבירה:\n' + url);
-                window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
-            });
+            var stratDelta = (state.splitStratPct || 0) / 100.0;
+            var elapsed = 0, prevKm = 0, rows = [];
+            for (var i = 0; i < pts.length; i++) {
+                var curKm = pts[i].km;
+                var segDist = curKm - prevKm;
+                var mid = ((prevKm + curKm) / 2.0) / Math.max(0.1, distKm);
+                var segPace = basePaceSec * (1 + ((mid - 0.5) * 2 * stratDelta));
+                elapsed += segDist * segPace;
+                rows.push({
+                    label: pts[i].label,
+                    pace: formatPaceMMSS(segPace),
+                    elapsed: formatDurationHMS(elapsed, distKm >= 15),
+                    isMilestone: pts[i].label.indexOf('Half') !== -1 || pts[i].label.indexOf('🏁') !== -1
+                });
+                prevKm = curKm;
+            }
+            return rows;
+        }
 
-            el('btnCopyLink').addEventListener('click', function () {
-                var url = buildShareUrl();
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url);
-                }
-                var span = el('i18nCopyLink');
-                var orig = I18N[state.lang].copyLink;
-                span.textContent = I18N[state.lang].copied;
-                setTimeout(function () { span.textContent = orig; }, 2000);
+        function renderPaceBandModal() {
+            var distKm = getDistanceKm();
+            var paceSec = getPaceSec();
+            if (distKm <= 0 || paceSec <= 0) return;
+            var timeSec = distKm * paceSec;
+            var stratName = state.splitStratPct < 0 ? 'Negative Split (-2%)' : (state.splitStratPct > 0 ? 'Positive (+2%)' : 'Even Split');
+            el('bandHeaderDist').textContent = describeDistance(distKm) + ' • ' + formatDurationHMS(timeSec, distKm >= 15);
+            el('bandHeaderPace').textContent = formatPaceMMSS(paceSec) + ' /km • ' + stratName;
+
+            var rows = computeBandSplits(distKm, paceSec, state.bandStepKm);
+            var tbody = el('bandSplitsBody');
+            tbody.innerHTML = '';
+            rows.forEach(function (r) {
+                var tr = document.createElement('tr');
+                if (r.isMilestone) tr.className = 'bg-pink-50 font-extrabold text-[#831843]';
+                tr.innerHTML =
+                    '<td class="py-1 px-2 text-left">' + r.label + '</td>' +
+                    '<td class="py-1 px-2 text-center">' + r.pace + '</td>' +
+                    '<td class="py-1 px-2 text-right font-bold">' + r.elapsed + '</td>';
+                tbody.appendChild(tr);
             });
-        });
-    })();
-    </script>
-</body>
-</html>
+        }
+
+        function downloadPaceBandPng() {
+            var distKm = getDistanceKm();
+            var paceSec = getPaceSec();
+            if (distKm <= 0 || paceSec <= 0) return;
+            var rows = computeBandSplits(distKm, paceSec, state.bandStepKm);
+            var timeStr = formatDurationHMS(distKm * paceSec, distKm >= 15);
+            var stratName = state.splitStratPct < 0 ? 'Negative Split (-2%)' : (state.splitStratPct > 0 ? 'Positive (+2%)' : 'Even Split');
+
+            var width = 720;
+            var rowH = 38;
+            var headerH = 175;
+            var footerH = 58;
+            var height = headerH + 42 + (rows.length * rowH) + footerH;
+
+            var canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            var ctx = canvas.getContext('2d');
+
+            // Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+
+            // Club Purple-Magenta Header Gradient
+            var grad = ctx.createLinearGradient(0, 0, width, headerH);
+            grad.addColorStop(0, '#4C1D95');
+            grad.addColorStop(0.5, '#6D28D9');
+            grad.addColorStop(1, '#D91B82');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, headerH);
+
+            ctx.fillStyle = '#E9D5FF';
+            ctx.font = 'bold 20px Rubik, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('CAPITAL RUNNERS JERUSALEM • מועדון רצי הבירה', width / 2, 44);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 44px Rubik, sans-serif';
+            ctx.fillText(describeDistance(distKm) + '  |  ' + timeStr, width / 2, 102);
+
+            ctx.fillStyle = '#FCE7F3';
+            ctx.font = 'bold 24px Rubik, sans-serif';
+            ctx.fillText('Target Pace: ' + formatPaceMMSS(paceSec) + ' /km  •  ' + stratName, width / 2, 145);
+
+            // Table Header
+            var y = headerH;
+            ctx.fillStyle = '#F3E8FF';
+            ctx.
