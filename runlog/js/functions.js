@@ -78,6 +78,24 @@ var RichText = {
             'a.rl_rich_link:hover { color: #be185d; }' +
             '.rl_rich_bullet { display: block; padding-right: 12px; position: relative; }' +
             '.rl_rich_bullet::before { content: "•"; position: absolute; right: 0; color: #7c3aed; font-weight: 800; }' +
+            '.rl_rt_table_drawer { display: none; padding: 9px 11px; margin-bottom: 5px; background: #ffffff; border: 1px solid #d8b4fe; border-radius: 10px; box-shadow: 0 6px 18px rgba(76, 29, 149, 0.12); direction: rtl; text-align: right; font-family: "Assistant", Arial, sans-serif; }' +
+            '.rl_rt_table_drawer.is-open { display: block; }' +
+            '.rl_rt_tbl_presets { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }' +
+            '.rl_rt_tbl_preset_btn { border: 1px solid #e9d5ff; background: #faf5ff; color: #4c1d95; font-family: "Assistant", Arial, sans-serif; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer; transition: background 0.12s ease; }' +
+            '.rl_rt_tbl_preset_btn:hover { background: #ede9fe; border-color: #c084fc; }' +
+            '.rl_rt_tbl_custom_row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 12.5px; font-weight: 700; color: #3b0764; padding-top: 6px; border-top: 1px dashed #ede9fe; }' +
+            '.rl_rt_tbl_num { width: 46px !important; height: 26px !important; padding: 0 4px !important; border: 1px solid #d8b4fe !important; border-radius: 7px !important; text-align: center; font-size: 13px !important; font-weight: 700; color: #1e1b4b; background: #faf8ff; }' +
+            '.rl_rt_tbl_insert_btn { padding: 3px 12px; height: 27px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%); color: #ffffff; font-size: 12px; font-weight: 700; cursor: pointer; }' +
+            '.rl_rt_tbl_insert_btn:hover { opacity: 0.92; }' +
+            '.rl_rich_table_wrap { width: 100%; overflow-x: auto; margin: 6px 0; border-radius: 10px; border: 1px solid #d8b4fe; background: #ffffff; box-sizing: border-box; }' +
+            '.rl_rich_table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; direction: rtl; text-align: right; }' +
+            '.rl_rich_table th { background: linear-gradient(135deg, #f3e8ff 0%, #fae8ff 100%); color: #3b0764; font-weight: 800; padding: 6px 10px; border-bottom: 1.5px solid #d8b4fe; border-left: 1px solid #ede9fe; white-space: nowrap; }' +
+            '.rl_rich_table td { padding: 5px 10px; border-bottom: 1px solid #f3e8ff; border-left: 1px solid #f3e8ff; color: #1e1b4b; }' +
+            '.rl_rich_table th:last-child, .rl_rich_table td:last-child { border-left: none; }' +
+            '.rl_rich_table tbody tr:nth-child(even) td { background: #faf8ff; }' +
+            '.rl_rich_table tbody tr:last-child td { border-bottom: none; }' +
+            '#calendar .fc-event .rl_rich_table { font-size: 11px; }' +
+            '#calendar .fc-event .rl_rich_table th, #calendar .fc-event .rl_rich_table td { padding: 2px 5px; }' +
             '.rl_edit_actions_row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 5px; }';
         $('<style id="rl_richtext_styles"></style>').text(css).appendTo('head');
     },
@@ -133,6 +151,62 @@ var RichText = {
         ta.focus();
         if (ta.setSelectionRange) {
             ta.setSelectionRange(lineStart, lineStart + joined.length);
+        }
+        $(ta).trigger('input');
+    },
+
+    buildMarkdownTable: function (cols, rows, presetType) {
+        if (presetType === 'intervals') {
+            return [
+                '| סט | מרחק | זמן | קצב |',
+                '| --- | --- | --- | --- |',
+                '| 1 | 1,000 מ׳ | 3:45 | 3:45 |',
+                '| 2 | 1,000 מ׳ | 3:42 | 3:42 |',
+                '| 3 | 1,000 מ׳ | 3:40 | 3:40 |'
+            ].join('\n');
+        }
+        if (presetType === 'splits') {
+            return [
+                '| ק״מ | זמן מקטע | מצטבר | דופק |',
+                '| --- | --- | --- | --- |',
+                '| 5 | 22:30 | 22:30 | 152 |',
+                '| 10 | 22:10 | 44:40 | 158 |'
+            ].join('\n');
+        }
+        cols = Math.max(2, Math.min(8, parseInt(cols, 10) || 3));
+        rows = Math.max(1, Math.min(20, parseInt(rows, 10) || 3));
+        var hdr = [], sep = [];
+        for (var c = 1; c <= cols; c++) {
+            hdr.push('כותרת ' + c);
+            sep.push('---');
+        }
+        var lines = [
+            '| ' + hdr.join(' | ') + ' |',
+            '| ' + sep.join(' | ') + ' |'
+        ];
+        for (var r = 1; r <= rows; r++) {
+            var cells = [];
+            for (var k = 1; k <= cols; k++) {
+                cells.push('נתון');
+            }
+            lines.push('| ' + cells.join(' | ') + ' |');
+        }
+        return lines.join('\n');
+    },
+
+    insertTableSnippet: function (ta, tableMd) {
+        if (!ta || !tableMd) return;
+        var start = ta.selectionStart || 0;
+        var end = ta.selectionEnd || 0;
+        var val = ta.value || '';
+        var lead = (start > 0 && val.charAt(start - 1) !== '\n') ? '\n' : '';
+        var trail = (end < val.length && val.charAt(end) !== '\n') ? '\n' : '\n';
+        var block = lead + tableMd + trail;
+        ta.value = val.substring(0, start) + block + val.substring(end);
+        ta.focus();
+        var pos = start + block.length;
+        if (ta.setSelectionRange) {
+            ta.setSelectionRange(pos, pos);
         }
         $(ta).trigger('input');
     },
@@ -200,6 +274,7 @@ var RichText = {
         $textarea.before($wrap);
 
         var $toolbar = $('<div class="rl_rt_toolbar" role="toolbar" aria-label="עיצוב טקסט"></div>');
+        var $tableDrawer = $('<div class="rl_rt_table_drawer"></div>');
         var $emojiDrawer = $('<div class="rl_rt_emoji_drawer"></div>');
         var $previewBox = $('<div class="rl_rt_preview_box"></div>');
 
@@ -241,10 +316,18 @@ var RichText = {
         addToolBtn('• רשימה', 'רשימת נקודות (סטים / אינטרוולים)', function () {
             RichText.toggleBulletList($textarea[0]);
         });
+        var $tableBtn = addToolBtn('⊞ טבלה', 'הוספת טבלה (אינטרוולים / ספליטים / מותאמת)', function ($btn) {
+            $emojiDrawer.removeClass('is-open');
+            if ($emojiBtn) $emojiBtn.removeClass('is-active');
+            $tableDrawer.toggleClass('is-open');
+            $btn.toggleClass('is-active', $tableDrawer.hasClass('is-open'));
+        });
         addToolBtn('🔗', 'הוספת קישור לחיץ', function () {
             RichText.insertLink($textarea[0]);
         });
         var $emojiBtn = addToolBtn('😊', 'הוספת אימוג׳י לטקסט', function ($btn) {
+            $tableDrawer.removeClass('is-open');
+            $tableBtn.removeClass('is-active');
             $emojiDrawer.toggleClass('is-open');
             $btn.toggleClass('is-active', $emojiDrawer.hasClass('is-open'));
         });
@@ -289,18 +372,66 @@ var RichText = {
             })(RichText.TEXT_EMOJIS[i]);
         }
 
-        $wrap.append($toolbar).append($emojiDrawer).append($previewBox).append($textarea);
+        // בניית מגירת הוספת טבלה מהירה (תבניות אימון מוכנות + בחירת עמודות ושורות)
+        var $presetsRow = $('<div class="rl_rt_tbl_presets"></div>');
+        function addPresetChip(label, presetKey) {
+            var $p = $('<button type="button" class="rl_rt_tbl_preset_btn" tabindex="-1"></button>').text(label);
+            $p.on('mousedown', function (e) { e.preventDefault(); });
+            $p.on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                RichText.insertTableSnippet($textarea[0], RichText.buildMarkdownTable(4, 3, presetKey));
+                $tableDrawer.removeClass('is-open');
+                $tableBtn.removeClass('is-active');
+            });
+            $presetsRow.append($p);
+        }
+        addPresetChip('🏃 תבנית אינטרוולים / סטים', 'intervals');
+        addPresetChip('⏱️ תבנית ספליטים ודופק', 'splits');
+
+        var $customRow = $('<div class="rl_rt_tbl_custom_row"></div>');
+        var $colsInp = $('<input type="number" class="rl_rt_tbl_num" min="2" max="8" value="3" title="מספר עמודות">');
+        var $rowsInp = $('<input type="number" class="rl_rt_tbl_num" min="1" max="20" value="3" title="מספר שורות">');
+        var $insTblBtn = $('<button type="button" class="rl_rt_tbl_insert_btn" tabindex="-1">+ הוסף טבלה</button>');
+
+        $tableDrawer.on('mousedown', function () {
+            $textarea.data('rtInteracting', true);
+            setTimeout(function () { $textarea.data('rtInteracting', false); }, 250);
+        });
+        $insTblBtn.on('mousedown', function (e) { e.preventDefault(); });
+        $insTblBtn.on('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var c = parseInt($colsInp.val(), 10) || 3;
+            var r = parseInt($rowsInp.val(), 10) || 3;
+            RichText.insertTableSnippet($textarea[0], RichText.buildMarkdownTable(c, r, 'custom'));
+            $tableDrawer.removeClass('is-open');
+            $tableBtn.removeClass('is-active');
+        });
+
+        $customRow.append('<span>טבלה מותאמת:</span>')
+            .append('<span>עמודות</span>').append($colsInp)
+            .append('<span>× שורות</span>').append($rowsInp)
+            .append($insTblBtn);
+        $tableDrawer.append($presetsRow).append($customRow);
+
+        $wrap.append($toolbar).append($tableDrawer).append($emojiDrawer).append($previewBox).append($textarea);
 
         $textarea.on('focus', function () {
             $wrap.addClass('is-focused');
         }).on('blur', function () {
             setTimeout(function () {
+                if ($textarea.data('rtInteracting') || $tableDrawer.find(':focus').length) {
+                    return;
+                }
                 if (!$textarea.is(':focus')) {
                     $wrap.removeClass('is-focused');
                     $emojiDrawer.removeClass('is-open');
                     $emojiBtn.removeClass('is-active');
+                    $tableDrawer.removeClass('is-open');
+                    $tableBtn.removeClass('is-active');
                 }
-            }, 140);
+            }, 160);
         }).on('input keyup change', function () {
             var v = $.trim($textarea.val() || '');
             $wrap.toggleClass('has-content', v.length > 0);
@@ -3129,18 +3260,68 @@ var Utils = {
             .replace(/~~([^\n~]+?)~~/g, '<del>$1</del>')
             .replace(/==([^\n=]+?)==/g, '<mark class="rl_rich_mark">$1</mark>');
 
-        // 5. שורות רשימה (• פריט) וירידות שורה
+        // 5. טבלאות (| עמודה | עמודה |), שורות רשימה (• פריט) וירידות שורה
+        function isTableSepLine(str) {
+            var t = $.trim(str);
+            return t.indexOf('|') !== -1 && /^\|?\s*:?-{2,}:?(?:\s*\|\s*:?-{2,}:?)+\s*\|?$/.test(t);
+        }
+        function isTablePipeLine(str) {
+            var t = $.trim(str);
+            if (t.indexOf('|') === -1) return false;
+            return /^\|.*\|$/.test(t) || t.split('|').length >= 2;
+        }
+        function splitPipeCells(str) {
+            var t = $.trim(str);
+            if (t.charAt(0) === '|') t = t.slice(1);
+            if (t.charAt(t.length - 1) === '|') t = t.slice(0, -1);
+            var rawCells = t.split('|');
+            var cleanCells = [];
+            for (var c = 0; c < rawCells.length; c++) {
+                cleanCells.push($.trim(rawCells[c]));
+            }
+            return cleanCells;
+        }
+
         var lines = escaped.split('\n');
         var outLines = [];
         for (var i = 0; i < lines.length; i++) {
             var ln = lines[i];
-            if (/^\s*•\s+/.test(ln)) {
+            var hasSepNext = (i + 1 < lines.length) && isTablePipeLine(ln) && isTableSepLine(lines[i + 1]);
+            var hasTwoFramedRows = (i + 1 < lines.length) && /^\s*\|.*\|\s*$/.test(ln) && /^\s*\|.*\|\s*$/.test(lines[i + 1]);
+
+            if (hasSepNext || hasTwoFramedRows) {
+                var headerCells = splitPipeCells(ln);
+                var colCount = headerCells.length;
+                var tblHtml = '<div class="rl_rich_table_wrap"><table class="rl_rich_table"><thead><tr>';
+                for (var hc = 0; hc < colCount; hc++) {
+                    tblHtml += '<th>' + headerCells[hc] + '</th>';
+                }
+                tblHtml += '</tr></thead><tbody>';
+
+                var rIdx = hasSepNext ? (i + 2) : (i + 1);
+                while (rIdx < lines.length && isTablePipeLine(lines[rIdx])) {
+                    if (!isTableSepLine(lines[rIdx])) {
+                        var rowCells = splitPipeCells(lines[rIdx]);
+                        tblHtml += '<tr>';
+                        for (var rc = 0; rc < colCount; rc++) {
+                            tblHtml += '<td>' + (rc < rowCells.length ? rowCells[rc] : '') + '</td>';
+                        }
+                        tblHtml += '</tr>';
+                    }
+                    rIdx++;
+                }
+                tblHtml += '</tbody></table></div>';
+                outLines.push(tblHtml);
+                i = rIdx - 1;
+            } else if (/^\s*•\s+/.test(ln)) {
                 outLines.push('<span class="rl_rich_bullet">' + ln.replace(/^\s*•\s+/, '') + '</span>');
             } else {
                 outLines.push(ln);
             }
         }
-        var htmlOut = outLines.join('<br />').replace(/<\/span><br \/>/g, '</span>');
+        var htmlOut = outLines.join('<br />')
+            .replace(/<\/span><br \/>/g, '</span>')
+            .replace(/<\/div><br \/>/g, '</div>');
 
         // 6. החזרת הקישורים הבטוחים מתוך המילון
         htmlOut = htmlOut.replace(/\u0000RLLINK(\d+)\u0000/g, function (_m, n) {
