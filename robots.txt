@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /en/
+Allow: /pace.html
+Allow: /runlog/php/public_club_stats_api.php
+Disallow: /runlog/php/
+Disallow: /runlog/security_dashboard.php
+Disallow: /runlog/users.php
+
+Sitemap: https://cp-runners.com/sitemap.xml
