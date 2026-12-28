@@ -206,6 +206,9 @@
                 if (dashboardChartsReady) {
                     drawChart();
                 }
+                if (typeof window.refreshHeaderKingPodium === 'function') {
+                    window.refreshHeaderKingPodium(true);
+                }
             },
             error: function (xhr) {
                 if (typeof SaveHelper !== 'undefined') {
@@ -287,6 +290,47 @@
                 <div id="chart_div_w" class="gauge_canvas"></div>
             </div>
         </div>
+
+        <!-- כרטיס פודיום מלך השבוע לצד השעונים (ללא דריסה של כרטיס ימי ההולדת) -->
+        <div class="rl_hdr_podium_card" id="rl_hdr_podium_card" aria-label="פודיום מלך השבוע בקילומטראז׳">
+            <div class="rl_hp_top_row">
+                <div class="rl_hp_title_wrap">
+                    <span class="rl_hp_trophy">🏆</span>
+                    <span id="rl_hp_title_txt" class="rl_hp_title">מלך השבוע</span>
+                </div>
+                <div class="rl_hp_controls" role="tablist">
+                    <button type="button" id="rl_hp_prev_wk" class="rl_hp_arrow_btn" title="שבוע קודם">&rarr;</button>
+                    <button type="button" class="rl_hp_tab active" data-hp-mode="cur">השבוע</button>
+                    <button type="button" class="rl_hp_tab" data-hp-mode="prev">חולף</button>
+                    <button type="button" class="rl_hp_tab" data-hp-mode="quarter">רבעון</button>
+                    <button type="button" id="rl_hp_next_wk" class="rl_hp_arrow_btn" title="השבוע הבא" disabled>&larr;</button>
+                </div>
+            </div>
+            <div id="rl_hp_sub_range" class="rl_hp_subtitle">טוען נתונים...</div>
+
+            <div id="rl_hp_bars_stage" class="rl_hp_stage">
+                <!-- מקום 2 (כסף) -->
+                <div id="rl_hp_slot_2" class="rl_hp_slot is-empty">
+                    <div id="rl_hp_km_2" class="rl_hp_km">—</div>
+                    <div id="rl_hp_bar_2" class="rl_hp_bar rl_hp_bar_2" style="height:54px;"><span>2</span></div>
+                    <div id="rl_hp_name_2" class="rl_hp_name">—</div>
+                </div>
+                <!-- מקום 1 (מלך השבוע + כתר) -->
+                <div id="rl_hp_slot_1" class="rl_hp_slot is-empty">
+                    <div class="rl_hp_crown" aria-hidden="true">👑</div>
+                    <div id="rl_hp_km_1" class="rl_hp_km rl_hp_km_1">—</div>
+                    <div id="rl_hp_bar_1" class="rl_hp_bar rl_hp_bar_1" style="height:78px;"><span>1</span></div>
+                    <div id="rl_hp_name_1" class="rl_hp_name rl_hp_name_1">—</div>
+                </div>
+                <!-- מקום 3 (ארד) -->
+                <div id="rl_hp_slot_3" class="rl_hp_slot is-empty">
+                    <div id="rl_hp_km_3" class="rl_hp_km">—</div>
+                    <div id="rl_hp_bar_3" class="rl_hp_bar rl_hp_bar_3" style="height:40px;"><span>3</span></div>
+                    <div id="rl_hp_name_3" class="rl_hp_name">—</div>
+                </div>
+            </div>
+            <div id="rl_hp_empty_note" class="rl_hp_empty_note" style="display:none;">טרם הוזנו ריצות בשבוע זה</div>
+        </div>
     </div>
 </div>
 <?php } ?>
@@ -361,10 +405,220 @@
         <span class="mobile_metric_unit">ק״מ</span>
     </div>
 </section>
+<div id="rl_mobile_king_strip" class="rl_mobile_king_strip" style="display:none;" aria-label="מלך השבוע במובייל"></div>
 <?php } ?>
 
 <?php if (!empty($runner_id)) { ?>
 <style>
+/* כרטיס מלך השבוע בכותרת העליונה לצד השעונים (ללא דריסת ימי הולדת) */
+.dashboard_metrics_inner {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: 14px !important;
+    max-width: 1360px !important;
+    margin: 0 auto !important;
+}
+.rl_hdr_podium_card {
+    min-width: 268px;
+    max-width: 305px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(192, 132, 252, 0.28);
+    border-radius: 18px;
+    padding: 11px 13px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    box-shadow: 0 10px 26px rgba(10, 4, 22, 0.28);
+    backdrop-filter: blur(6px);
+    direction: rtl;
+}
+.rl_hp_top_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.rl_hp_title_wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+.rl_hp_trophy {
+    font-size: 13px;
+    line-height: 1;
+}
+.rl_hp_title {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+}
+.rl_hp_controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: rgba(15, 7, 30, 0.48);
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid rgba(192, 132, 252, 0.2);
+}
+.rl_hp_tab,
+.rl_hp_arrow_btn {
+    border: none;
+    background: transparent;
+    color: #e9d5ff;
+    font-family: "Assistant", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    cursor: pointer;
+    line-height: 1.35;
+    transition: all 0.14s ease;
+}
+.rl_hp_tab:hover,
+.rl_hp_arrow_btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+.rl_hp_tab.active {
+    background: linear-gradient(135deg, #7c3aed 0%, #d91b82 100%);
+    color: #ffffff;
+    font-weight: 800;
+}
+.rl_hp_arrow_btn:disabled {
+    opacity: 0.28;
+    cursor: default;
+}
+.rl_hp_subtitle {
+    font-family: "Assistant", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: #d8b4fe;
+    text-align: center;
+    margin: 3px 0 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rl_hp_stage {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    min-height: 132px;
+    padding-top: 4px;
+}
+.rl_hp_slot {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 0.2s ease;
+}
+.rl_hp_slot.is-empty {
+    visibility: hidden;
+}
+.rl_hp_crown {
+    font-size: 15px;
+    line-height: 1;
+    margin-bottom: 2px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+.rl_hp_km {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #e2e8f0;
+    direction: ltr;
+    margin-bottom: 3px;
+    white-space: nowrap;
+}
+.rl_hp_km_1 {
+    font-size: 13px;
+    color: #fde047;
+}
+.rl_hp_bar {
+    width: 100%;
+    max-width: 66px;
+    border-radius: 10px 10px 4px 4px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 5px;
+    font-family: "Rubik", sans-serif;
+    font-size: 12.5px;
+    font-weight: 900;
+    transition: height 0.35s ease;
+}
+.rl_hp_bar_1 {
+    background: linear-gradient(180deg, #f97316 0%, #d91b82 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(217, 27, 130, 0.4);
+}
+.rl_hp_bar_2 {
+    background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+    color: #1e293b;
+}
+.rl_hp_bar_3 {
+    background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+    color: #fef3c7;
+}
+.rl_hp_name {
+    margin-top: 4px;
+    font-family: "Assistant", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #f3e8ff;
+    max-width: 82px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+.rl_hp_name_1 {
+    font-weight: 800;
+    color: #ffffff;
+}
+.rl_hp_empty_note {
+    font-family: "Assistant", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c4b5fd;
+    text-align: center;
+    padding: 36px 6px;
+}
+.rl_mobile_king_strip {
+    display: none;
+}
+@media screen and (max-width: 767px) {
+    .rl_hdr_podium_card {
+        display: none !important;
+    }
+    .rl_mobile_king_strip {
+        width: 94%;
+        margin: 6px auto 2px;
+        padding: 7px 12px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #261044 0%, #4c1d95 100%);
+        color: #ffffff;
+        font-family: "Assistant", sans-serif;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-align: center;
+        box-sizing: border-box;
+        box-shadow: 0 4px 12px rgba(76, 29, 149, 0.18);
+    }
+    .rl_mobile_king_strip strong {
+        color: #fde047;
+    }
+}
+
 #rl_top_banners_stack {
     width: 94%;
     max-width: 1140px;
@@ -1074,6 +1328,152 @@ $pill.append('<span class="rl_garmin_badge">' + watchBrand + '</span>');
         if (page !== 'login.php' && page !== 'reset_password.php') {
             window.refreshRefreshmentAlertBanner();
             setTimeout(window.syncTopBannersLayout, 250);
+        }
+    });
+})();
+
+// 3. פודיום מלך השבוע בכותרת העליונה לצד השעונים
+(function () {
+    var hpCache = null;
+    var hpMode = 'cur'; // 'cur' | 'prev' | 'week_idx' | 'quarter'
+    var hpWeekIdx = 0;
+
+    function fmtKmShort(val) {
+        var n = Number(val) || 0;
+        return (n % 1 === 0 ? n.toFixed(0) : n.toFixed(1)) + ' ק״מ';
+    }
+
+    function renderHeaderPodium() {
+        if (!hpCache) return;
+        var weeks = hpCache.weeks_history || [];
+        var leaders = [];
+        var subTxt = '';
+        var titleTxt = 'מלך השבוע';
+
+        $('.rl_hp_tab').removeClass('active');
+        if (hpMode === 'quarter') {
+            $('.rl_hp_tab[data-hp-mode="quarter"]').addClass('active');
+            titleTxt = 'מלך הרבעון';
+            var qp = hpCache.quarter_podium || (hpCache.podium && hpCache.podium.quarter) || {};
+            leaders = qp.leaders || [];
+            subTxt = '90 ימים אחרונים';
+            $('#rl_hp_prev_wk, #rl_hp_next_wk').prop('disabled', true);
+        } else {
+            if (hpWeekIdx === 0) $('.rl_hp_tab[data-hp-mode="cur"]').addClass('active');
+            else if (hpWeekIdx === 1) $('.rl_hp_tab[data-hp-mode="prev"]').addClass('active');
+
+            if (weeks.length && weeks[hpWeekIdx]) {
+                var w = weeks[hpWeekIdx];
+                leaders = w.leaders || [];
+                subTxt = w.short_label + ' • ' + w.dates_short;
+            } else if (hpCache.podium) {
+                var pk = hpWeekIdx === 0 ? 'current_week' : 'previous_week';
+                var po = hpCache.podium[pk] || {};
+                leaders = po.leaders || [];
+                subTxt = po.range_text || '';
+            }
+            $('#rl_hp_next_wk').prop('disabled', hpWeekIdx <= 0);
+            $('#rl_hp_prev_wk').prop('disabled', !weeks.length || hpWeekIdx >= weeks.length - 1);
+        }
+
+        $('#rl_hp_title_txt').text(titleTxt);
+        $('#rl_hp_sub_range').text(subTxt);
+
+        if (!leaders.length) {
+            $('#rl_hp_bars_stage').hide();
+            $('#rl_hp_empty_note').show();
+            return;
+        }
+        $('#rl_hp_empty_note').hide();
+        $('#rl_hp_bars_stage').show();
+
+        var topKm = Math.max(1, Number(leaders[0].km) || 1);
+        var maxBarH = 78;
+
+        $.each([1, 2, 3], function (_, rank) {
+            var $slot = $('#rl_hp_slot_' + rank);
+            var r = leaders[rank - 1];
+            if (!r) {
+                $slot.addClass('is-empty');
+                return;
+            }
+            $slot.removeClass('is-empty');
+            var kmNum = Number(r.km) || 0;
+            $('#rl_hp_km_' + rank).text(fmtKmShort(kmNum));
+            $('#rl_hp_name_' + rank).text(r.name || '').attr('title', (r.name || '') + ' • ' + fmtKmShort(kmNum));
+
+            var h = (rank === 1) ? maxBarH : Math.round(maxBarH * Math.max(0.46, Math.min(0.86, kmNum / topKm)));
+            $('#rl_hp_bar_' + rank).css('height', h + 'px');
+        });
+
+        // עדכון פס מובייל קומפקטי
+        var $mob = $('#rl_mobile_king_strip');
+        if ($mob.length && window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
+            var parts = [];
+            var medals = ['👑', '🥈', '🥉'];
+            for (var i = 0; i < Math.min(3, leaders.length); i++) {
+                parts.push(medals[i] + ' <strong>' + $('<div>').text(leaders[i].name).html() + '</strong> (' + fmtKmShort(leaders[i].km) + ')');
+            }
+            if (parts.length) {
+                $mob.html('מלך השבוע: ' + parts.join(' • ')).show();
+            }
+        }
+    }
+
+    window.refreshHeaderKingPodium = function (bypassCache) {
+        if (!$('#rl_hdr_podium_card').length) return;
+        var apiUrl = 'php/public_club_stats_api.php' + (bypassCache ? '?nocache=1' : '');
+        $.ajax({
+            url: apiUrl,
+            dataType: 'json',
+            cache: !bypassCache,
+            success: function (res) {
+                if (!res || !res.status || Number(res.status.ecode) !== 0 || !res.data) return;
+                var firstLoad = (hpCache === null);
+                hpCache = res.data;
+                if (firstLoad) {
+                    hpWeekIdx = (typeof res.data.default_week_offset === 'number') ? res.data.default_week_offset : 0;
+                    hpMode = 'cur';
+                }
+                renderHeaderPodium();
+            }
+        });
+    };
+
+    $(function () {
+        if (!$('#rl_hdr_podium_card').length) return;
+        $('.rl_hp_tab').on('click', function () {
+            var m = $(this).attr('data-hp-mode');
+            if (m === 'quarter') {
+                hpMode = 'quarter';
+            } else if (m === 'prev') {
+                hpMode = 'cur';
+                hpWeekIdx = 1;
+            } else {
+                hpMode = 'cur';
+                hpWeekIdx = 0;
+            }
+            renderHeaderPodium();
+        });
+        $('#rl_hp_prev_wk').on('click', function () {
+            var weeks = (hpCache && hpCache.weeks_history) ? hpCache.weeks_history : [];
+            hpMode = 'cur';
+            if (hpWeekIdx < weeks.length - 1) {
+                hpWeekIdx++;
+                renderHeaderPodium();
+            }
+        });
+        $('#rl_hp_next_wk').on('click', function () {
+            hpMode = 'cur';
+            if (hpWeekIdx > 0) {
+                hpWeekIdx--;
+                renderHeaderPodium();
+            }
+        });
+
+        var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        if (page !== 'login.php' && page !== 'reset_password.php') {
+            window.refreshHeaderKingPodium(false);
         }
     });
 })();
