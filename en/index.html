@@ -241,45 +241,42 @@
                     </div>
                 </a>
 
-                <!-- Center: Smooth-Scroll Navigation Links -->
-                <nav class="hidden xl:flex items-center gap-6 text-sm font-semibold text-purple-100">
-                    <a href="#hero" class="hover:text-club-pink transition-colors">Home</a>
-                    <a href="#live-stats" class="hover:text-club-pink transition-colors">Live Stats &amp; Podium</a>
-                    <a href="#about" class="hover:text-club-pink transition-colors">About Us</a>
-                    <a href="#training" class="hover:text-club-pink transition-colors">Training</a>
-                    <a href="#runlog" class="hover:text-club-pink transition-colors flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-club-pink"></span>
-                        <span>Team RunLog</span>
-                    </a>
-                    <a href="#gallery" class="hover:text-club-pink transition-colors">Gallery</a>
-                    <a href="#contact" class="hover:text-club-pink transition-colors">Join a Trial</a>
+                <!-- Center: Single-Line Pill Navigation Links (Including Public Pace Calculator) -->
+                <nav class="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-bold text-purple-100 whitespace-nowrap">
+                    <a href="#hero" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Home</a>
+                    <a href="#about" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">About Us</a>
+                    <a href="#live-stats" class="px-3 py-1.5 rounded-full hover:bg-white/10 text-amber-300 hover:text-amber-200 transition">👑 Weekly Podium</a>
+                    <a href="#training" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Training</a>
+                    <a href="../pace.html?lang=en" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-white transition">⏱️ Pace Calculator</a>
+                    <a href="#gallery" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Gallery</a>
+                    <a href="#contact" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Join a Trial</a>
                 </nav>
 
-                <!-- Right: Hebrew Switcher + Socials + RunLog CTA -->
-                <div class="hidden md:flex items-center gap-3">
+                <!-- Right: Hebrew Switcher + Socials (2xl) + Single-Line RunLog Pill CTA -->
+                <div class="hidden md:flex items-center gap-2.5 shrink-0 whitespace-nowrap">
                     <a href="../" title="גרסה בעברית - מועדון רצי הבירה"
-                       class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-club-violet border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white transition-all">
+                       class="h-9 px-3.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white inline-flex items-center justify-center transition">
                         עברית
                     </a>
 
-                    <div class="flex items-center gap-1.5 pr-2.5 border-r border-purple-300/20">
+                    <div class="hidden 2xl:flex items-center gap-1.5 pr-2 border-r border-purple-300/20">
                         <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
                            title="Official Facebook Page" aria-label="Official Facebook Page"
-                           class="w-9 h-9 rounded-xl bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition-all">
+                           class="w-9 h-9 rounded-full bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
                             </svg>
                         </a>
                         <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
                            title="Runners Facebook Group" aria-label="Runners Facebook Group"
-                           class="w-9 h-9 rounded-xl bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition-all">
+                           class="w-9 h-9 rounded-full bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                             </svg>
                         </a>
                         <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
                            title="Instagram @capitalrunners8" aria-label="Instagram"
-                           class="w-9 h-9 rounded-xl bg-white/5 hover:bg-club-magenta text-purple-200 hover:text-white flex items-center justify-center transition-all">
+                           class="w-9 h-9 rounded-full bg-white/5 hover:bg-club-magenta text-purple-200 hover:text-white flex items-center justify-center transition">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                 <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
                             </svg>
@@ -287,7 +284,7 @@
                     </div>
 
                     <a href="https://cp-runners.com/runlog/dashboard.php"
-                       class="inline-flex items-center gap-2 bg-club-gradient bg-club-gradient-hover text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
+                       class="inline-flex items-center gap-2 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-sm px-5 py-2.5 rounded-full shadow-glow-club transition-all transform hover:-translate-y-0.5 whitespace-nowrap">
                         <svg class="w-4 h-4 text-white shrink-0"><use href="#cr-runner-icon"></use></svg>
                         <span>Member RunLog</span>
                         <span class="relative flex h-2 w-2">
@@ -298,13 +295,13 @@
                 </div>
 
                 <!-- Mobile Controls -->
-                <div class="flex items-center gap-2 md:hidden">
+                <div class="flex items-center gap-2 md:hidden whitespace-nowrap">
                     <a href="../" title="עברית"
-                       class="px-2.5 py-2 rounded-xl bg-white/10 text-purple-100 font-extrabold text-xs border border-purple-300/20">
+                       class="px-2.5 py-2 rounded-full bg-white/10 text-purple-100 font-extrabold text-xs border border-purple-300/20">
                         עב
                     </a>
                     <a href="https://cp-runners.com/runlog/dashboard.php"
-                       class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md">
+                       class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3.5 py-2 rounded-full shadow-md">
                         <svg class="w-3.5 h-3.5"><use href="#cr-runner-icon"></use></svg>
                         <span>RunLog</span>
                     </a>
@@ -326,9 +323,10 @@
         <div id="mobile-menu" class="hidden md:hidden bg-plum-900 border-t border-purple-400/20 px-4 pt-4 pb-6 space-y-3 shadow-2xl">
             <nav class="flex flex-col space-y-1.5 text-base font-semibold text-purple-100">
                 <a href="#hero" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Home</a>
-                <a href="#live-stats" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-amber-300 font-bold">👑 Live Stats &amp; Weekly Podium</a>
                 <a href="#about" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">About the Club</a>
+                <a href="#live-stats" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-amber-300 font-bold">👑 Live Stats &amp; Weekly Podium</a>
                 <a href="#training" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Training Programs</a>
+                <a href="../pace.html?lang=en" class="mobile-link px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 font-bold">⏱️ Pace &amp; Splits Calculator</a>
                 <a href="#runlog" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-club-pink font-bold">Team RunLog</a>
                 <a href="#gallery" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Gallery &amp; Community</a>
                 <a href="#contact" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Join a Trial Workout</a>
@@ -520,10 +518,142 @@
         </div>
     </section>
 
+
     <!-- =========================================================
-         3B. LIVE RUNLOG METRICS & WEEKLY MILEAGE PODIUM
+         4. ABOUT & CLUB SPIRIT
     ========================================================== -->
-    <section id="live-stats" class="pt-14 pb-6 bg-club-surface relative">
+    <section id="about" class="pt-20 lg:pt-28 pb-10 lg:pb-14 bg-club-surface relative overflow-hidden">
+        <svg class="absolute -right-20 top-16 w-96 h-96 text-club-purple/[0.03] pointer-events-none"><use href="#cr-runner-icon"></use></svg>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div class="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider border border-purple-200">
+                        <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
+                        <span>Who We Are • Capital Runners</span>
+                    </div>
+
+                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.6rem] text-club-ink leading-tight">
+                        The Home of Distance Runners in Jerusalem
+                    </h2>
+
+                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
+                        <strong class="text-club-ink font-bold">Capital Runners (Ratzey HaBira)</strong> is much more than a training group. We are a tight-knit, ambitious, and welcoming Jerusalem running club bringing together men and women who share a passion for long-distance running, crisp mountain air, and team camaraderie.
+                    </p>
+
+                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
+                        From Monday track intervals at <strong>Givat Ram Stadium</strong> and morning runs along <strong>HaMesila Park</strong>, to weekend climbs through the Jerusalem hills and major marathon start lines across Israel and Europe — our purple-and-magenta singlets stand out on every course. Every workout is logged and celebrated together in our <a href="https://cp-runners.com/runlog/dashboard.php" class="text-club-purple font-extrabold underline decoration-club-magenta hover:text-club-magenta transition">Team RunLog</a>.
+                    </p>
+
+                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
+                        Our club is led by head coach <strong>Emanuel Nitki</strong>, who designs the weekly periodized training program for the entire squad and provides personalized guidance tailored to each runner's goal race. We also operate a Northern branch with members across the Jezreel Valley, Golan, and Jordan Valley.
+                    </p>
+
+                    <div class="grid sm:grid-cols-2 gap-4 pt-2">
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">Smart Periodized Coaching</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">Structured weekly plans, progressive load management, and consistent PRs.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">English-Friendly Community</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">A warm pack of Israelis, olim, academics, and internationals running side by side.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">International Marathon Trips</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">Shared training cycles and annual club delegations to fast European marathons.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-club-ink text-base">Shared Digital RunLog</h3>
+                                <p class="text-slate-600 text-sm mt-0.5">A dedicated social training log with Garmin &amp; Apple Watch sync and coach feedback.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Photos Collage -->
+                <div class="lg:col-span-6">
+                    <div class="grid grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+                        <div class="col-span-12 sm:col-span-7 flex flex-col gap-4 sm:gap-5">
+                            <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-64 sm:h-72 cursor-pointer"
+                                 onclick="openLightbox(this.querySelector('img').currentSrc || '../team1.jpeg', 'Post-workout coffee & team spirit in Capital Runners winter hoodies')">
+                                <img src="../team1.jpeg"
+                                     alt="Capital Runners Jerusalem members after workout"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/team1.jpeg';}else{this.onerror=null;this.src='https://placehold.co/700x500/4C1D95/ffffff?text=Capital+Runners+Team';}">
+                                <div class="absolute inset-0 bg-gradient-to-t from-plum-950/75 via-transparent to-transparent"></div>
+                                <div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between text-white">
+                                    <span class="text-xs sm:text-sm font-bold">Post-Workout Team Spirit</span>
+                                    <span class="text-[11px] bg-club-magenta/90 px-2.5 py-0.5 rounded-full font-bold">Zoom</span>
+                                </div>
+                            </div>
+
+                            <div class="rounded-3xl bg-white p-5 shadow-lg border border-purple-100 flex items-center justify-between gap-4">
+                                <div>
+                                    <p class="font-display font-extrabold text-club-ink text-base">Jerusalem Pride</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Jerusalem in our hearts, miles in our legs</p>
+                                </div>
+                                <img src="../logo.jpeg"
+                                     alt="Capital Runners Logo"
+                                     class="h-16 sm:h-20 w-auto object-contain"
+                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/logo.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
+                                <svg class="w-20 h-12 text-club-purple hidden shrink-0"><use href="#cr-skyline-runner"></use></svg>
+                            </div>
+                        </div>
+
+                        <div class="col-span-12 sm:col-span-5">
+                            <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-80 sm:h-full min-h-[340px] cursor-pointer"
+                                 onclick="openLightbox(this.querySelector('img').currentSrc || '../race.jpeg', 'Capital Runners racing the TCS Amsterdam Marathon')">
+                                <img src="../race.jpeg"
+                                     alt="Capital Runners at the Amsterdam Marathon"
+                                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/race.jpeg';}else{this.onerror=null;this.src='https://placehold.co/500x750/6D28D9/ffffff?text=Amsterdam+Marathon';}">
+                                <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-transparent to-transparent"></div>
+                                <div class="absolute bottom-4 right-4 left-4 text-white">
+                                    <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-club-gradient px-2.5 py-0.5 rounded-full mb-1.5">
+                                        Abroad Delegations
+                                    </span>
+                                    <p class="font-display font-bold text-sm sm:text-base leading-snug">
+                                        Representing Jerusalem at the Amsterdam Marathon
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         4B. LIVE RUNLOG METRICS & WEEKLY MILEAGE PODIUM
+    ========================================================== -->
+    <section id="live-stats" class="pt-4 pb-20 lg:pb-24 bg-club-surface relative">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -669,137 +799,6 @@
 
             </div>
 
-        </div>
-    </section>
-
-    <!-- =========================================================
-         4. ABOUT & CLUB SPIRIT
-    ========================================================== -->
-    <section id="about" class="py-20 lg:py-28 bg-club-surface relative overflow-hidden">
-        <svg class="absolute -right-20 top-16 w-96 h-96 text-club-purple/[0.03] pointer-events-none"><use href="#cr-runner-icon"></use></svg>
-
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            <div class="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-
-                <div class="lg:col-span-6 space-y-6">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider border border-purple-200">
-                        <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
-                        <span>Who We Are • Capital Runners</span>
-                    </div>
-
-                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.6rem] text-club-ink leading-tight">
-                        The Home of Distance Runners in Jerusalem
-                    </h2>
-
-                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
-                        <strong class="text-club-ink font-bold">Capital Runners (Ratzey HaBira)</strong> is much more than a training group. We are a tight-knit, ambitious, and welcoming Jerusalem running club bringing together men and women who share a passion for long-distance running, crisp mountain air, and team camaraderie.
-                    </p>
-
-                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
-                        From Monday track intervals at <strong>Givat Ram Stadium</strong> and morning runs along <strong>HaMesila Park</strong>, to weekend climbs through the Jerusalem hills and major marathon start lines across Israel and Europe — our purple-and-magenta singlets stand out on every course. Every workout is logged and celebrated together in our <a href="https://cp-runners.com/runlog/dashboard.php" class="text-club-purple font-extrabold underline decoration-club-magenta hover:text-club-magenta transition">Team RunLog</a>.
-                    </p>
-
-                    <p class="text-slate-700 text-base sm:text-lg leading-relaxed">
-                        Our club is led by head coach <strong>Emanuel Nitki</strong>, who designs the weekly periodized training program for the entire squad and provides personalized guidance tailored to each runner's goal race. We also operate a Northern branch with members across the Jezreel Valley, Golan, and Jordan Valley.
-                    </p>
-
-                    <div class="grid sm:grid-cols-2 gap-4 pt-2">
-                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                            </span>
-                            <div>
-                                <h3 class="font-bold text-club-ink text-base">Smart Periodized Coaching</h3>
-                                <p class="text-slate-600 text-sm mt-0.5">Structured weekly plans, progressive load management, and consistent PRs.</p>
-                            </div>
-                        </div>
-
-                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                            </span>
-                            <div>
-                                <h3 class="font-bold text-club-ink text-base">English-Friendly Community</h3>
-                                <p class="text-slate-600 text-sm mt-0.5">A warm pack of Israelis, olim, academics, and internationals running side by side.</p>
-                            </div>
-                        </div>
-
-                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                            </span>
-                            <div>
-                                <h3 class="font-bold text-club-ink text-base">International Marathon Trips</h3>
-                                <p class="text-slate-600 text-sm mt-0.5">Shared training cycles and annual club delegations to fast European marathons.</p>
-                            </div>
-                        </div>
-
-                        <div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                            </span>
-                            <div>
-                                <h3 class="font-bold text-club-ink text-base">Shared Digital RunLog</h3>
-                                <p class="text-slate-600 text-sm mt-0.5">A dedicated social training log with Garmin &amp; Apple Watch sync and coach feedback.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Column: Photos Collage -->
-                <div class="lg:col-span-6">
-                    <div class="grid grid-cols-12 gap-4 sm:gap-5 items-stretch">
-
-                        <div class="col-span-12 sm:col-span-7 flex flex-col gap-4 sm:gap-5">
-                            <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-64 sm:h-72 cursor-pointer"
-                                 onclick="openLightbox(this.querySelector('img').currentSrc || '../team1.jpeg', 'Post-workout coffee & team spirit in Capital Runners winter hoodies')">
-                                <img src="../team1.jpeg"
-                                     alt="Capital Runners Jerusalem members after workout"
-                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/team1.jpeg';}else{this.onerror=null;this.src='https://placehold.co/700x500/4C1D95/ffffff?text=Capital+Runners+Team';}">
-                                <div class="absolute inset-0 bg-gradient-to-t from-plum-950/75 via-transparent to-transparent"></div>
-                                <div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between text-white">
-                                    <span class="text-xs sm:text-sm font-bold">Post-Workout Team Spirit</span>
-                                    <span class="text-[11px] bg-club-magenta/90 px-2.5 py-0.5 rounded-full font-bold">Zoom</span>
-                                </div>
-                            </div>
-
-                            <div class="rounded-3xl bg-white p-5 shadow-lg border border-purple-100 flex items-center justify-between gap-4">
-                                <div>
-                                    <p class="font-display font-extrabold text-club-ink text-base">Jerusalem Pride</p>
-                                    <p class="text-xs text-slate-500 mt-0.5">Jerusalem in our hearts, miles in our legs</p>
-                                </div>
-                                <img src="../logo.jpeg"
-                                     alt="Capital Runners Logo"
-                                     class="h-16 sm:h-20 w-auto object-contain"
-                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/logo.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
-                                <svg class="w-20 h-12 text-club-purple hidden shrink-0"><use href="#cr-skyline-runner"></use></svg>
-                            </div>
-                        </div>
-
-                        <div class="col-span-12 sm:col-span-5">
-                            <div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-80 sm:h-full min-h-[340px] cursor-pointer"
-                                 onclick="openLightbox(this.querySelector('img').currentSrc || '../race.jpeg', 'Capital Runners racing the TCS Amsterdam Marathon')">
-                                <img src="../race.jpeg"
-                                     alt="Capital Runners at the Amsterdam Marathon"
-                                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/race.jpeg';}else{this.onerror=null;this.src='https://placehold.co/500x750/6D28D9/ffffff?text=Amsterdam+Marathon';}">
-                                <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-transparent to-transparent"></div>
-                                <div class="absolute bottom-4 right-4 left-4 text-white">
-                                    <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-club-gradient px-2.5 py-0.5 rounded-full mb-1.5">
-                                        Abroad Delegations
-                                    </span>
-                                    <p class="font-display font-bold text-sm sm:text-base leading-snug">
-                                        Representing Jerusalem at the Amsterdam Marathon
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
         </div>
     </section>
 
@@ -971,11 +970,15 @@
                         </li>
                     </ul>
 
-                    <div class="pt-3 flex flex-wrap items-center gap-4">
+                    <div class="pt-3 flex flex-wrap items-center gap-3.5">
                         <a href="https://cp-runners.com/runlog/dashboard.php"
-                           class="inline-flex items-center gap-3 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base sm:text-lg px-8 py-4 rounded-2xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
+                           class="inline-flex items-center gap-3 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base sm:text-lg px-7 py-4 rounded-2xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
                             <svg class="w-6 h-6"><use href="#cr-runner-icon"></use></svg>
                             <span>Open Team RunLog</span>
+                        </a>
+                        <a href="../pace.html?lang=en"
+                           class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-purple-300/35 text-white font-extrabold text-base px-6 py-4 rounded-2xl transition-all transform hover:-translate-y-0.5">
+                            <span>⏱️ Pace &amp; Splits Calculator</span>
                         </a>
                     </div>
                 </div>
@@ -1366,6 +1369,7 @@
                         <li><a href="#live-stats" class="hover:text-club-pink transition">Live Stats &amp; Weekly Podium</a></li>
                         <li><a href="#about" class="hover:text-club-pink transition">About the Club</a></li>
                         <li><a href="#training" class="hover:text-club-pink transition">Training Framework</a></li>
+                        <li><a href="../pace.html?lang=en" class="text-amber-300 font-bold hover:text-club-pink transition">⏱️ Running Pace Calculator</a></li>
                         <li><a href="#contact" class="hover:text-club-pink transition">Book a Trial Workout</a></li>
                     </ul>
                 </div>
@@ -1374,21 +1378,4 @@
                     <h4 class="font-display font-bold text-white text-base">Follow Capital Runners</h4>
                     <ul class="space-y-3 text-sm">
                         <li>
-                            <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
-                               class="inline-flex items-center gap-2.5 hover:text-white transition">
-                                <span>Official Facebook Page</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
-                               class="inline-flex items-center gap-2.5 hover:text-white transition">
-                                <span>Capital Runners Facebook Group</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
-                               class="inline-flex items-center gap-2.5 hover:text-white transition">
-                                <span>Instagram: <strong class="text-white">@capitalrunners8</strong></span>
-                            </a>
-                        </li>
-                    </
+                            <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener nor
