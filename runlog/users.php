@@ -284,6 +284,57 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
         padding: 16px 14px;
     }
 }
+
+.adm_reset_modal_backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(18, 7, 33, 0.72);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.adm_reset_modal_backdrop.is-open {
+    display: flex;
+}
+.adm_reset_modal_box {
+    width: 100%;
+    max-width: 500px;
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid #d8b4fe;
+    box-shadow: 0 20px 50px rgba(26, 11, 46, 0.35);
+    overflow: hidden;
+    direction: rtl;
+    text-align: right;
+    font-family: "Assistant", sans-serif;
+}
+.adm_reset_modal_head {
+    background: linear-gradient(135deg, #4c1d95 0%, #be185d 100%);
+    color: #ffffff;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.adm_reset_modal_body {
+    padding: 18px 20px 20px;
+}
+.adm_reset_link_input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #d8b4fe;
+    background: #faf5ff;
+    font-family: monospace;
+    font-size: 12.5px;
+    color: #3b0764;
+    direction: ltr;
+    margin: 10px 0 14px;
+}
+
 </style>
 </head>
 <body>
@@ -390,6 +441,26 @@ $loggedMemberId = (int)$memberAuthentication->getMemberId();
         </div>
     </section>
 </main>
+
+<div id="admResetLinkModal" class="adm_reset_modal_backdrop" onclick="closeAdmResetModal()">
+    <div class="adm_reset_modal_box" onclick="event.stopPropagation()">
+        <div class="adm_reset_modal_head">
+            <strong style="font-family:'Rubik',sans-serif; font-size:17px;">🔑 איפוס סיסמה למתאמן</strong>
+            <button type="button" onclick="closeAdmResetModal()" style="border:none;background:rgba(255,255,255,0.2);color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-weight:800;">✕</button>
+        </div>
+        <div class="adm_reset_modal_body">
+            <div id="admResetStatusText" style="font-size:14.5px; line-height:1.55; color:#1e293b; font-weight:600;"></div>
+            <div style="font-size:12.5px; color:#64748b; margin-top:8px;">קישור אישי לבחירת סיסמה חדשה (תקף ל-60 דקות — ניתן גם להעתיק או לשלוח בוואטסאפ):</div>
+            <input type="text" id="admResetDirectInput" class="adm_reset_link_input" readonly onclick="this.select();">
+            <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
+                <button type="button" id="admBtnCopyResetLink" class="adm_btn_secondary">📋 העתק קישור</button>
+                <button type="button" id="admBtnWaResetLink" class="adm_btn_primary" style="background:#16a34a;">💬 שלח בוואטסאפ</button>
+                <button type="button" class="adm_btn_secondary" onclick="closeAdmResetModal()">סגור</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 
 <script type="text/javascript">
 var gAdminUsers = [];
@@ -597,6 +668,10 @@ function confirmDeleteUser(userId, memberName) {
     }, 'json');
 }
 
+function closeAdmResetModal() {
+    $('#admResetLinkModal').removeClass('is-open');
+}
+
 function adminSendResetEmail(userId, memberName, email) {
     if (!email) {
         alert('למשתמש "' + memberName + '" לא מוגדרת כתובת אימייל.');
@@ -613,11 +688,39 @@ function adminSendResetEmail(userId, memberName, email) {
             alert('שליחת האיפוס נכשלה: ' + (res && res.status ? res.status.emessage : ''));
             return;
         }
-        if (res.data.mail_sent) {
-            alert('✓ מייל איפוס סיסמה נשלח בהצלחה לכתובת ' + res.data.email);
-        } else {
-            prompt('שרת הדואר לא אישר שליחה אוטומטית, אך קישור האיפוס נוצר ותקף לשעה הקרובה. ניתן להעתיק ולשלוח למתאמן:', res.data.reset_link);
+        var d = res.data || {};
+        var link = d.reset_link || '';
+        var modeBadge = (d.delivery_mode === 'smtp')
+            ? ('✓ נשלח דרך Gmail SMTP המאומת (' + (d.sender_from || 'capitalrunners8@gmail.com') + ') אל <strong>' + $('<div>').text(d.email).html() + '</strong>.')
+            : (d.mail_sent
+                ? ('✉️ נשלחה בקשת דיוור מהשרת (' + (d.sender_from || 'noreply@cp-runners.com') + ') אל <strong>' + $('<div>').text(d.email).html() + '</strong>.<br><span style="font-size:12.5px;color:#b45309;">טיפ: לשליחה ישירה ומובטחת מ-capitalrunners8@gmail.com הגדר סיסמת אפליקציה בקובץ smtp_config.php.</span>')
+                : ('⚠️ שרת הדואר המקומי לא אישר שליחה אוטומטית, אך קישור האיפוס האישי נוצר ומוכן לשליחה:'));
+        if (d.smtp_error) {
+            modeBadge += '<br><span style="font-size:12px;color:#b91c1c;">שגיאת SMTP: ' + $('<div>').text(d.smtp_error).html() + '</span>';
         }
+
+        $('#admResetStatusText').html(modeBadge);
+        $('#admResetDirectInput').val(link);
+
+        $('#admBtnCopyResetLink').off('click').on('click', function () {
+            var $b = $(this);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link);
+            } else {
+                $('#admResetDirectInput')[0].select();
+                document.execCommand('copy');
+            }
+            $b.text('✓ הועתק!');
+            setTimeout(function () { $b.text('📋 העתק קישור'); }, 1800);
+        });
+
+        $('#admBtnWaResetLink').off('click').on('click', function () {
+            var msg = 'היי ' + (d.member_name || memberName) + ', הנה קישור אישי לבחירת סיסמה חדשה ליומן הריצות של רצי הבירה (תקף לשעה הקרובה):
+' + link;
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+        });
+
+        $('#admResetLinkModal').addClass('is-open');
     }, 'json');
 }
 
