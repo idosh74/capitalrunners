@@ -192,10 +192,15 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
 .art_react_chip:hover{background:#f3e8ff;transform:translateY(-1px)}
 .art_react_chip.is-mine{background:#fdf2f8;border-color:#f472b6;color:#9d174d;box-shadow:0 2px 8px rgba(217,27,130,.14)}
 .art_picker_wrap{position:relative;display:inline-block}
-.art_picker_pop{display:none;position:absolute;bottom:calc(100% + 6px);right:0;grid-template-columns:repeat(7,34px);gap:4px;padding:8px;border-radius:16px;background:#fff;border:1px solid #d8b4fe;box-shadow:0 12px 28px rgba(76,29,149,.2);z-index:40}
+.art_em_glyph,.art_pick_em,.art_cmt_em_btn{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-style:normal;font-weight:400;line-height:1.25!important;overflow:visible!important}
+.art_picker_pop{display:none;position:absolute;bottom:calc(100% + 6px);right:0;grid-template-columns:repeat(7,36px);gap:4px;padding:8px;border-radius:16px;background:#fff;border:1px solid #d8b4fe;box-shadow:0 12px 28px rgba(76,29,149,.2);z-index:40;direction:ltr}
+@media (max-width:480px){.art_picker_pop{grid-template-columns:repeat(7,33px);right:-8px}}
 .art_picker_wrap.is-open .art_picker_pop{display:grid}
-.art_pick_em{width:34px;height:34px;border-radius:10px;border:none;background:transparent;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s ease}
-.art_pick_em:hover{background:#f3e8ff;transform:scale(1.18)}
+.art_pick_em{width:36px;height:36px;min-width:36px;padding:0;border-radius:10px;border:none;background:transparent;font-size:19px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.art_pick_em:hover{background:#f3e8ff}
+.art_cmt_em_bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;direction:ltr}
+.art_cmt_em_btn{width:34px;height:34px;min-width:34px;padding:0;border-radius:10px;border:1px solid #e9d5ff;background:#fff;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1px 2px rgba(76,29,149,.05)}
+.art_cmt_em_btn:hover{background:#f3e8ff;border-color:#c084fc}
 .art_rich_mark{background:linear-gradient(120deg,#fef08a 0%,#fde047 100%);padding:0 4px;border-radius:4px}
 .art_tbl_wrap{width:100%;overflow-x:auto;margin:10px 0;border-radius:14px;border:1px solid #d8b4fe}
 .art_tbl{width:100%;border-collapse:collapse;font-size:14.5px;text-align:right}
@@ -444,7 +449,7 @@ var ARTICLE_META = <?php echo json_encode(array(
             var info = reactions[r.key];
             if (info && info.count > 0) {
                 var t = (info.names && info.names.length) ? (r.label + ': ' + info.names.join(', ')) : r.label;
-                chips += '<button type="button" class="art_react_chip' + (info.mine ? ' is-mine' : '') + '" title="' + esc(t) + '" onclick="SingleArt.toggleReaction(\'' + r.key + '\')"><span>' + r.emoji + '</span><span>' + info.count + '</span></button>';
+                chips += '<button type="button" class="art_react_chip' + (info.mine ? ' is-mine' : '') + '" title="' + esc(t) + '" onclick="SingleArt.toggleReaction(\'' + r.key + '\')"><span class="art_em_glyph">' + r.emoji + '</span><span>' + info.count + '</span></button>';
             }
         });
         var pop = '';
@@ -483,11 +488,15 @@ var ARTICLE_META = <?php echo json_encode(array(
                 '<form onsubmit="return SingleArt.submitComment(event)" class="p-4 rounded-2xl bg-purple-50/60 border border-purple-100 space-y-2.5">' +
                     '<input type="text" id="sCmtHp" style="display:none" tabindex="-1" autocomplete="off">' +
                     '<div class="flex flex-wrap items-center justify-between gap-2">' + nameInp +
-                        '<div class="flex items-center gap-1.5 text-base">' +
-                            '<button type="button" onclick="SingleArt.addEm(\'🫡\')" class="cursor-pointer">🫡</button>' +
-                            '<button type="button" onclick="SingleArt.addEm(\'🙏🏻\')" class="cursor-pointer">🙏🏻</button>' +
-                            '<button type="button" onclick="SingleArt.addEm(\'🔥\')" class="cursor-pointer">🔥</button>' +
-                            '<button type="button" onclick="SingleArt.addEm(\'👏\')" class="cursor-pointer">👏</button>' +
+                        '<div class="art_cmt_em_bar">' +
+                            '<button type="button" title="הצדעה" onclick="SingleArt.addEm(\'🫡\')" class="art_cmt_em_btn">🫡</button>' +
+                            '<button type="button" title="תודה" onclick="SingleArt.addEm(\'🙏🏻\')" class="art_cmt_em_btn">🙏🏻</button>' +
+                            '<button type="button" title="אש" onclick="SingleArt.addEm(\'🔥\')" class="art_cmt_em_btn">🔥</button>' +
+                            '<button type="button" title="חזק" onclick="SingleArt.addEm(\'💪\')" class="art_cmt_em_btn">💪</button>' +
+                            '<button type="button" title="שאפו" onclick="SingleArt.addEm(\'👏\')" class="art_cmt_em_btn">👏</button>' +
+                            '<button type="button" title="אלוף/ה" onclick="SingleArt.addEm(\'👑\')" class="art_cmt_em_btn">👑</button>' +
+                            '<button type="button" title="גביע" onclick="SingleArt.addEm(\'🏆\')" class="art_cmt_em_btn">🏆</button>' +
+                            '<button type="button" title="אהבתי" onclick="SingleArt.addEm(\'❤️\')" class="art_cmt_em_btn">❤️</button>' +
                         '</div>' +
                     '</div>' +
                     '<div class="flex gap-2">' +
