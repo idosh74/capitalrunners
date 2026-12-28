@@ -12,5 +12,5 @@
 define('RL_SMTP_HOST', 'smtp.gmail.com');
 define('RL_SMTP_PORT', 465);
 define('RL_SMTP_USER', 'capitalrunners8@gmail.com');
-define('RL_SMTP_PASS', 'PASTE_16_CHAR_GMAIL_APP_PASSWORD_HERE');
+define('RL_SMTP_PASS', 'CPrunners10!');
 define('RL_SMTP_FROM', 'capitalrunners8@gmail.com');
