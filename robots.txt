@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Allow: /en/
 Allow: /pace.html
+Allow: /jerusalem-marathon-pace.html
 Allow: /runlog/php/public_club_stats_api.php
 Disallow: /runlog/php/
 Disallow: /runlog/security_dashboard.php
