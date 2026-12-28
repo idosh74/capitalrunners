@@ -5,8 +5,10 @@ Allow: /articles.html
 Allow: /pace.html
 Allow: /jerusalem-marathon-pace.html
 Allow: /runlog/php/public_club_stats_api.php
+Allow: /runlog/php/public_articles_api.php
 Disallow: /runlog/php/
 Disallow: /runlog/security_dashboard.php
+Disallow: /runlog/articles_admin.php
 Disallow: /runlog/users.php
 
 Sitemap: https://cp-runners.com/sitemap.xml
