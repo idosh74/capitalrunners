@@ -179,9 +179,60 @@
         .animate-lightbox {
             animation: fadeInScale 0.22s ease-out forwards;
         }
+        html, body {
+            overflow-x: clip;
+        }
+        section[id] {
+            scroll-margin-top: 92px;
+        }
     </style>
+    <script>
+        function openJoinModal(ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            var m = document.getElementById('join-trial-modal');
+            if (m) {
+                m.classList.remove('hidden');
+                m.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+                var mm = document.getElementById('mobile-menu');
+                if (mm && !mm.classList.contains('hidden')) mm.classList.add('hidden');
+                setTimeout(function () {
+                    var inp = document.getElementById('modalFullName');
+                    if (inp) inp.focus();
+                }, 80);
+            }
+            return false;
+        }
+        function closeJoinModal() {
+            var m = document.getElementById('join-trial-modal');
+            if (m) {
+                m.classList.add('hidden');
+                m.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+        function submitJoinModalForm(ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            var fullName = (document.getElementById('modalFullName').value || '').trim();
+            var phone = (document.getElementById('modalPhone').value || '').trim();
+            var goal = document.getElementById('modalGoal').value || '';
+            var message = (document.getElementById('modalMessage').value || '').trim();
+            if (!fullName || !phone) return false;
+
+            var fb = document.getElementById('modal-form-feedback');
+            var sum = document.getElementById('modal-feedback-summary');
+            if (sum) sum.textContent = 'Hi ' + fullName + ', opening WhatsApp to coordinate your trial workout (' + goal + ')...';
+            if (fb) fb.classList.remove('hidden');
+
+            var waMsg = encodeURIComponent('Hi Capital Runners Jerusalem! My name is ' + fullName + ' (' + phone + '). I would love to join a trial workout. Goal: ' + goal + '. ' + message);
+            window.open('https://wa.me/972528775680?text=' + waMsg, '_blank');
+            document.getElementById('modal-join-form').reset();
+            return false;
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeJoinModal(); });
+    </script>
 </head>
-<body class="bg-club-surface text-club-ink font-sans antialiased selection:bg-club-magenta selection:text-white overflow-x-hidden">
+<body class="bg-club-surface text-club-ink font-sans antialiased selection:bg-club-magenta selection:text-white">
 
     <!-- REUSABLE SVG DEFINITIONS -->
     <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
@@ -220,69 +271,39 @@
     ========================================================== -->
     <header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-plum-900/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20">
+            <div class="flex items-center justify-between gap-6 lg:gap-10 h-20">
 
-                <!-- Left: Official Club Logo + Title -->
-                <a href="#hero" class="flex items-center gap-3.5 group focus:outline-none">
+                <a href="#hero" class="flex items-center gap-3 shrink-0 whitespace-nowrap group focus:outline-none">
                     <div class="bg-white rounded-2xl px-2.5 py-1.5 logo-pill-shadow group-hover:scale-105 transition-transform duration-300 flex items-center justify-center shrink-0">
-                        <img src="../logo.jpeg"
-                             alt="Capital Runners Jerusalem Logo"
-                             class="h-10 sm:h-11 w-auto object-contain"
+                        <img src="../logo.jpeg" alt="Capital Runners Jerusalem Logo" class="h-9 sm:h-10 w-auto object-contain"
                              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/logo.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
-                        <svg class="w-12 h-8 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
+                        <svg class="w-11 h-7 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
                     </div>
-                    <div class="hidden sm:flex flex-col">
-                        <span class="font-display font-extrabold text-lg lg:text-xl tracking-tight text-white leading-none">
+                    <div class="hidden sm:flex flex-col justify-center whitespace-nowrap">
+                        <span class="font-display font-extrabold text-lg tracking-tight text-white leading-tight whitespace-nowrap">
                             Capital Runners
                         </span>
-                        <span class="text-[11px] font-bold tracking-widest text-club-lilac uppercase mt-1">
-                            JERUSALEM RUNNING CLUB
+                        <span class="text-[10px] font-bold tracking-wider text-club-lilac uppercase leading-tight mt-0.5 whitespace-nowrap">
+                            JERUSALEM CLUB
                         </span>
                     </div>
                 </a>
 
-                <!-- Center: Single-Line Pill Navigation Links (Including Public Pace Calculator) -->
-                <nav class="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-bold text-purple-100 whitespace-nowrap">
-                    <a href="#hero" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Home</a>
-                    <a href="#about" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">About Us</a>
-                    <a href="#live-stats" class="px-3 py-1.5 rounded-full hover:bg-white/10 text-amber-300 hover:text-amber-200 transition">👑 Weekly Podium</a>
-                    <a href="#training" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Training</a>
+                <nav class="hidden lg:flex items-center justify-center gap-1.5 xl:gap-2.5 text-sm font-bold text-purple-100 whitespace-nowrap">
+                    <a href="#hero" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Home</a>
+                    <a href="#about" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">About Us</a>
+                    <a href="#live-stats" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 text-amber-300 hover:text-amber-200 transition">👑 Weekly Podium</a>
+                    <a href="#training" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Training</a>
                     <a href="../pace.html?lang=en" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-white transition">⏱️ Pace Calculator</a>
-                    <a href="#gallery" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Gallery</a>
-                    <a href="#contact" class="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Join a Trial</a>
+                    <a href="#gallery" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Gallery</a>
+                    <a href="#contact" onclick="return openJoinModal(event);" class="px-4 py-1.5 rounded-full bg-club-magenta/20 hover:bg-club-magenta border border-pink-400/35 text-pink-100 hover:text-white transition">Join a Trial</a>
                 </nav>
 
-                <!-- Right: Hebrew Switcher + Socials (2xl) + Single-Line RunLog Pill CTA -->
                 <div class="hidden md:flex items-center gap-2.5 shrink-0 whitespace-nowrap">
                     <a href="../" title="גרסה בעברית - מועדון רצי הבירה"
                        class="h-9 px-3.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white inline-flex items-center justify-center transition">
                         עברית
                     </a>
-
-                    <div class="hidden 2xl:flex items-center gap-1.5 pr-2 border-r border-purple-300/20">
-                        <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
-                           title="Official Facebook Page" aria-label="Official Facebook Page"
-                           class="w-9 h-9 rounded-full bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
-                            </svg>
-                        </a>
-                        <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
-                           title="Runners Facebook Group" aria-label="Runners Facebook Group"
-                           class="w-9 h-9 rounded-full bg-white/5 hover:bg-club-violet text-purple-200 hover:text-white flex items-center justify-center transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                            </svg>
-                        </a>
-                        <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
-                           title="Instagram @capitalrunners8" aria-label="Instagram"
-                           class="w-9 h-9 rounded-full bg-white/5 hover:bg-club-magenta text-purple-200 hover:text-white flex items-center justify-center transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
-                            </svg>
-                        </a>
-                    </div>
-
                     <a href="https://cp-runners.com/runlog/dashboard.php"
                        class="inline-flex items-center gap-2 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-sm px-5 py-2.5 rounded-full shadow-glow-club transition-all transform hover:-translate-y-0.5 whitespace-nowrap">
                         <svg class="w-4 h-4 text-white shrink-0"><use href="#cr-runner-icon"></use></svg>
@@ -294,32 +315,21 @@
                     </a>
                 </div>
 
-                <!-- Mobile Controls -->
                 <div class="flex items-center gap-2 md:hidden whitespace-nowrap">
-                    <a href="../" title="עברית"
-                       class="px-2.5 py-2 rounded-full bg-white/10 text-purple-100 font-extrabold text-xs border border-purple-300/20">
-                        עב
-                    </a>
-                    <a href="https://cp-runners.com/runlog/dashboard.php"
-                       class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3.5 py-2 rounded-full shadow-md">
+                    <a href="../" title="עברית" class="px-2.5 py-2 rounded-full bg-white/10 text-purple-100 font-extrabold text-xs border border-purple-300/20">עב</a>
+                    <a href="https://cp-runners.com/runlog/dashboard.php" class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3.5 py-2 rounded-full shadow-md">
                         <svg class="w-3.5 h-3.5"><use href="#cr-runner-icon"></use></svg>
                         <span>RunLog</span>
                     </a>
-                    <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu"
-                            class="p-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 focus:outline-none transition">
-                        <svg id="menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
-                        <svg id="menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
+                    <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="p-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 focus:outline-none transition">
+                        <svg id="menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        <svg id="menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
             </div>
         </div>
 
-        <!-- Mobile Slide-Down Navigation Drawer -->
         <div id="mobile-menu" class="hidden md:hidden bg-plum-900 border-t border-purple-400/20 px-4 pt-4 pb-6 space-y-3 shadow-2xl">
             <nav class="flex flex-col space-y-1.5 text-base font-semibold text-purple-100">
                 <a href="#hero" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Home</a>
@@ -329,32 +339,61 @@
                 <a href="../pace.html?lang=en" class="mobile-link px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 font-bold">⏱️ Pace &amp; Splits Calculator</a>
                 <a href="#runlog" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-club-pink font-bold">Team RunLog</a>
                 <a href="#gallery" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Gallery &amp; Community</a>
-                <a href="#contact" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Join a Trial Workout</a>
+                <a href="#contact" onclick="return openJoinModal(event);" class="mobile-link px-3.5 py-2.5 rounded-xl bg-club-magenta/20 text-white font-bold">Join a Trial Workout</a>
             </nav>
+        </div>
+    </header>
 
-            <div class="pt-3 border-t border-purple-400/20 flex flex-col gap-3">
-                <a href="https://cp-runners.com/runlog/dashboard.php"
-                   class="w-full flex items-center justify-center gap-2 bg-club-gradient text-white font-extrabold py-3.5 rounded-xl shadow-glow-club">
-                    <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                    <span>Member Login • RunLog</span>
-                </a>
-                <div class="grid grid-cols-3 gap-2">
-                    <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
-                       class="flex items-center justify-center py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 text-xs font-bold">
-                        Facebook Page
-                    </a>
-                    <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
-                       class="flex items-center justify-center py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 text-xs font-bold">
-                        FB Group
-                    </a>
-                    <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
-                       class="flex items-center justify-center py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 text-xs font-bold">
-                        Instagram
-                    </a>
+    <div id="join-trial-modal" style="display:none;" class="fixed inset-0 z-[60] hidden bg-plum-950/85 backdrop-blur-md items-center justify-center p-4 overflow-y-auto" onclick="closeJoinModal()">
+        <div class="relative w-full max-w-lg rounded-3xl bg-white text-club-ink shadow-2xl border border-purple-200 overflow-hidden animate-lightbox my-auto" onclick="event.stopPropagation()">
+            <div class="bg-club-gradient px-6 py-5 text-white flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white rounded-xl px-2 py-1 shrink-0 flex items-center">
+                        <img src="../logo.jpeg" alt="Capital Runners" class="h-8 w-auto object-contain" onerror="this.style.display='none'">
+                    </div>
+                    <div>
+                        <h3 class="font-display font-extrabold text-xl leading-tight">Book a Trial Workout</h3>
+                        <p class="text-xs text-purple-100">Capital Runners • Jerusalem</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeJoinModal()" aria-label="Close" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white font-extrabold flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="p-6 sm:p-7">
+                <form id="modal-join-form" onsubmit="return submitJoinModalForm(event);" class="space-y-4">
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="modalFullName" class="block text-sm font-bold text-slate-700 mb-1">Full Name *</label>
+                            <input type="text" id="modalFullName" required placeholder="e.g. Daniel Levy" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition">
+                        </div>
+                        <div>
+                            <label for="modalPhone" class="block text-sm font-bold text-slate-700 mb-1">Mobile / WhatsApp *</label>
+                            <input type="tel" id="modalPhone" required placeholder="+972-50-0000000" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="modalGoal" class="block text-sm font-bold text-slate-700 mb-1">Running Experience &amp; Goal</label>
+                        <select id="modalGoal" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition">
+                            <option value="5K–10K runner looking for a Jerusalem group">Running 5K–10K &amp; looking for a team in Jerusalem</option>
+                            <option value="Half Marathon preparation (21.1K)">Half Marathon training (21.1 km)</option>
+                            <option value="Full Marathon preparation (42.2K)">Full Marathon training in Israel or abroad (42.2 km)</option>
+                            <option value="Experienced runner — track & PR improvement">Experienced runner — track speedwork &amp; new PRs</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="modalMessage" class="block text-sm font-bold text-slate-700 mb-1">Short Note (Optional)</label>
+                        <textarea id="modalMessage" rows="2" placeholder="Weekly mileage or upcoming race..." class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-3.5 px-6 rounded-xl shadow-glow-club transition-all flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                        <span>Connect via WhatsApp</span>
+                    </button>
+                </form>
+                <div id="modal-form-feedback" class="hidden mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-sm text-club-purpleDark font-bold">
+                    <p id="modal-feedback-summary"></p>
                 </div>
             </div>
         </div>
-    </header>
+    </div>
 
     <!-- =========================================================
          2. HERO SECTION
@@ -385,7 +424,7 @@
                 </div>
 
                 <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3.5 shrink-0">
-                    <a href="#contact"
+                    <a href="#contact" onclick="return openJoinModal(event);"
                        class="inline-flex items-center justify-center gap-2.5 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base px-7 py-4 rounded-2xl shadow-glow-club transition-all transform hover:-translate-y-0.5">
                         <span>Join a Trial Workout</span>
                         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -656,9 +695,9 @@
     <section id="live-stats" class="pt-4 pb-20 lg:pb-24 bg-club-surface relative">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div class="flex items-center gap-3">
-                    <span class="relative flex h-3 w-3">
+                    <span class="relative flex h-3 w-3 shrink-0">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-club-magenta opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-3 w-3 bg-club-magenta"></span>
                     </span>
@@ -672,129 +711,128 @@
                     </div>
                 </div>
 
-                <!-- Period Switcher -->
-                <div class="inline-flex p-1 rounded-2xl bg-white border border-purple-100 shadow-sm self-start sm:self-auto" role="tablist" aria-label="Select stats period">
-                    <button type="button" data-stats-period="year"
-                            class="stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm">
+                <!-- 4 Period Tabs -->
+                <div class="inline-flex flex-wrap p-1 rounded-2xl bg-white border border-purple-100 shadow-sm self-start md:self-auto gap-0.5" role="tablist">
+                    <button type="button" data-stats-period="year" class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm whitespace-nowrap">
                         <span id="lbl-period-year">This Year</span>
                     </button>
-                    <button type="button" data-stats-period="week"
-                            class="stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple">
+                    <button type="button" data-stats-period="quarter" class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
+                        Last Quarter
+                    </button>
+                    <button type="button" data-stats-period="week" class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
                         This Week
                     </button>
-                    <button type="button" data-stats-period="all_time"
-                            class="stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple">
+                    <button type="button" data-stats-period="all_time" class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
                         All-Time
                     </button>
                 </div>
             </div>
 
-            <!-- TOP ROW: 3 KPI Counter Cards -->
+            <!-- 3 KPI Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-
                 <div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform">
                     <div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 19H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/>
-                        </svg>
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 19H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/></svg>
                     </div>
-                    <div id="live-kpi-km" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">
-                        —
-                    </div>
+                    <div id="live-kpi-km" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div>
                     <div class="text-sm font-bold text-slate-500 mt-2.5">Kilometers Logged</div>
                 </div>
 
                 <div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform">
                     <div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4"/>
-                        </svg>
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4"/></svg>
                     </div>
-                    <div id="live-kpi-workouts" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">
-                        —
-                    </div>
+                    <div id="live-kpi-workouts" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div>
                     <div class="text-sm font-bold text-slate-500 mt-2.5">Recorded Workouts</div>
                 </div>
 
                 <div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform">
                     <div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
-                        </svg>
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
                     </div>
-                    <div id="live-kpi-hours" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">
-                        —
-                    </div>
+                    <div id="live-kpi-hours" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div>
                     <div class="text-sm font-bold text-slate-500 mt-2.5">Running Hours</div>
                 </div>
-
             </div>
 
-            <!-- BOTTOM CARD: Weekly Mileage Leaders Podium (Top 3) -->
+            <!-- Podium & Week-vs-Week Competition Card -->
             <div class="bg-white rounded-3xl p-6 sm:p-9 shadow-[0_10px_36px_rgb(76,29,149,0.07)] border border-purple-100/90">
 
-                <div class="flex flex-col items-center text-center space-y-2 mb-8">
+                <div class="flex flex-col items-center text-center space-y-3 mb-6">
                     <div class="inline-flex items-center gap-2">
-                        <svg class="w-6 h-6 text-club-violet" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6 text-club-violet shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 01-10 0V4zM7 5H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"/>
                         </svg>
-                        <h3 class="font-display font-black text-xl sm:text-2xl text-club-ink">
+                        <h3 id="podium-main-title" class="font-display font-black text-xl sm:text-2xl text-club-ink">
                             Weekly Mileage King — Top 3
                         </h3>
+                    </div>
+
+                    <div class="inline-flex flex-wrap justify-center p-1 rounded-2xl bg-club-surface border border-purple-100 gap-1">
+                        <button type="button" data-podium-mode="weekly" class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-purple text-white shadow-sm whitespace-nowrap">
+                            👑 Weekly King
+                        </button>
+                        <button type="button" data-podium-mode="quarter" class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
+                            🏅 Last Quarter
+                        </button>
+                        <button type="button" data-podium-mode="battle" class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
+                            ⚔️ Week vs. Week Battle
+                        </button>
+                    </div>
+
+                    <div id="weekly-navigator-bar" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button type="button" id="btn-week-older" class="px-3 py-1.5 rounded-xl bg-club-surface hover:bg-purple-100 border border-purple-200/80 text-xs font-extrabold text-club-purple disabled:opacity-35 disabled:pointer-events-none transition">
+                            &larr; Prev Week
+                        </button>
+                        <select id="podium-week-select" aria-label="Select week" class="px-3.5 py-1.5 rounded-xl bg-white border border-purple-200 text-xs sm:text-sm font-bold text-club-ink focus:outline-none focus:border-club-purple shadow-sm cursor-pointer">
+                            <option value="0">Loading weeks...</option>
+                        </select>
+                        <button type="button" id="btn-week-newer" class="px-3 py-1.5 rounded-xl bg-club-surface hover:bg-purple-100 border border-purple-200/80 text-xs font-extrabold text-club-purple disabled:opacity-35 disabled:pointer-events-none transition">
+                            Next Week &rarr;
+                        </button>
                     </div>
 
                     <p id="podium-date-range" class="text-xs sm:text-sm font-semibold text-slate-500">
                         Loading live RunLog leaderboard...
                     </p>
-
-                    <div class="inline-flex p-0.5 rounded-xl bg-club-surface border border-purple-100 mt-1">
-                        <button type="button" data-podium-week="current_week"
-                                class="podium-week-btn px-3.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-club-purple">
-                            Current Week
-                        </button>
-                        <button type="button" data-podium-week="previous_week"
-                                class="podium-week-btn px-3.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-club-purple">
-                            Last Week
-                        </button>
-                    </div>
                 </div>
 
-                <!-- 3-Step Visual Podium (#2 Left | #1 Center with Crown | #3 Right) -->
-                <div id="podium-stage" class="max-w-md mx-auto flex items-end justify-center gap-3 sm:gap-5 pt-4 pb-2 min-h-[230px]">
-
-                    <!-- Place #2 -->
+                <!-- 3-Step Visual Podium -->
+                <div id="podium-stage" class="max-w-md mx-auto flex items-end justify-center gap-3 sm:gap-5 pt-4 pb-2 min-h-[235px]">
                     <div id="podium-slot-2" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500">
                         <div id="podium-val-2" class="font-display font-extrabold text-base sm:text-lg text-slate-600 mb-1.5">—</div>
                         <div id="podium-bar-2" class="w-full max-w-[108px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-slate-200 to-slate-300 text-slate-800 flex items-start justify-center pt-3.5 shadow-inner transition-all duration-500" style="height: 98px;">
                             <span class="font-display font-black text-lg">2</span>
                         </div>
-                        <div id="podium-name-2" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[120px]">—</div>
+                        <div id="podium-name-2" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[125px]">—</div>
+                        <div id="podium-sub-2" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div>
                     </div>
 
-                    <!-- Place #1 -->
                     <div id="podium-slot-1" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500">
                         <div class="text-2xl sm:text-3xl leading-none mb-1 select-none" aria-hidden="true">👑</div>
                         <div id="podium-val-1" class="font-display font-black text-xl sm:text-2xl text-club-violet mb-1.5">—</div>
                         <div id="podium-bar-1" class="w-full max-w-[116px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-orange-500 to-club-magenta text-white flex items-start justify-center pt-4 shadow-glow-club transition-all duration-500" style="height: 142px;">
                             <span class="font-display font-black text-xl">1</span>
                         </div>
-                        <div id="podium-name-1" class="font-display font-extrabold text-base sm:text-lg text-club-ink mt-2.5 truncate max-w-[130px]">—</div>
+                        <div id="podium-name-1" class="font-display font-extrabold text-base sm:text-lg text-club-ink mt-2.5 truncate max-w-[135px]">—</div>
+                        <div id="podium-sub-1" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div>
                     </div>
 
-                    <!-- Place #3 -->
                     <div id="podium-slot-3" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500">
                         <div id="podium-val-3" class="font-display font-extrabold text-base sm:text-lg text-amber-800 mb-1.5">—</div>
                         <div id="podium-bar-3" class="w-full max-w-[108px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-amber-700 to-amber-800 text-white flex items-start justify-center pt-3 shadow-sm transition-all duration-500" style="height: 72px;">
                             <span class="font-display font-black text-lg">3</span>
                         </div>
-                        <div id="podium-name-3" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[120px]">—</div>
+                        <div id="podium-name-3" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[125px]">—</div>
+                        <div id="podium-sub-3" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div>
                     </div>
-
                 </div>
 
+                <!-- Week-vs-Week Battle Container -->
+                <div id="weeks-battle-container" class="hidden max-w-3xl mx-auto pt-2 space-y-3"></div>
+
                 <p id="podium-empty-msg" class="hidden text-center text-sm text-slate-500 py-6">
-                    The new week just started and runners are still logging workouts — switch to <strong>Last Week</strong> above for the full podium!
+                    No runs logged yet for this week — choose an earlier week from the selector above!
                 </p>
 
             </div>
@@ -1313,69 +1351,4 @@
                     <div id="form-feedback" class="hidden mt-5 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-club-ink">
                         <div class="flex items-start gap-3">
                             <span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0 mt-0.5">
-                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
-                            </span>
-                            <div class="text-sm space-y-1">
-                                <p class="font-bold text-base text-club-purpleDark">Awesome! Your request is ready.</p>
-                                <p id="feedback-summary" class="text-slate-700"></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- =========================================================
-         10. FOOTER
-    ========================================================== -->
-    <footer class="bg-plum-950 text-purple-200/75 pt-16 pb-10 border-t border-purple-400/15 relative overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div class="grid md:grid-cols-12 gap-10 pb-12 border-b border-purple-400/15">
-
-                <div class="md:col-span-5 space-y-4">
-                    <div class="flex items-center gap-3.5">
-                        <div class="bg-white rounded-2xl px-3 py-1.5 logo-pill-shadow shrink-0 flex items-center">
-                            <img src="../logo.jpeg"
-                                 alt="Capital Runners"
-                                 class="h-10 w-auto object-contain"
-                                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://cp-runners.com/logo.jpeg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}">
-                            <svg class="w-12 h-8 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg>
-                        </div>
-                        <div>
-                            <span class="font-display font-extrabold text-xl text-white block leading-none">Capital Runners</span>
-                            <span class="text-[11px] font-bold tracking-widest text-club-lilac uppercase">JERUSALEM RUNNING CLUB</span>
-                        </div>
-                    </div>
-                    <p class="text-sm leading-relaxed text-purple-200/70 max-w-md">
-                        Jerusalem's distance running club (Ratzey HaBira). Track workouts at Givat Ram Stadium, hills &amp; trails across Jerusalem, marathon delegations abroad, and our shared RunLog.
-                    </p>
-                    <div class="pt-1">
-                        <svg class="w-44 h-16 text-purple-300/40"><use href="#cr-skyline-runner"></use></svg>
-                    </div>
-                </div>
-
-                <div class="md:col-span-3 space-y-3">
-                    <h4 class="font-display font-bold text-white text-base">Quick Links</h4>
-                    <ul class="space-y-2.5 text-sm">
-                        <li><a href="../" class="hover:text-club-pink transition">עמוד הבית בעברית (Hebrew)</a></li>
-                        <li>
-                            <a href="https://cp-runners.com/runlog/dashboard.php" class="text-club-lilac font-bold hover:text-club-pink transition inline-flex items-center gap-1.5">
-                                <svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg>
-                                <span>Team RunLog Login</span>
-                            </a>
-                        </li>
-                        <li><a href="#live-stats" class="hover:text-club-pink transition">Live Stats &amp; Weekly Podium</a></li>
-                        <li><a href="#about" class="hover:text-club-pink transition">About the Club</a></li>
-                        <li><a href="#training" class="hover:text-club-pink transition">Training Framework</a></li>
-                        <li><a href="../pace.html?lang=en" class="text-amber-300 font-bold hover:text-club-pink transition">⏱️ Running Pace Calculator</a></li>
-                        <li><a href="#contact" class="hover:text-club-pink transition">Book a Trial Workout</a></li>
-                    </ul>
-                </div>
-
-                <div class="md:col-span-4 space-y-3">
-                    <h4 class="font-display font-bold text-white text-base">Follow Capital Runners</h4>
-                    <ul class="space-y-3 text-sm">
-                        <li>
-                            <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener nor
+                
