@@ -375,10 +375,9 @@
                         <li><a id="coach_radar_tab" href="coach_radar.php">מכ״ם מאמן</a></li>
                     <?php } ?>
                     <?php if ($admin) { ?>
-                        <li><a id="articles_admin_tab" href="articles_admin.php">מאמרים</a></li>
-                        <li><a id="races_tab" href="races.php">מרוצים</a></li>
-                        <li><a id="admin" href="users.php">משתמשים</a></li>
-                        <li><a id="security_tab" href="security_dashboard.php">אבטחה</a></li>
+                        <li id="admin_system_li" class="rl_admin_sys_li">
+                            <a id="admin_system_tab" href="#admin-menu" aria-haspopup="true" aria-expanded="false" onclick="if(window.toggleAdminSysMenu){window.toggleAdminSysMenu(event);} return false;">ניהול מערכת ▾</a>
+                        </li>
                     <?php } else { ?>
                         <li><a id="user_settings_tab" href="user_settings.php">הגדרות משתמש</a></li>
                     <?php } ?>
@@ -422,12 +421,12 @@
     margin: 0 auto !important;
 }
 .rl_hdr_podium_card {
-    min-width: 268px;
-    max-width: 305px;
+    min-width: 280px;
+    max-width: 325px;
     background: rgba(255, 255, 255, 0.055);
     border: 1px solid rgba(192, 132, 252, 0.28);
     border-radius: 18px;
-    padding: 11px 13px 10px;
+    padding: 11px 12px 10px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -435,18 +434,21 @@
     box-shadow: 0 10px 26px rgba(10, 4, 22, 0.28);
     backdrop-filter: blur(6px);
     direction: rtl;
+    overflow: hidden;
 }
 .rl_hp_top_row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 5px;
+    width: 100%;
 }
 .rl_hp_title_wrap {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 .rl_hp_trophy {
     font-size: 13px;
@@ -454,7 +456,7 @@
 }
 .rl_hp_title {
     font-family: "Rubik", "Assistant", sans-serif;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
     color: #ffffff;
 }
@@ -466,31 +468,86 @@
     padding: 2px;
     border-radius: 999px;
     border: 1px solid rgba(192, 132, 252, 0.2);
+    max-width: 100%;
 }
-.rl_hp_tab,
-.rl_hp_arrow_btn {
-    border: none;
-    background: transparent;
-    color: #e9d5ff;
-    font-family: "Assistant", sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 999px;
+button.rl_hp_tab,
+button.rl_hp_arrow_btn {
+    min-width: 0 !important;
+    width: auto !important;
+    min-height: 0 !important;
+    height: 22px !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: #e9d5ff !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    padding: 0 6px !important;
+    border-radius: 999px !important;
     cursor: pointer;
-    line-height: 1.35;
+    line-height: 22px !important;
+    white-space: nowrap;
     transition: all 0.14s ease;
 }
-.rl_hp_tab:hover,
-.rl_hp_arrow_btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+button.rl_hp_tab:hover,
+button.rl_hp_arrow_btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
 }
-.rl_hp_tab.active {
-    background: linear-gradient(135deg, #7c3aed 0%, #d91b82 100%);
-    color: #ffffff;
-    font-weight: 800;
+button.rl_hp_tab.active {
+    background: linear-gradient(135deg, #7c3aed 0%, #d91b82 100%) !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
 }
+
+/* תפריט נפתח מאוחד לאדמין ("ניהול מערכת ▾") */
+#rl_admin_sys_popover {
+    position: absolute;
+    z-index: 99999;
+    min-width: 215px;
+    background: #1a0b2e;
+    border: 1px solid rgba(192, 132, 252, 0.4);
+    border-radius: 16px;
+    padding: 7px;
+    box-shadow: 0 16px 38px rgba(10, 4, 24, 0.52);
+    direction: rtl;
+    text-align: right;
+    display: none;
+}
+#rl_admin_sys_popover.is-open {
+    display: block;
+}
+.rl_adm_pop_item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    color: #f3e8ff !important;
+    text-decoration: none !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    transition: background 0.13s ease, color 0.13s ease;
+}
+.rl_adm_pop_item:hover {
+    background: rgba(168, 85, 247, 0.24);
+    color: #ffffff !important;
+}
+.rl_adm_pop_item.is-active {
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%);
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(217, 27, 130, 0.3);
+}
+.rl_adm_pop_sep {
+    height: 1px;
+    background: rgba(192, 132, 252, 0.2);
+    margin: 5px 6px;
+}
+
 .rl_hp_arrow_btn:disabled {
     opacity: 0.28;
     cursor: default;
@@ -1481,6 +1538,89 @@ $pill.append('<span class="rl_garmin_badge">' + watchBrand + '</span>');
 </script>
 <?php } ?>
 
+<?php if ($admin) { ?>
+<div id="rl_admin_sys_popover" role="menu" aria-label="תפריט ניהול מערכת">
+    <a class="rl_adm_pop_item" data-adm-href="articles_admin.php" href="articles_admin.php" role="menuitem">
+        <span>📚 ניהול מאמרים ומגזין</span>
+    </a>
+    <a class="rl_adm_pop_item" data-adm-href="races.php" href="races.php" role="menuitem">
+        <span>🏁 ניהול מרוצים</span>
+    </a>
+    <a class="rl_adm_pop_item" data-adm-href="users.php" href="users.php" role="menuitem">
+        <span>👥 ניהול משתמשים</span>
+    </a>
+    <a class="rl_adm_pop_item" data-adm-href="security_dashboard.php" href="security_dashboard.php" role="menuitem">
+        <span>🛡️ דשבורד אבטחה</span>
+    </a>
+    <div class="rl_adm_pop_sep"></div>
+    <a class="rl_adm_pop_item" data-adm-href="user_settings.php" href="user_settings.php" role="menuitem">
+        <span>⚙️ הגדרות משתמש אישיות</span>
+    </a>
+</div>
+<script>
+(function () {
+    function positionAdminPopover() {
+        var $btn = $('#admin_system_tab');
+        var $pop = $('#rl_admin_sys_popover');
+        if (!$btn.length || !$pop.length) return;
+        var off = $btn.offset();
+        var btnH = $btn.outerHeight() || 36;
+        var popW = $pop.outerWidth() || 220;
+        var winW = $(window).width();
+        var leftPos = Math.round(off.left);
+        if (leftPos + popW > winW - 10) {
+            leftPos = Math.max(10, winW - popW - 10);
+        }
+        if (leftPos < 10) leftPos = 10;
+        $pop.css({
+            top: Math.round(off.top + btnH + 6) + 'px',
+            left: leftPos + 'px'
+        });
+    }
+
+    window.toggleAdminSysMenu = function (ev) {
+        if (ev) {
+            if (ev.preventDefault) ev.preventDefault();
+            if (ev.stopPropagation) ev.stopPropagation();
+        }
+        var $pop = $('#rl_admin_sys_popover');
+        var $btn = $('#admin_system_tab');
+        if (!$pop.length) return;
+        if ($pop.parent()[0] !== document.body) {
+            $('body').append($pop);
+        }
+        var willOpen = !$pop.hasClass('is-open');
+        if (willOpen) {
+            $pop.addClass('is-open');
+            positionAdminPopover();
+            $btn.attr('aria-expanded', 'true');
+        } else {
+            $pop.removeClass('is-open');
+            $btn.attr('aria-expanded', 'false');
+        }
+    };
+
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('#rl_admin_sys_popover, #admin_system_li').length) {
+            $('#rl_admin_sys_popover').removeClass('is-open');
+            $('#admin_system_tab').attr('aria-expanded', 'false');
+        }
+    });
+    $(document).on('keydown', function (e) {
+        if (e.key === 'Escape' || e.keyCode === 27) {
+            $('#rl_admin_sys_popover').removeClass('is-open');
+            $('#admin_system_tab').attr('aria-expanded', 'false');
+        }
+    });
+    $(window).on('resize', function () {
+        if ($('#rl_admin_sys_popover').hasClass('is-open')) {
+            positionAdminPopover();
+        }
+    });
+})();
+</script>
+<?php } ?>
+
 <script>
 $(function() {
     var dupHome = document.getElementById('home_link');
@@ -1500,10 +1640,27 @@ $(function() {
     }
 
     var matched = false;
+    var adminSubPages = {
+        'articles_admin.php': 'מאמרים',
+        'races.php': 'מרוצים',
+        'users.php': 'משתמשים',
+        'security_dashboard.php': 'אבטחה',
+        'user_settings.php': 'הגדרות'
+    };
     $('.tabrow li').each(function() {
         if ($(this).children('a').attr('href') === page) {
             $(this).addClass('selected');
             matched = true;
+        }
+    });
+    if (!matched && $('#admin_system_li').length && adminSubPages.hasOwnProperty(page)) {
+        $('#admin_system_li').addClass('selected');
+        $('#admin_system_tab').text('ניהול מערכת • ' + adminSubPages[page] + ' ▾');
+        matched = true;
+    }
+    $('#rl_admin_sys_popover .rl_adm_pop_item').each(function () {
+        if ($(this).attr('data-adm-href') === page) {
+            $(this).addClass('is-active');
         }
     });
 
