@@ -358,6 +358,9 @@
                 <?php if (!empty($member_display_name)) { ?>
                     <span class="logged_runner_name">שלום, <?php echo htmlspecialchars($member_display_name, ENT_QUOTES, 'UTF-8'); ?></span>
                 <?php } ?>
+                <?php if ($admin) { ?>
+                    <a id="admin_system_tab" class="rl_admin_top_pill" href="#admin-menu" aria-haspopup="true" aria-expanded="false" onclick="if(window.toggleAdminSysMenu){window.toggleAdminSysMenu(event);} return false;">⚙️ ניהול מערכת ▾</a>
+                <?php } ?>
                 <a id="logout" href="logout.php">התנתק</a>
             </div>
             <div id="tabs">
@@ -374,11 +377,7 @@
                     <?php if ($coach || $admin) { ?>
                         <li><a id="coach_radar_tab" href="coach_radar.php">מכ״ם מאמן</a></li>
                     <?php } ?>
-                    <?php if ($admin) { ?>
-                        <li id="admin_system_li" class="rl_admin_sys_li">
-                            <a id="admin_system_tab" href="#admin-menu" aria-haspopup="true" aria-expanded="false" onclick="if(window.toggleAdminSysMenu){window.toggleAdminSysMenu(event);} return false;">ניהול מערכת ▾</a>
-                        </li>
-                    <?php } else { ?>
+                    <?php if (!$admin) { ?>
                         <li><a id="user_settings_tab" href="user_settings.php">הגדרות משתמש</a></li>
                     <?php } ?>
                 </ul>
@@ -421,12 +420,12 @@
     margin: 0 auto !important;
 }
 .rl_hdr_podium_card {
-    min-width: 280px;
-    max-width: 325px;
+    min-width: 294px;
+    max-width: 332px;
     background: rgba(255, 255, 255, 0.055);
     border: 1px solid rgba(192, 132, 252, 0.28);
     border-radius: 18px;
-    padding: 11px 12px 10px;
+    padding: 11px 14px 10px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -500,6 +499,55 @@ button.rl_hp_tab.active {
     background: linear-gradient(135deg, #7c3aed 0%, #d91b82 100%) !important;
     color: #ffffff !important;
     font-weight: 800 !important;
+}
+
+/* כפתור "ניהול מערכת ▾" בשורה העליונה ליד שם המשתמש והתנתק + מניעת חריגת שורת הטאבים */
+.user_top_controls {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap;
+}
+a.rl_admin_top_pill {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 13px !important;
+    border-radius: 999px !important;
+    background: rgba(168, 85, 247, 0.22) !important;
+    border: 1px solid rgba(216, 180, 254, 0.45) !important;
+    color: #f3e8ff !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    line-height: 1.4 !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+a.rl_admin_top_pill:hover,
+a.rl_admin_top_pill[aria-expanded="true"] {
+    background: rgba(168, 85, 247, 0.38) !important;
+    border-color: #e9d5ff !important;
+    color: #ffffff !important;
+}
+a.rl_admin_top_pill.is-active-admin-page {
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(217, 27, 130, 0.38);
+}
+@media screen and (min-width: 768px) {
+    #header #tabs {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #header #tabs ul.tabrow {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        flex-wrap: nowrap !important;
+    }
 }
 
 /* תפריט נפתח מאוחד לאדמין ("ניהול מערכת ▾") */
@@ -1601,7 +1649,7 @@ $pill.append('<span class="rl_garmin_badge">' + watchBrand + '</span>');
     };
 
     $(document).on('click', function (e) {
-        if (!$(e.target).closest('#rl_admin_sys_popover, #admin_system_li').length) {
+        if (!$(e.target).closest('#rl_admin_sys_popover, #admin_system_tab').length) {
             $('#rl_admin_sys_popover').removeClass('is-open');
             $('#admin_system_tab').attr('aria-expanded', 'false');
         }
@@ -1653,9 +1701,8 @@ $(function() {
             matched = true;
         }
     });
-    if (!matched && $('#admin_system_li').length && adminSubPages.hasOwnProperty(page)) {
-        $('#admin_system_li').addClass('selected');
-        $('#admin_system_tab').text('ניהול מערכת • ' + adminSubPages[page] + ' ▾');
+    if (!matched && $('#admin_system_tab').length && adminSubPages.hasOwnProperty(page)) {
+        $('#admin_system_tab').addClass('is-active-admin-page').text('⚙️ ניהול מערכת • ' + adminSubPages[page] + ' ▾');
         matched = true;
     }
     $('#rl_admin_sys_popover .rl_adm_pop_item').each(function () {
