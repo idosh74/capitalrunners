@@ -188,6 +188,63 @@
             scroll-margin-top: 92px;
         }
     </style>
+    <script>
+        function openJoinModal(ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            var m = document.getElementById('join-trial-modal');
+            if (m) {
+                m.classList.remove('hidden');
+                m.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+                var mm = document.getElementById('mobile-menu');
+                if (mm && !mm.classList.contains('hidden')) {
+                    mm.classList.add('hidden');
+                }
+                setTimeout(function () {
+                    var inp = document.getElementById('modalFullName');
+                    if (inp) inp.focus();
+                }, 80);
+            } else {
+                var sec = document.getElementById('contact');
+                if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth' });
+            }
+            return false;
+        }
+
+        function closeJoinModal() {
+            var m = document.getElementById('join-trial-modal');
+            if (m) {
+                m.classList.add('hidden');
+                m.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        }
+
+        function submitJoinModalForm(ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            var fullName = (document.getElementById('modalFullName').value || '').trim();
+            var phone = (document.getElementById('modalPhone').value || '').trim();
+            var goal = document.getElementById('modalGoal').value || '';
+            var message = (document.getElementById('modalMessage').value || '').trim();
+            if (!fullName || !phone) return false;
+
+            var fb = document.getElementById('modal-form-feedback');
+            var sum = document.getElementById('modal-feedback-summary');
+            if (sum) {
+                sum.textContent = 'היי ' + fullName + ', פותח שיחת וואטסאפ לתיאום אימון ניסיון (' + goal + ')...';
+            }
+            if (fb) fb.classList.remove('hidden');
+
+            var waMsg = encodeURIComponent('שלום מועדון רצי הבירה! שמי ' + fullName + ' (' + phone + '). אשמח להגיע לאימון ניסיון. יעד: ' + goal + '. ' + message);
+            window.open('https://wa.me/972528775680?text=' + waMsg, '_blank');
+            document.getElementById('modal-join-form').reset();
+            return false;
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeJoinModal();
+        });
+    </script>
 </head>
 <body class="bg-club-surface text-club-ink font-sans antialiased selection:bg-club-magenta selection:text-white">
 
@@ -264,7 +321,7 @@
                     <a href="#training" class="js-nav-scroll px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">תוכניות אימון</a>
                     <a href="./pace.html" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-white transition">⏱️ מחשבון קצב</a>
                     <a href="#gallery" class="js-nav-scroll px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">גלריה</a>
-                    <a href="#contact" class="js-nav-scroll px-4 py-1.5 rounded-full bg-club-magenta/20 hover:bg-club-magenta border border-pink-400/35 text-pink-100 hover:text-white transition">הצטרפות</a>
+                    <a href="#contact" onclick="return openJoinModal(event);" class="px-4 py-1.5 rounded-full bg-club-magenta/20 hover:bg-club-magenta border border-pink-400/35 text-pink-100 hover:text-white transition">הצטרפות</a>
                 </nav>
 
                 <!-- Left: EN Switch + RunLog Pill CTA -->
@@ -319,7 +376,7 @@
                 <a href="./pace.html" class="mobile-link px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 font-bold">⏱️ מחשבון קצב ריצה</a>
                 <a href="#runlog" class="mobile-link js-nav-scroll px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-club-pink font-bold">יומן הריצות (RunLog)</a>
                 <a href="#gallery" class="mobile-link js-nav-scroll px-3.5 py-2.5 rounded-xl hover:bg-white/10">גלריה וקהילה</a>
-                <a href="#contact" class="mobile-link js-nav-scroll px-3.5 py-2.5 rounded-xl bg-club-magenta/20 text-white font-bold">הצטרפות לאימון ניסיון</a>
+                <a href="#contact" onclick="return openJoinModal(event);" class="mobile-link px-3.5 py-2.5 rounded-xl bg-club-magenta/20 text-white font-bold">הצטרפות לאימון ניסיון</a>
             </nav>
 
             <div class="pt-3 border-t border-purple-400/20 flex flex-col gap-3">
@@ -345,6 +402,81 @@
             </div>
         </div>
     </header>
+
+    <!-- חלונית הצטרפות מהירה לאימון ניסיון (נפתחת מיד בלחיצה על "הצטרפות") -->
+    <div id="join-trial-modal" style="display:none;" class="fixed inset-0 z-[60] hidden bg-plum-950/85 backdrop-blur-md items-center justify-center p-4 overflow-y-auto" onclick="closeJoinModal()">
+        <div class="relative w-full max-w-lg rounded-3xl bg-white text-club-ink shadow-2xl border border-purple-200 overflow-hidden animate-lightbox my-auto" onclick="event.stopPropagation()">
+            <div class="bg-club-gradient px-6 py-5 text-white flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white rounded-xl px-2 py-1 shrink-0 flex items-center">
+                        <img src="logo.jpeg" alt="רצי הבירה" class="h-8 w-auto object-contain" onerror="this.style.display='none'">
+                    </div>
+                    <div>
+                        <h3 class="font-display font-extrabold text-xl leading-tight">הצטרפות לאימון ניסיון</h3>
+                        <p class="text-xs text-purple-100">מועדון רצי הבירה • ירושלים</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeJoinModal()" aria-label="סגירת חלון"
+                        class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white font-extrabold flex items-center justify-center transition">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-6 sm:p-7">
+                <form id="modal-join-form" onsubmit="return submitJoinModalForm(event);" class="space-y-4">
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="modalFullName" class="block text-sm font-bold text-slate-700 mb-1">שם מלא *</label>
+                            <input type="text" id="modalFullName" required placeholder="לדוגמה: דניאל לוי"
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition">
+                        </div>
+                        <div>
+                            <label for="modalPhone" class="block text-sm font-bold text-slate-700 mb-1">טלפון נייד *</label>
+                            <input type="tel" id="modalPhone" required placeholder="050-0000000" dir="ltr"
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition text-right">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="modalGoal" class="block text-sm font-bold text-slate-700 mb-1">ניסיון ויעד בריצה</label>
+                        <select id="modalGoal"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition">
+                            <option value="ריצת 10 ק״מ ושיפור כושר">רץ/ה 5–10 ק״מ ומחפש/ת מסגרת קבוצתית</option>
+                            <option value="הכנה לחצי מרתון (21.1 ק״מ)">הכנה לחצי מרתון (21.1 ק״מ)</option>
+                            <option value="הכנה למרתון מלא (42.2 ק״מ)">הכנה למרתון מלא בארץ או בחו״ל (42.2 ק״מ)</option>
+                            <option value="אימוני איכות ושיפור שיא אישי">רץ/ה מנוסה — אימוני איכות ושיפור שיאים</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="modalMessage" class="block text-sm font-bold text-slate-700 mb-1">הודעה קצרה (אופציונלי)</label>
+                        <textarea id="modalMessage" rows="2" placeholder="ספרו לנו בקצרה על הרקע שלכם בריצה..."
+                                  class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition"></textarea>
+                    </div>
+
+                    <button type="submit"
+                            class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-3.5 px-6 rounded-xl shadow-glow-club transition-all flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
+                        <span>תיאום מהיר בוואטסאפ</span>
+                    </button>
+                </form>
+
+                <div id="modal-form-feedback" class="hidden mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-sm text-club-purpleDark font-bold">
+                    <p id="modal-feedback-summary"></p>
+                </div>
+
+                <div class="mt-4 pt-3.5 border-t border-purple-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>מעדיפים לפנות ברשתות?</span>
+                    <div class="flex items-center gap-3 font-bold">
+                        <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer" class="text-club-magenta hover:underline">אינסטגרם</a>
+                        <span>•</span>
+                        <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer" class="text-club-purple hover:underline">פייסבוק</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     <section id="hero" class="relative pt-24 sm:pt-28 pb-16 lg:pb-20 overflow-hidden bg-plum-950 singlet-facets text-white">
         <!-- Ambient Purple & Magenta Athletic Glows -->
@@ -386,8 +518,8 @@
                     </a>
 
                     <!-- Secondary CTA: Join Trial Workout -->
-                    <a href="#contact"
-                       class="js-nav-scroll inline-flex items-center justify-center gap-2 bg-white text-plum-950 hover:bg-purple-50 font-extrabold text-base px-6 py-4 rounded-2xl shadow-lg transition-all transform hover:-translate-y-0.5">
+                    <a href="#contact" onclick="return openJoinModal(event);"
+                       class="inline-flex items-center justify-center gap-2 bg-white text-plum-950 hover:bg-purple-50 font-extrabold text-base px-6 py-4 rounded-2xl shadow-lg transition-all transform hover:-translate-y-0.5">
                         <span>הצטרפו לאימון ניסיון</span>
                         <svg class="w-5 h-5 rotate-180 text-club-magenta" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
@@ -1350,108 +1482,4 @@
             <div>
                 <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
                     <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-club-ink">
-                        עקבו אחרינו והצטרפו לשיח הקבוצתי
-                    </h3>
-                    <p class="text-slate-600 text-sm sm:text-base">
-                        כל התמונות, סיכומי המרוצים, העדכונים והקבוצה החברתית של מועדון רצי הבירה ברשתות:
-                    </p>
-                </div>
-
-                <div class="grid md:grid-cols-3 gap-6">
-
-                    <!-- 1. Official Facebook Page -->
-                    <a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
-                       class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-violet shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
-                        <div class="absolute top-0 inset-x-0 h-1.5 bg-club-violet"></div>
-                        <div>
-                            <div class="flex items-center justify-between mb-6">
-                                <div class="w-14 h-14 rounded-2xl bg-club-violet text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
-                                    </svg>
-                                </div>
-                                <svg class="w-7 h-7 text-purple-200 group-hover:text-club-violet transition-colors"><use href="#cr-runner-icon"></use></svg>
-                            </div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-club-violet">OFFICIAL FACEBOOK PAGE</span>
-                            <h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
-                                דף הפייסבוק הרשמי
-                            </h4>
-                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-                                עדכונים רשמיים של מועדון רצי הבירה, סיכומי מרוצים, פודיומים, אלבומי תמונות וחדשות המועדון.
-                            </p>
-                        </div>
-                        <div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-violet">
-                            <span>למעבר לדף הפייסבוק</span>
-                            <span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span>
-                        </div>
-                    </a>
-
-                    <!-- 2. Facebook Community Group -->
-                    <a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer"
-                       class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-purple shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
-                        <div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div>
-                        <div>
-                            <div class="flex items-center justify-between mb-6">
-                                <div class="w-14 h-14 rounded-2xl bg-club-purple text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                                    </svg>
-                                </div>
-                                <svg class="w-7 h-7 text-purple-200 group-hover:text-club-purple transition-colors"><use href="#cr-runner-icon"></use></svg>
-                            </div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-club-purple">RUNNERS FACEBOOK GROUP</span>
-                            <h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
-                                קבוצת הפייסבוק של המועדון
-                            </h4>
-                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-                                הבית החברתי של הרצים שלנו: תיאומי ריצות, שיתוף חוויות, טיפים מקצועיים ופרגון יומיומי בין חברי הקבוצה.
-                            </p>
-                        </div>
-                        <div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-purple">
-                            <span>להצטרפות לקבוצת הפייסבוק</span>
-                            <span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span>
-                        </div>
-                    </a>
-
-                    <!-- 3. Instagram @capitalrunners8 -->
-                    <a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
-                       class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-magenta shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
-                        <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-l from-amber-500 via-club-magenta to-club-purple"></div>
-                        <div>
-                            <div class="flex items-center justify-between mb-6">
-                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-club-magenta to-club-purple text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
-                                    </svg>
-                                </div>
-                                <svg class="w-7 h-7 text-pink-200 group-hover:text-club-magenta transition-colors"><use href="#cr-runner-icon"></use></svg>
-                            </div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-club-magenta" dir="ltr">@capitalrunners8</span>
-                            <h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
-                                אינסטגרם רצי הבירה
-                            </h4>
-                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-                                סטוריז חיים מאימוני הבוקר, רילס מקווי הסיום במרתונים בארץ ובאירופה וכל הצבע הסגול שלנו בתנועה.
-                            </p>
-                        </div>
-                        <div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-magenta">
-                            <span>למעקב באינסטגרם</span>
-                            <span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span>
-                        </div>
-                    </a>
-
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-    <section id="faq" class="py-20 bg-white border-t border-purple-100">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
-            <div class="text-center mb-12 space-y-3">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider">
-                    <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
-                    <span>שאלות נפוצות</span>
-                </div>
-                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-
+                        עקבו
