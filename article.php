@@ -184,10 +184,11 @@ $schemaJson = json_encode(array(
 <script src="https://cdn.tailwindcss.com"></script>
 
 <style>
-body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b;overflow-x:clip}
+html,body{max-width:100%;overflow-x:clip}
+body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b}
 .bg-club-gradient{background:linear-gradient(135deg,#4C1D95 0%,#6D28D9 48%,#D91B82 100%)}
 .bg-club-gradient-hover:hover{background:linear-gradient(135deg,#5B21B6 0%,#7C3AED 45%,#EC4899 100%)}
-.art_card{background:#fff;border:1px solid #ede9fe;border-radius:26px;box-shadow:0 12px 34px rgba(76,29,149,.07)}
+.art_card{background:#fff;border:1px solid #ede9fe;border-radius:26px;box-shadow:0 12px 34px rgba(76,29,149,.07);min-width:0;max-width:100%;box-sizing:border-box}
 .art_react_chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid #e9d5ff;background:#faf5ff;font-size:13.5px;font-weight:800;color:#3b0764;cursor:pointer;transition:all .14s ease}
 .art_react_chip:hover{background:#f3e8ff;transform:translateY(-1px)}
 .art_react_chip.is-mine{background:#fdf2f8;border-color:#f472b6;color:#9d174d;box-shadow:0 2px 8px rgba(217,27,130,.14)}
@@ -217,7 +218,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
                 <div class="bg-white rounded-2xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
                     <img src="logo.jpeg" alt="מועדון רצי הבירה" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
                 </div>
-                <div class="flex flex-col">
+                <div class="hidden sm:flex flex-col">
                     <span class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight">רצי הבירה</span>
                     <span class="text-[10px] font-bold tracking-wider text-purple-300 uppercase">CAPITAL RUNNERS</span>
                 </div>
@@ -225,7 +226,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
 
             <div id="singleHeaderActions" class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
                 <a href="./articles.html" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold transition">
-                    📚 לכל המאמרים במגזין
+                    <span class="sm:hidden">📚 כל המאמרים</span><span class="hidden sm:inline">📚 לכל המאמרים במגזין</span>
                 </a>
                 <a href="./" class="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
                     לעמוד הבית
@@ -237,7 +238,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
         </div>
     </header>
 
-    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+    <main class="flex-1 min-w-0 max-w-4xl w-full mx-auto px-3.5 sm:px-6 py-6 sm:py-10 space-y-8">
 
         <article class="art_card p-6 sm:p-10 space-y-6 border-t-4 border-t-[#6D28D9]">
             <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-purple-100">

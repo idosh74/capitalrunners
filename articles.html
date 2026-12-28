@@ -27,10 +27,11 @@
 <script src="https://cdn.tailwindcss.com"></script>
 
 <style>
-body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b;overflow-x:clip}
+html,body{max-width:100%;overflow-x:clip}
+body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b}
 .bg-club-gradient{background:linear-gradient(135deg,#4C1D95 0%,#6D28D9 48%,#D91B82 100%)}
 .bg-club-gradient-hover:hover{background:linear-gradient(135deg,#5B21B6 0%,#7C3AED 45%,#EC4899 100%)}
-.art_card{background:#fff;border:1px solid #ede9fe;border-radius:24px;box-shadow:0 10px 30px rgba(76,29,149,.06)}
+.art_card{background:#fff;border:1px solid #ede9fe;border-radius:24px;box-shadow:0 10px 30px rgba(76,29,149,.06);min-width:0;max-width:100%;box-sizing:border-box}
 article[id]{scroll-margin-top:96px}
 .filter_pill.active{background:linear-gradient(135deg,#4C1D95 0%,#6D28D9 50%,#D91B82 100%);color:#fff;border-color:transparent}
 .art_react_chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid #e9d5ff;background:#faf5ff;font-size:13.5px;font-weight:800;color:#3b0764;cursor:pointer;transition:all .14s ease}
@@ -319,8 +320,8 @@ article[id]{scroll-margin-top:96px}
                 var admLink = document.createElement('a');
                 admLink.id = 'topAdminManageBtn';
                 admLink.href = './runlog/articles_admin.php';
-                admLink.className = 'px-3.5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-[#1E1035] text-xs sm:text-sm font-extrabold transition shadow';
-                admLink.textContent = '⚙️ ניהול וסידור מאמרים';
+                admLink.className = 'px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-[#1E1035] text-xs sm:text-sm font-extrabold transition shadow';
+                admLink.innerHTML = '<span class="sm:hidden">⚙️ ניהול</span><span class="hidden sm:inline">⚙️ ניהול וסידור מאמרים</span>';
                 actionsWrap.insertBefore(admLink, actionsWrap.firstChild);
             }
         } else if (existingAdm && existingAdm.parentNode) {
@@ -593,38 +594,38 @@ function sendMemberArticleWhatsApp(ev) {
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <header class="sticky top-0 inset-x-0 z-50 bg-[#1A0B2E]/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-            <a href="./" class="flex items-center gap-3 shrink-0 whitespace-nowrap group">
+    <header class="sticky top-0 inset-x-0 z-50 w-full bg-[#1A0B2E]/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="./" class="flex items-center gap-2.5 sm:gap-3 shrink-0 whitespace-nowrap group">
                 <div class="bg-white rounded-2xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
-                    <img src="logo.jpeg" alt="מועדון רצי הבירה" class="h-9 sm:h-10 w-auto object-contain" onerror="this.style.display='none'">
+                    <img src="logo.jpeg" alt="מועדון רצי הבירה" class="h-8 sm:h-10 w-auto object-contain" onerror="this.style.display='none'">
                 </div>
-                <div class="flex flex-col">
+                <div class="hidden sm:flex flex-col">
                     <span class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight whitespace-nowrap">רצי הבירה</span>
                     <span class="text-[10px] font-bold tracking-wider text-purple-300 uppercase whitespace-nowrap">CAPITAL RUNNERS</span>
                 </div>
             </a>
 
-            <div id="headerActionsBar" class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
-                <a href="./" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
-                    לעמוד הבית
+            <div id="headerActionsBar" class="flex items-center gap-1.5 sm:gap-3 shrink-0 whitespace-nowrap">
+                <a href="./" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
+                    <span class="sm:hidden">ראשי</span><span class="hidden sm:inline">לעמוד הבית</span>
                 </a>
                 <a href="./pace.html" class="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/10 hover:bg-purple-600 border border-purple-300/25 text-white text-xs sm:text-sm font-bold transition">
                     ⏱️ מחשבון קצב
                 </a>
                 <button type="button" onclick="openSubmitArticleModal(event)"
-                        class="px-3.5 py-2 rounded-full bg-pink-500/20 hover:bg-pink-600 border border-pink-400/40 text-pink-100 hover:text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">
-                    ✍️ שליחת מאמר חבר קבוצה
+                        class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-pink-500/20 hover:bg-pink-600 border border-pink-400/40 text-pink-100 hover:text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                    <span class="sm:hidden">✍️ שלח מאמר</span><span class="hidden sm:inline">✍️ שליחת מאמר חבר קבוצה</span>
                 </button>
                 <a href="https://cp-runners.com/runlog/dashboard.php"
-                   class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full shadow-md transition">
+                   class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-md transition">
                     <span>RunLog</span>
                 </a>
             </div>
         </div>
     </header>
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-9 space-y-8">
+    <main class="flex-1 min-w-0 max-w-5xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-9 space-y-8">
 
         <!-- Hero -->
         <section class="rounded-3xl bg-[#1A0B2E] text-white p-7 sm:p-10 shadow-xl border border-purple-400/25 space-y-5">
