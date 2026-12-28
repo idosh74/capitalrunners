@@ -661,6 +661,20 @@ var ArtAdmin = {
             var $dnBtn = $('<button type="button" class="art_icon_btn" title="הזז למטה">⬇️</button>');
             $dnBtn.prop('disabled', idx === ArtAdmin.articles.length - 1).on('click', function () { ArtAdmin.moveItem(idx, idx + 1); });
 
+            var shareHref = a.external_url
+                ? (a.external_url.indexOf('http') === 0 ? a.external_url : ('https://cp-runners.com/' + String(a.external_url).replace(/^\.\/?/, '')))
+                : ('https://cp-runners.com/article.php?id=' + a.id);
+            var $shareBtn = $('<button type="button" class="art_icon_btn" title="העתק קישור ישיר לשיתוף בפייסבוק / וואטסאפ">🔗 שתף</button>');
+            $shareBtn.on('click', function () {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(shareHref);
+                    $shareBtn.text('✓ הועתק!');
+                    setTimeout(function () { $shareBtn.text('🔗 שתף'); }, 1800);
+                } else {
+                    window.prompt('העתק קישור ישיר למאמר:', shareHref);
+                }
+            });
+
             var $editBtn = $('<button type="button" class="art_icon_btn">✏️ עריכה</button>');
             $editBtn.on('click', function () { ArtAdmin.editArticle(a.id); });
 
@@ -679,7 +693,7 @@ var ArtAdmin = {
             $delBtn.on('click', function () { ArtAdmin.deleteArticle(a.id, a.title); });
 
             if (idx > 0) $acts.append($topBtn);
-            $acts.append($upBtn, $dnBtn, $editBtn, $cmtBtn, $delBtn);
+            $acts.append($upBtn, $dnBtn, $shareBtn, $editBtn, $cmtBtn, $delBtn);
 
             $li.append($main, $acts, $cmtDrawer);
             $ul.append($li);
