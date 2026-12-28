@@ -39,7 +39,7 @@ var TextLimit = {
 };
 
 var RichText = {
-    TEXT_EMOJIS: ['🔥', '💪', '👏', '👑', '❤️', '🚀', '🏆', '🥇', '🏃', '⚡', '🎉', '😂', '🙌', '🤩', '🥵', '🌧️', '☀️', '👟', '⏱️', '💯'],
+    TEXT_EMOJIS: ['🔥', '💪', '👏', '👑', '❤️', '🚀', '🙏🏻', '🫡', '🏆', '🥇', '🏃', '⚡', '🎉', '😂', '🙌', '🤩', '🥵', '🌧️', '☀️', '👟', '⏱️', '💯'],
     stylesInjected: false,
 
     injectStyles: function () {
@@ -47,7 +47,7 @@ var RichText = {
         RichText.stylesInjected = true;
         var css = '' +
             /* פופאובר מורחב ל-12 אימוג'י פרגון ב-2 שורות נוחות */
-            '.rl_react_popover { display: none; grid-template-columns: repeat(6, 34px); gap: 4px; padding: 7px 9px !important; border-radius: 16px !important; background: #ffffff !important; border: 1px solid #e9d5ff !important; box-shadow: 0 10px 26px rgba(76, 29, 149, 0.18) !important; z-index: 60 !important; }' +
+            '.rl_react_popover { display: none; grid-template-columns: repeat(7, 34px); gap: 4px; padding: 7px 9px !important; border-radius: 16px !important; background: #ffffff !important; border: 1px solid #e9d5ff !important; box-shadow: 0 10px 26px rgba(76, 29, 149, 0.18) !important; z-index: 60 !important; }' +
             '.rl_react_picker_wrap:hover .rl_react_popover, .rl_react_picker_wrap.is-open .rl_react_popover { display: grid !important; }' +
             '.rl_picker_emoji_btn { width: 34px !important; height: 34px !important; border-radius: 10px !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 18px !important; transition: transform 0.12s ease, background 0.12s ease; }' +
             '.rl_picker_emoji_btn:hover { transform: scale(1.18); background: #f3e8ff !important; }' +
@@ -64,9 +64,9 @@ var RichText = {
             '.rl_rt_sep { width: 1px; height: 16px; background: #e9d5ff; margin: 0 3px; }' +
             '.rl_rt_send_inline { margin-right: auto; padding: 0 11px; height: 26px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%); color: #ffffff; font-family: "Rubik", "Assistant", sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; }' +
             '.rl_rt_send_inline:hover { opacity: 0.93; }' +
-            '.rl_rt_emoji_drawer { display: none; grid-template-columns: repeat(10, 1fr); gap: 3px; padding: 6px; margin-bottom: 5px; background: #ffffff; border: 1px solid #d8b4fe; border-radius: 10px; box-shadow: 0 6px 18px rgba(76, 29, 149, 0.12); direction: ltr; }' +
+            '.rl_rt_emoji_drawer { display: none; grid-template-columns: repeat(11, 1fr); gap: 3px; padding: 6px; margin-bottom: 5px; background: #ffffff; border: 1px solid #d8b4fe; border-radius: 10px; box-shadow: 0 6px 18px rgba(76, 29, 149, 0.12); direction: ltr; }' +
             '.rl_rt_emoji_drawer.is-open { display: grid; }' +
-            '@media screen and (max-width: 520px) { .rl_rt_emoji_drawer { grid-template-columns: repeat(7, 1fr); } .rl_react_popover { grid-template-columns: repeat(6, 31px); } }' +
+            '@media screen and (max-width: 520px) { .rl_rt_emoji_drawer { grid-template-columns: repeat(8, 1fr); } .rl_react_popover { grid-template-columns: repeat(7, 30px); } }' +
             '.rl_rt_emoji_item { height: 28px; border: none; border-radius: 6px; background: transparent; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }' +
             '.rl_rt_emoji_item:hover { background: #f3e8ff; transform: scale(1.15); }' +
             '.rl_rt_preview_box { display: none; padding: 8px 11px; margin-bottom: 5px; border-radius: 10px; background: #fffef5; border: 1px dashed #c084fc; font-size: 13.5px; line-height: 1.5; color: #1e1b4b; text-align: right; direction: rtl; min-height: 34px; }' +
@@ -2094,12 +2094,14 @@ var FeedSocial = {
         { key: 'crown',  emoji: '👑', label: 'אלוף/ה' },
         { key: 'heart',  emoji: '❤️', label: 'אהבתי' },
         { key: 'rocket', emoji: '🚀', label: 'טיל' },
+        { key: 'salute', emoji: '🫡', label: 'הצדעה' },
         { key: 'trophy', emoji: '🏆', label: 'גביע' },
         { key: 'medal',  emoji: '🥇', label: 'מדליה' },
         { key: 'runner', emoji: '🏃', label: 'קצב אש' },
         { key: 'bolt',   emoji: '⚡', label: 'חשמל' },
         { key: 'party',  emoji: '🎉', label: 'מברוק' },
-        { key: 'laugh',  emoji: '😂', label: 'גדול' }
+        { key: 'laugh',  emoji: '😂', label: 'גדול' },
+        { key: 'pray',   emoji: '🙏🏻', label: 'תודה' }
     ],
 
     pendingEventIds: {},
