@@ -42,6 +42,16 @@ article[id]{scroll-margin-top:96px}
 .art_pick_em{width:34px;height:34px;border-radius:10px;border:none;background:transparent;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s ease}
 .art_pick_em:hover{background:#f3e8ff;transform:scale(1.18)}
 .art_rich_mark{background:linear-gradient(120deg,#fef08a 0%,#fde047 100%);padding:0 4px;border-radius:4px}
+.art_share_wrap{position:relative;display:inline-block}
+.art_share_pop{display:none;position:absolute;bottom:calc(100% + 6px);left:0;min-width:210px;padding:7px;border-radius:16px;background:#fff;border:1px solid #d8b4fe;box-shadow:0 14px 32px rgba(76,29,149,.2);z-index:45}
+.art_share_wrap.is-open .art_share_pop{display:flex;flex-direction:column;gap:3px}
+.art_share_item{display:flex;align-items:center;gap:8px;width:100%;text-align:right;padding:8px 11px;border-radius:11px;border:none;background:transparent;font-size:13.5px;font-weight:800;color:#2e1065;cursor:pointer;text-decoration:none;transition:background .12s ease}
+.art_share_item:hover{background:#f3e8ff}
+.art_tbl_wrap{width:100%;overflow-x:auto;margin:10px 0;border-radius:14px;border:1px solid #d8b4fe}
+.art_tbl{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+.art_tbl th{background:#f3e8ff;color:#3b0764;font-weight:800;padding:7px 11px;border-bottom:1.5px solid #d8b4fe;border-left:1px solid #ede9fe}
+.art_tbl td{padding:6px 11px;border-bottom:1px solid #f3e8ff;border-left:1px solid #f3e8ff}
+.art_tbl th:last-child,.art_tbl td:last-child{border-left:none}
 </style>
 
 <script>
@@ -93,6 +103,14 @@ article[id]{scroll-margin-top:96px}
             .replace(/'/g, '&#039;');
     }
 
+    function getArticleShareUrl(a) {
+        if (a.external_url) {
+            if (/^https?:\/\//i.test(a.external_url)) return a.external_url;
+            return 'https://cp-runners.com/' + String(a.external_url).replace(/^\.\/?/, '');
+        }
+        return 'https://cp-runners.com/article.php?id=' + a.id;
+    }
+
     function formatArticleRichBody(raw) {
         if (!raw) return '';
         var links = [];
@@ -105,44 +123,56 @@ article[id]{scroll-margin-top:96px}
             return '\u0000LNK' + idx + '\u0000';
         });
 
-        var blocks = txt.split(/\n{2,}/);
+        var lines = txt.split('\n');
         var htmlParts = [];
+        var paraBuf = [];
 
-        blocks.forEach(function (blk) {
-            var b = blk.trim();
-            if (!b) return;
-            var lines = b.split('\n');
+        function flushPara() {
+            if (!paraBuf.length) return;
+            htmlParts.push('<p class="text-slate-700 text-base leading-relaxed">' + paraBuf.join('<br>') + '</p>');
+            paraBuf = [];
+        }
 
-            if (lines.length === 1 && /^##\s+/.test(lines[0])) {
-                var hTxt = escHtml(lines[0].replace(/^##\s+/, ''));
-                htmlParts.push('<h3 class="font-[\'Rubik\'] font-extrabold text-lg sm:text-xl text-[#4C1D95] pt-2">' + applyInlineMd(hTxt) + '</h3>');
-                return;
-            }
+        for (var i = 0; i < lines.length; i++) {
+            var ln = lines[i].trim();
+            if (!ln) { flushPara(); continue; }
 
-            var isList = lines.every(function (ln) { return /^\s*[•\-]\s+/.test(ln); });
-            if (isList) {
-                var ul = '<ul class="space-y-2 text-slate-700 text-sm sm:text-base list-disc pr-5">';
-                lines.forEach(function (ln) {
-                    var clean = escHtml(ln.replace(/^\s*[•\-]\s+/, ''));
-                    ul += '<li>' + applyInlineMd(clean) + '</li>';
-                });
-                ul += '</ul>';
-                htmlParts.push(ul);
-                return;
-            }
-
-            var paraLines = [];
-            lines.forEach(function (ln) {
-                if (/^##\s+/.test(ln)) {
-                    paraLines.push('<strong class="block font-[\'Rubik\'] text-lg text-[#4C1D95] mt-2">' + applyInlineMd(escHtml(ln.replace(/^##\s+/, ''))) + '</strong>');
-                } else if (/^\s*[•\-]\s+/.test(ln)) {
-                    paraLines.push('<span class="block pr-4">• ' + applyInlineMd(escHtml(ln.replace(/^\s*[•\-]\s+/, ''))) + '</span>');
-                } else {
-                    paraLines.push(applyInlineMd(escHtml(ln)));
+            if (i + 1 < lines.length && ln.indexOf('|') !== -1 && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+                flushPara();
+                var hCells = ln.replace(/^\|/, '').replace(/\|$/, '').split('|');
+                var tbl = '<div class="art_tbl_wrap"><table class="art_tbl"><thead><tr>';
+                hCells.forEach(function (c) { tbl += '<th>' + applyInlineMd(escHtml(c.trim())) + '</th>'; });
+                tbl += '</tr></thead><tbody>';
+                i += 2;
+                while (i < lines.length && lines[i].indexOf('|') !== -1) {
+                    var rCells = lines[i].trim().replace(/^\|/, '').replace(/\|$/, '').split('|');
+                    tbl += '<tr>';
+                    for (var k = 0; k < hCells.length; k++) {
+                        tbl += '<td>' + applyInlineMd(escHtml((rCells[k] || '').trim())) + '</td>';
+                    }
+                    tbl += '</tr>';
+                    i++;
                 }
-            });
-            htmlParts.push('<p class="text-slate-700 text-base leading-relaxed">' + paraLines.join('<br>') + '</p>');
-        });
+                i--;
+                tbl += '</tbody></table></div>';
+                htmlParts.push(tbl);
+                continue;
+            }
+
+            if (/^##\s+/.test(ln)) {
+                flushPara();
+                htmlParts.push('<h3 class="font-[\'Rubik\'] font-extrabold text-lg sm:text-xl text-[#4C1D95] pt-2">' + applyInlineMd(escHtml(ln.replace(/^##\s+/, ''))) + '</h3>');
+            } else if (/^[•\-]\s+/.test(ln)) {
+                flushPara();
+                htmlParts.push('<div class="pr-4 text-slate-700 text-base leading-relaxed">• ' + applyInlineMd(escHtml(ln.replace(/^[•\-]\s+/, ''))) + '</div>');
+            } else if (/^\d+\.\s+/.test(ln)) {
+                flushPara();
+                htmlParts.push('<p class="text-slate-700 text-base leading-relaxed">' + applyInlineMd(escHtml(ln)) + '</p>');
+            } else {
+                paraBuf.push(applyInlineMd(escHtml(ln)));
+            }
+        }
+        flushPara();
 
         var out = htmlParts.join('');
         out = out.replace(/\u0000LNK(\d+)\u0000/g, function (_m, n) {
@@ -191,6 +221,12 @@ article[id]{scroll-margin-top:96px}
             popBtns += '<button type="button" class="art_pick_em" title="' + escHtml(r.label) + '" onclick="ClubMag.pickReaction(' + a.id + ',\'' + r.key + '\',event)">' + r.emoji + '</button>';
         });
 
+        var directHref = a.external_url ? a.external_url : ('./article.php?id=' + a.id);
+        var hasNative = (typeof navigator !== 'undefined' && !!navigator.share);
+        var nativeItem = hasNative
+            ? '<button type="button" class="art_share_item" onclick="ClubMag.shareNative(' + a.id + ',event)"><span>📲</span><span>שיתוף מהיר מהנייד</span></button>'
+            : '';
+
         return '<div class="pt-4 mt-4 border-t border-purple-100 flex flex-wrap items-center justify-between gap-3">' +
             '<div class="flex flex-wrap items-center gap-2">' +
                 chips +
@@ -199,9 +235,23 @@ article[id]{scroll-margin-top:96px}
                     '<div class="art_picker_pop" onclick="event.stopPropagation()">' + popBtns + '</div>' +
                 '</div>' +
             '</div>' +
-            '<button type="button" onclick="ClubMag.toggleCommentsBox(' + a.id + ')" class="text-xs sm:text-sm font-extrabold text-purple-800 hover:text-pink-700 cursor-pointer">' +
-                '💬 תגובות (' + ((a.comments || []).length) + ')' +
-            '</button>' +
+            '<div class="flex items-center gap-3">' +
+                '<button type="button" onclick="ClubMag.toggleCommentsBox(' + a.id + ')" class="text-xs sm:text-sm font-extrabold text-purple-800 hover:text-pink-700 cursor-pointer">' +
+                    '💬 תגובות (' + ((a.comments || []).length) + ')' +
+                '</button>' +
+                '<div class="art_share_wrap" id="art-share-' + a.id + '">' +
+                    '<button type="button" onclick="ClubMag.openShareMenu(' + a.id + ',event)" id="art-share-btn-' + a.id + '" class="px-3 py-1.5 rounded-full bg-purple-100/80 hover:bg-purple-200 text-purple-900 text-xs sm:text-sm font-extrabold transition cursor-pointer inline-flex items-center gap-1.5">' +
+                        '<span>🔗</span><span>שיתוף מאמר</span>' +
+                    '</button>' +
+                    '<div class="art_share_pop" onclick="event.stopPropagation()">' +
+                        '<button type="button" class="art_share_item" onclick="ClubMag.shareWhatsApp(' + a.id + ',event)"><span>🟢</span><span>שיתוף בוואטסאפ</span></button>' +
+                        '<button type="button" class="art_share_item" onclick="ClubMag.shareFacebook(' + a.id + ',event)"><span>🔵</span><span>שיתוף בפייסבוק</span></button>' +
+                        '<button type="button" class="art_share_item" onclick="ClubMag.copyArticleLink(' + a.id + ',event)"><span>📋</span><span id="art-copy-lbl-' + a.id + '">העתקת קישור ישיר</span></button>' +
+                        nativeItem +
+                        '<a href="' + escHtml(directHref) + '" class="art_share_item"><span>📄</span><span>פתיחה בעמוד נפרד</span></a>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
         '</div>';
     }
 
@@ -254,9 +304,19 @@ article[id]{scroll-margin-top:96px}
         var feedEl = document.getElementById('dynamic-articles-feed');
         if (!feedEl) return;
 
-        var adminBtn = document.getElementById('topAdminManageBtn');
-        if (adminBtn) {
-            adminBtn.classList.toggle('hidden', !state.viewer.is_admin);
+        var actionsWrap = document.getElementById('headerActionsBar');
+        var existingAdm = document.getElementById('topAdminManageBtn');
+        if (state.viewer.is_admin) {
+            if (actionsWrap && !existingAdm) {
+                var admLink = document.createElement('a');
+                admLink.id = 'topAdminManageBtn';
+                admLink.href = './runlog/articles_admin.php';
+                admLink.className = 'px-3.5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-[#1E1035] text-xs sm:text-sm font-extrabold transition shadow';
+                admLink.textContent = '⚙️ ניהול וסידור מאמרים';
+                actionsWrap.insertBefore(admLink, actionsWrap.firstChild);
+            }
+        } else if (existingAdm && existingAdm.parentNode) {
+            existingAdm.parentNode.removeChild(existingAdm);
         }
 
         var countAllBtn = document.querySelector('.filter_pill[data-filter="all"]');
@@ -294,7 +354,7 @@ article[id]{scroll-margin-top:96px}
                     '<span class="px-3 py-1 rounded-full ' + badgeBg + ' text-xs font-extrabold">' + escHtml(a.badge_label || 'מאמר רצי הבירה') + '</span>' +
                     buildAuthorBadgeHtml(a) +
                 '</div>' +
-                '<h2 class="font-[\'Rubik\'] font-black text-2xl sm:text-3xl text-[#1E1035] leading-snug">' + escHtml(a.title) + '</h2>' +
+                '<h2 class="font-[\'Rubik\'] font-black text-2xl sm:text-3xl text-[#1E1035] leading-snug"><a href="' + escHtml(a.external_url ? a.external_url : ('./article.php?id=' + a.id)) + '" class="hover:text-purple-800 transition">' + escHtml(a.title) + '</a></h2>' +
                 coverHtml +
                 bodyOrLinkHtml +
                 buildReactionsBarHtml(a) +
@@ -337,11 +397,71 @@ article[id]{scroll-margin-top:96px}
                 });
             }
         },
+        findArt: function (aid) {
+            for (var i = 0; i < state.articles.length; i++) {
+                if (Number(state.articles[i].id) === Number(aid)) return state.articles[i];
+            }
+            return null;
+        },
+        openShareMenu: function (aid, ev) {
+            if (ev) ev.stopPropagation();
+            var el = document.getElementById('art-share-' + aid);
+            var wasOpen = el && el.classList.contains('is-open');
+            document.querySelectorAll('.art_picker_wrap.is-open, .art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+            if (el && !wasOpen) el.classList.add('is-open');
+        },
+        shareWhatsApp: function (aid, ev) {
+            if (ev) ev.stopPropagation();
+            var a = ClubMag.findArt(aid);
+            if (!a) return;
+            var url = getArticleShareUrl(a);
+            var txt = '📚 מתוך מגזין רצי הבירה: *' + a.title + '*' + (a.author_name ? (' (מאת ' + a.author_name + ')') : '') + '\n' + url;
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+            document.querySelectorAll('.art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+        },
+        shareFacebook: function (aid, ev) {
+            if (ev) ev.stopPropagation();
+            var a = ClubMag.findArt(aid);
+            if (!a) return;
+            var url = getArticleShareUrl(a);
+            window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url), '_blank', 'width=620,height=480');
+            document.querySelectorAll('.art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+        },
+        copyArticleLink: function (aid, ev) {
+            if (ev) ev.stopPropagation();
+            var a = ClubMag.findArt(aid);
+            if (!a) return;
+            var url = getArticleShareUrl(a);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url);
+            }
+            var lbl = document.getElementById('art-copy-lbl-' + aid);
+            var btn = document.getElementById('art-share-btn-' + aid);
+            if (lbl) lbl.textContent = '✓ הקישור הועתק!';
+            if (btn) btn.innerHTML = '<span>✓</span><span>הקישור הועתק!</span>';
+            setTimeout(function () {
+                if (lbl) lbl.textContent = 'העתקת קישור ישיר';
+                if (btn) btn.innerHTML = '<span>🔗</span><span>שיתוף מאמר</span>';
+                document.querySelectorAll('.art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+            }, 1400);
+        },
+        shareNative: function (aid, ev) {
+            if (ev) ev.stopPropagation();
+            var a = ClubMag.findArt(aid);
+            if (!a || !navigator.share) return;
+            var url = getArticleShareUrl(a);
+            navigator.share({
+                title: a.title + ' • רצי הבירה',
+                text: a.title + (a.author_name ? (' — מאת ' + a.author_name) : ''),
+                url: url
+            }).catch(function () {});
+            document.querySelectorAll('.art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+        },
         openPicker: function (aid, ev) {
             if (ev) ev.stopPropagation();
             var el = document.getElementById('art-picker-' + aid);
             var wasOpen = el && el.classList.contains('is-open');
-            document.querySelectorAll('.art_picker_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+            document.querySelectorAll('.art_picker_wrap.is-open, .art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
             if (el && !wasOpen) el.classList.add('is-open');
         },
         pickReaction: function (aid, rKey, ev) {
@@ -428,7 +548,7 @@ article[id]{scroll-margin-top:96px}
     };
 
     document.addEventListener('click', function () {
-        document.querySelectorAll('.art_picker_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
+        document.querySelectorAll('.art_picker_wrap.is-open, .art_share_wrap.is-open').forEach(function (x) { x.classList.remove('is-open'); });
     });
 
     if (document.readyState === 'loading') {
@@ -477,11 +597,7 @@ function sendMemberArticleWhatsApp(ev) {
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
-                <a href="./runlog/articles_admin.php" id="topAdminManageBtn"
-                   class="hidden px-3.5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-[#1E1035] text-xs sm:text-sm font-extrabold transition shadow">
-                    ⚙️ ניהול וסידור מאמרים
-                </a>
+            <div id="headerActionsBar" class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
                 <a href="./" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
                     לעמוד הבית
                 </a>
