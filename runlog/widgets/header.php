@@ -375,6 +375,7 @@
                         <li><a id="coach_radar_tab" href="coach_radar.php">מכ״ם מאמן</a></li>
                     <?php } ?>
                     <?php if ($admin) { ?>
+                        <li><a id="articles_admin_tab" href="articles_admin.php">מאמרים</a></li>
                         <li><a id="races_tab" href="races.php">מרוצים</a></li>
                         <li><a id="admin" href="users.php">משתמשים</a></li>
                         <li><a id="security_tab" href="security_dashboard.php">אבטחה</a></li>
