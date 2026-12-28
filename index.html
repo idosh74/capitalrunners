@@ -793,10 +793,10 @@
     <section id="live-stats" class="pt-4 pb-20 lg:pb-24 bg-club-surface relative">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-            <!-- Header & Period Switcher -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <!-- Header & 4-Tab Period Switcher (Year | Last Quarter | This Week | All-Time) -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div class="flex items-center gap-3">
-                    <span class="relative flex h-3 w-3">
+                    <span class="relative flex h-3 w-3 shrink-0">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-club-magenta opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-3 w-3 bg-club-magenta"></span>
                     </span>
@@ -810,18 +810,22 @@
                     </div>
                 </div>
 
-                <!-- Period Toggle Pills for the 3 Counter Cards -->
-                <div class="inline-flex p-1 rounded-2xl bg-white border border-purple-100 shadow-sm self-start sm:self-auto" role="tablist" aria-label="בחירת טווח זמן למונה">
+                <!-- 4 Period Toggle Pills for the 3 Counter Cards -->
+                <div class="inline-flex flex-wrap p-1 rounded-2xl bg-white border border-purple-100 shadow-sm self-start md:self-auto gap-0.5" role="tablist" aria-label="בחירת טווח זמן למונה">
                     <button type="button" data-stats-period="year"
-                            class="stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm">
+                            class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm whitespace-nowrap">
                         <span id="lbl-period-year">השנה</span>
                     </button>
+                    <button type="button" data-stats-period="quarter"
+                            class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
+                        רבעון אחרון
+                    </button>
                     <button type="button" data-stats-period="week"
-                            class="stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple">
+                            class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
                         השבוע
                     </button>
                     <button type="button" data-stats-period="all_time"
-                            class="stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple">
+                            class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
                         מאז ההקמה
                     </button>
                 </div>
@@ -872,39 +876,61 @@
 
             </div>
 
-            <!-- BOTTOM CARD: Weekly King Podium (טופ 3 מלך השבוע בקילומטראז׳) -->
+            <!-- BOTTOM CARD: Multi-Week Podium, Last Quarter Podium & Week-vs-Week Competition -->
             <div class="bg-white rounded-3xl p-6 sm:p-9 shadow-[0_10px_36px_rgb(76,29,149,0.07)] border border-purple-100/90">
 
-                <!-- Card Title, Date Range & Current/Previous Week Toggle -->
-                <div class="flex flex-col items-center text-center space-y-2 mb-8">
+                <!-- Card Title & Mode Tabs -->
+                <div class="flex flex-col items-center text-center space-y-3 mb-6">
                     <div class="inline-flex items-center gap-2">
-                        <svg class="w-6 h-6 text-club-violet" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6 text-club-violet shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 01-10 0V4zM7 5H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"/>
                         </svg>
-                        <h3 class="font-display font-black text-xl sm:text-2xl text-club-ink">
+                        <h3 id="podium-main-title" class="font-display font-black text-xl sm:text-2xl text-club-ink">
                             מלך השבוע בקילומטראז׳ — טופ 3
                         </h3>
+                    </div>
+
+                    <!-- 3 Mode Tabs: Weekly Podium | Last Quarter Podium | Week-vs-Week Competition -->
+                    <div class="inline-flex flex-wrap justify-center p-1 rounded-2xl bg-club-surface border border-purple-100 gap-1">
+                        <button type="button" data-podium-mode="weekly"
+                                class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-purple text-white shadow-sm whitespace-nowrap">
+                            👑 מלך השבוע
+                        </button>
+                        <button type="button" data-podium-mode="quarter"
+                                class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
+                            🏅 רבעון אחרון
+                        </button>
+                        <button type="button" data-podium-mode="battle"
+                                class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
+                            ⚔️ תחרות בין שבועות
+                        </button>
+                    </div>
+
+                    <!-- Multi-Week Navigator (Shown in "מלך השבוע" mode — browse up to 12 weeks back!) -->
+                    <div id="weekly-navigator-bar" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button type="button" id="btn-week-older" title="שבוע קודם"
+                                class="px-3 py-1.5 rounded-xl bg-club-surface hover:bg-purple-100 border border-purple-200/80 text-xs font-extrabold text-club-purple disabled:opacity-35 disabled:pointer-events-none transition">
+                            &rarr; שבוע קודם
+                        </button>
+
+                        <select id="podium-week-select" aria-label="בחירת שבוע להצגה"
+                                class="px-3.5 py-1.5 rounded-xl bg-white border border-purple-200 text-xs sm:text-sm font-bold text-club-ink focus:outline-none focus:border-club-purple shadow-sm cursor-pointer">
+                            <option value="0">טוען שבועות...</option>
+                        </select>
+
+                        <button type="button" id="btn-week-newer" title="השבוע הבא"
+                                class="px-3 py-1.5 rounded-xl bg-club-surface hover:bg-purple-100 border border-purple-200/80 text-xs font-extrabold text-club-purple disabled:opacity-35 disabled:pointer-events-none transition">
+                            השבוע הבא &larr;
+                        </button>
                     </div>
 
                     <p id="podium-date-range" class="text-xs sm:text-sm font-semibold text-slate-500">
                         טוען נתונים חיים מהיומן...
                     </p>
-
-                    <!-- Switch between Current Week and Last Full Week -->
-                    <div class="inline-flex p-0.5 rounded-xl bg-club-surface border border-purple-100 mt-1">
-                        <button type="button" data-podium-week="current_week"
-                                class="podium-week-btn px-3.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-club-purple">
-                            השבוע הנוכחי
-                        </button>
-                        <button type="button" data-podium-week="previous_week"
-                                class="podium-week-btn px-3.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-club-purple">
-                            השבוע החולף
-                        </button>
-                    </div>
                 </div>
 
-                <!-- 3-Step Visual Podium (#2 Right | #1 Center Tallest with Crown | #3 Left) -->
-                <div id="podium-stage" class="max-w-md mx-auto flex items-end justify-center gap-3 sm:gap-5 pt-4 pb-2 min-h-[230px]">
+                <!-- VIEW A: 3-Step Visual Podium (#2 Right | #1 Center Tallest with Crown | #3 Left) -->
+                <div id="podium-stage" class="max-w-md mx-auto flex items-end justify-center gap-3 sm:gap-5 pt-4 pb-2 min-h-[235px]">
 
                     <!-- Place #2 (Silver) -->
                     <div id="podium-slot-2" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500">
@@ -912,17 +938,19 @@
                         <div id="podium-bar-2" class="w-full max-w-[108px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-slate-200 to-slate-300 text-slate-800 flex items-start justify-center pt-3.5 shadow-inner transition-all duration-500" style="height: 98px;">
                             <span class="font-display font-black text-lg">2</span>
                         </div>
-                        <div id="podium-name-2" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[115px]">—</div>
+                        <div id="podium-name-2" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[125px]">—</div>
+                        <div id="podium-sub-2" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div>
                     </div>
 
-                    <!-- Place #1 (Weekly King / Queen - Center Tallest with Crown) -->
+                    <!-- Place #1 (King / Queen - Center Tallest with Crown) -->
                     <div id="podium-slot-1" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500">
                         <div class="text-2xl sm:text-3xl leading-none mb-1 select-none" aria-hidden="true">👑</div>
                         <div id="podium-val-1" class="font-display font-black text-xl sm:text-2xl text-club-violet mb-1.5" dir="ltr">—</div>
                         <div id="podium-bar-1" class="w-full max-w-[116px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-orange-500 to-club-magenta text-white flex items-start justify-center pt-4 shadow-glow-club transition-all duration-500" style="height: 142px;">
                             <span class="font-display font-black text-xl">1</span>
                         </div>
-                        <div id="podium-name-1" class="font-display font-extrabold text-base sm:text-lg text-club-ink mt-2.5 truncate max-w-[125px]">—</div>
+                        <div id="podium-name-1" class="font-display font-extrabold text-base sm:text-lg text-club-ink mt-2.5 truncate max-w-[135px]">—</div>
+                        <div id="podium-sub-1" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div>
                     </div>
 
                     <!-- Place #3 (Bronze) -->
@@ -931,14 +959,20 @@
                         <div id="podium-bar-3" class="w-full max-w-[108px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-amber-700 to-amber-800 text-white flex items-start justify-center pt-3 shadow-sm transition-all duration-500" style="height: 72px;">
                             <span class="font-display font-black text-lg">3</span>
                         </div>
-                        <div id="podium-name-3" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[115px]">—</div>
+                        <div id="podium-name-3" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[125px]">—</div>
+                        <div id="podium-sub-3" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div>
                     </div>
 
                 </div>
 
+                <!-- VIEW B: Week-vs-Week Club Mileage Competition ("תחרות בין שבועות") -->
+                <div id="weeks-battle-container" class="hidden max-w-3xl mx-auto pt-2 space-y-3">
+                    <!-- Populated dynamically from weeks_history -->
+                </div>
+
                 <!-- Empty Week Fallback Message -->
                 <p id="podium-empty-msg" class="hidden text-center text-sm text-slate-500 py-6">
-                    השבוע רק התחיל והחבר׳ה עוד מעלים ריצות ליומן — לחצו למעלה על <strong>"השבוע החולף"</strong> לצפייה בפודיום המלא!
+                    בשבוע זה טרם הוזנו ריצות — בחרו שבוע קודם מהרשימה למעלה לצפייה בפודיום המלא!
                 </p>
 
             </div>
@@ -953,12 +987,21 @@
         const kpiHoursEl = document.getElementById('live-kpi-hours');
         const lblPeriodYear = document.getElementById('lbl-period-year');
         const periodBtns = document.querySelectorAll('.stats-period-btn');
-        const podiumBtns = document.querySelectorAll('.podium-week-btn');
+
+        const podiumMainTitleEl = document.getElementById('podium-main-title');
+        const podiumModeBtns = document.querySelectorAll('.podium-mode-btn');
+        const weeklyNavBar = document.getElementById('weekly-navigator-bar');
+        const weekSelectEl = document.getElementById('podium-week-select');
+        const btnWeekOlder = document.getElementById('btn-week-older');
+        const btnWeekNewer = document.getElementById('btn-week-newer');
         const podiumRangeEl = document.getElementById('podium-date-range');
         const podiumStageEl = document.getElementById('podium-stage');
+        const weeksBattleEl = document.getElementById('weeks-battle-container');
         const podiumEmptyEl = document.getElementById('podium-empty-msg');
 
         let clubStatsCache = null;
+        let currentMode = 'weekly'; // 'weekly' | 'quarter' | 'battle'
+        let selectedWeekIdx = 0;
 
         function animateCounter(el, targetNum) {
             if (!el) return;
@@ -982,8 +1025,8 @@
             periodBtns.forEach(btn => {
                 const active = btn.dataset.statsPeriod === periodKey;
                 btn.className = active
-                    ? 'stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm'
-                    : 'stats-period-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple';
+                    ? 'stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm whitespace-nowrap'
+                    : 'stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap';
             });
             if (!clubStatsCache || !clubStatsCache.totals || !clubStatsCache.totals[periodKey]) return;
             const t = clubStatsCache.totals[periodKey];
@@ -992,19 +1035,11 @@
             animateCounter(kpiHoursEl, t.hours);
         }
 
-        function renderWeeklyPodium(weekKey) {
-            podiumBtns.forEach(btn => {
-                const active = btn.dataset.podiumWeek === weekKey;
-                btn.className = active
-                    ? 'podium-week-btn px-3.5 py-1 rounded-lg text-xs font-extrabold transition bg-club-purple text-white shadow-sm'
-                    : 'podium-week-btn px-3.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-club-purple';
-            });
-            if (!clubStatsCache || !clubStatsCache.podium || !clubStatsCache.podium[weekKey]) return;
-            const pData = clubStatsCache.podium[weekKey];
-            if (podiumRangeEl) podiumRangeEl.textContent = pData.range_text || '';
+        function drawPodiumBars(leaders, rangeSubtitle) {
+            if (podiumRangeEl) podiumRangeEl.textContent = rangeSubtitle || '';
+            weeksBattleEl.classList.add('hidden');
 
-            const leaders = pData.leaders || [];
-            if (!leaders.length) {
+            if (!leaders || !leaders.length) {
                 podiumStageEl.classList.add('hidden');
                 podiumEmptyEl.classList.remove('hidden');
                 return;
@@ -1020,6 +1055,7 @@
                 const valEl = document.getElementById('podium-val-' + rank);
                 const barEl = document.getElementById('podium-bar-' + rank);
                 const nameEl = document.getElementById('podium-name-' + rank);
+                const subEl = document.getElementById('podium-sub-' + rank);
                 const runner = leaders[rank - 1];
 
                 if (!runner) {
@@ -1031,12 +1067,175 @@
                 const kmNum = Number(runner.km) || 0;
                 valEl.textContent = (kmNum % 1 === 0 ? kmNum.toFixed(0) : kmNum.toFixed(1)) + ' ק״מ';
                 nameEl.textContent = runner.name;
+                if (subEl) {
+                    subEl.textContent = runner.workouts ? (runner.workouts + ' ריצות') : '';
+                }
                 barEl.style.height = (rank === 1 ? topHeight : Math.round(topHeight * Math.max(0.45, Math.min(0.86, kmNum / topKm)))) + 'px';
             });
         }
 
+        function populateWeeksDropdown() {
+            if (!weekSelectEl || !clubStatsCache) return;
+            const weeks = clubStatsCache.weeks_history || [];
+            weekSelectEl.innerHTML = '';
+            weeks.forEach((w, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                const kmTxt = w.club_km ? (' • ' + Number(w.club_km).toLocaleString('en-US') + ' ק״מ קבוצתי') : '';
+                opt.textContent = w.short_label + ' (' + w.dates_short + ')' + kmTxt;
+                weekSelectEl.appendChild(opt);
+            });
+            weekSelectEl.value = String(selectedWeekIdx);
+        }
+
+        function updateWeekNavButtons() {
+            const weeks = (clubStatsCache && clubStatsCache.weeks_history) ? clubStatsCache.weeks_history : [];
+            if (weekSelectEl) weekSelectEl.value = String(selectedWeekIdx);
+            if (btnWeekNewer) btnWeekNewer.disabled = (selectedWeekIdx <= 0);
+            if (btnWeekOlder) btnWeekOlder.disabled = (selectedWeekIdx >= weeks.length - 1);
+        }
+
+        function renderWeeksBattleView() {
+            podiumStageEl.classList.add('hidden');
+            podiumEmptyEl.classList.add('hidden');
+            weeksBattleEl.classList.remove('hidden');
+
+            const weeks = (clubStatsCache && clubStatsCache.weeks_history) ? clubStatsCache.weeks_history : [];
+            if (!weeks.length) {
+                weeksBattleEl.innerHTML = '<p class="text-center text-sm text-slate-500 py-6">טוען נתוני השוואת שבועות...</p>';
+                return;
+            }
+
+            // מציאת שבוע השיא בקילומטראז׳ קבוצתי
+            let maxClubKm = 1;
+            let recordWeekOffset = -1;
+            weeks.forEach(w => {
+                if (w.club_km > maxClubKm) {
+                    maxClubKm = w.club_km;
+                    recordWeekOffset = w.offset;
+                }
+            });
+
+            if (podiumRangeEl) {
+                podiumRangeEl.textContent = 'איזה שבוע היה החזק ביותר של המועדון? לחצו על כל שבוע כדי לפתוח את הפודיום שלו';
+            }
+
+            let html = '';
+            weeks.slice(0, 10).forEach((w, idx) => {
+                const isRecord = (w.offset === recordWeekOffset && w.club_km > 0);
+                const isCurrent = (w.offset === 0);
+                const pct = Math.max(6, Math.round((w.club_km / maxClubKm) * 100));
+                const king = (w.leaders && w.leaders[0]) ? w.leaders[0] : null;
+                const kingTxt = king
+                    ? ('👑 ' + king.name + ' (' + (Number(king.km) % 1 === 0 ? Number(king.km).toFixed(0) : Number(king.km).toFixed(1)) + ' ק״מ)')
+                    : 'טרם הוזנו ריצות';
+
+                const borderCls = isRecord
+                    ? 'border-pink-300 bg-gradient-to-l from-purple-50/90 via-pink-50/60 to-white shadow-sm'
+                    : 'border-purple-100 bg-club-surface/70 hover:bg-purple-50/60';
+                const barGrad = isRecord
+                    ? 'bg-club-gradient'
+                    : (isCurrent ? 'bg-gradient-to-l from-amber-500 to-club-magenta' : 'bg-gradient-to-l from-club-purple to-club-lilac');
+
+                html += `
+                <button type="button" data-jump-week="${idx}"
+                        class="week-battle-row w-full text-right p-3.5 sm:p-4 rounded-2xl border ${borderCls} transition flex flex-col gap-2 group cursor-pointer">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-extrabold text-sm sm:text-base text-club-ink group-hover:text-club-purple">${w.short_label}</span>
+                            <span class="text-xs font-semibold text-slate-500" dir="ltr">${w.dates_short}</span>
+                            ${isRecord ? '<span class="px-2 py-0.5 rounded-full bg-club-magenta text-white text-[10.5px] font-extrabold">🏆 שיא הרבעון!</span>' : ''}
+                            ${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-extrabold">חי עכשיו</span>' : ''}
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-bold text-slate-600">${kingTxt}</span>
+                            <span class="font-display font-black text-base sm:text-lg text-club-purple" dir="ltr">${Number(w.club_km).toLocaleString('en-US')} ק״מ</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-purple-100/80 overflow-hidden">
+                        <div class="h-full rounded-full ${barGrad} transition-all duration-700" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11.5px] text-slate-500 font-semibold">
+                        <span>${w.active_runners} רצים פעילים • ${w.club_workouts} אימונים</span>
+                        <span class="text-club-violet font-bold group-hover:underline">לפודיום השבוע &larr;</span>
+                    </div>
+                </button>`;
+            });
+
+            weeksBattleEl.innerHTML = html;
+            weeksBattleEl.querySelectorAll('.week-battle-row').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedWeekIdx = parseInt(btn.getAttribute('data-jump-week'), 10) || 0;
+                    switchPodiumMode('weekly');
+                });
+            });
+        }
+
+        function switchPodiumMode(mode) {
+            currentMode = mode;
+            podiumModeBtns.forEach(btn => {
+                const active = btn.dataset.podiumMode === mode;
+                btn.className = active
+                    ? 'podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-purple text-white shadow-sm whitespace-nowrap'
+                    : 'podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap';
+            });
+
+            if (!clubStatsCache) return;
+
+            if (mode === 'weekly') {
+                if (podiumMainTitleEl) podiumMainTitleEl.textContent = 'מלך השבוע בקילומטראז׳ — טופ 3';
+                weeklyNavBar.classList.remove('hidden');
+                updateWeekNavButtons();
+
+                const weeks = clubStatsCache.weeks_history || [];
+                if (weeks.length && weeks[selectedWeekIdx]) {
+                    const w = weeks[selectedWeekIdx];
+                    const sub = w.range_text + (w.club_km ? (' • סה״כ קבוצתי: ' + Number(w.club_km).toLocaleString('en-US') + ' ק״מ') : '');
+                    drawPodiumBars(w.leaders, sub);
+                } else {
+                    // תאימות לאחור אם ה-API הישן עדיין במטמון
+                    const legacyKey = selectedWeekIdx === 0 ? 'current_week' : 'previous_week';
+                    const p = (clubStatsCache.podium && clubStatsCache.podium[legacyKey]) || { leaders: [], range_text: '' };
+                    drawPodiumBars(p.leaders, p.range_text);
+                }
+            } else if (mode === 'quarter') {
+                if (podiumMainTitleEl) podiumMainTitleEl.textContent = 'מלך הרבעון האחרון בקילומטראז׳ — טופ 3';
+                weeklyNavBar.classList.add('hidden');
+                const qp = clubStatsCache.quarter_podium || (clubStatsCache.podium && clubStatsCache.podium.quarter) || { leaders: [], range_text: 'רבעון אחרון (90 יום)' };
+                drawPodiumBars(qp.leaders, qp.range_text);
+            } else if (mode === 'battle') {
+                if (podiumMainTitleEl) podiumMainTitleEl.textContent = 'תחרות בין שבועות — הקילומטראז׳ הקבוצתי';
+                weeklyNavBar.classList.add('hidden');
+                renderWeeksBattleView();
+            }
+        }
+
         periodBtns.forEach(btn => btn.addEventListener('click', () => renderPeriodTotals(btn.dataset.statsPeriod)));
-        podiumBtns.forEach(btn => btn.addEventListener('click', () => renderWeeklyPodium(btn.dataset.podiumWeek)));
+        podiumModeBtns.forEach(btn => btn.addEventListener('click', () => switchPodiumMode(btn.dataset.podiumMode)));
+
+        if (weekSelectEl) {
+            weekSelectEl.addEventListener('change', () => {
+                selectedWeekIdx = parseInt(weekSelectEl.value, 10) || 0;
+                switchPodiumMode('weekly');
+            });
+        }
+        if (btnWeekOlder) {
+            btnWeekOlder.addEventListener('click', () => {
+                const weeks = (clubStatsCache && clubStatsCache.weeks_history) ? clubStatsCache.weeks_history : [];
+                if (selectedWeekIdx < weeks.length - 1) {
+                    selectedWeekIdx++;
+                    switchPodiumMode('weekly');
+                }
+            });
+        }
+        if (btnWeekNewer) {
+            btnWeekNewer.addEventListener('click', () => {
+                if (selectedWeekIdx > 0) {
+                    selectedWeekIdx--;
+                    switchPodiumMode('weekly');
+                }
+            });
+        }
 
         function fetchCandidate(url, timeoutMs) {
             return new Promise((resolve, reject) => {
@@ -1062,20 +1261,15 @@
             });
         }
 
-        // טעינה מקבילית מהירה מכל הנתיבים האפשריים כדי שיעבוד מיד בין אם הקובץ ב-runlog/php/ או בשורש
         const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
         const candidates = isLocal
             ? [
                 'https://cp-runners.com/runlog/php/public_club_stats_api.php',
-                'https://cp-runners.com/runlog/php/club_stats_api.php',
                 'https://cp-runners.com/public_club_stats_api.php'
               ]
             : [
                 './runlog/php/public_club_stats_api.php',
-                './runlog/php/club_stats_api.php',
-                './runlog/php/public_club_stats_api_2.php',
-                './public_club_stats_api.php',
-                './club_stats_api.php'
+                './public_club_stats_api.php'
               ];
 
         Promise.any(candidates.map(u => fetchCandidate(u, 4500)))
@@ -1084,31 +1278,35 @@
                 if (lblPeriodYear && data.year_label) {
                     lblPeriodYear.textContent = data.year_label;
                 }
+                if (!data.totals.quarter && data.totals.year) {
+                    data.totals.quarter = {
+                        km: Math.round(data.totals.year.km / 4),
+                        workouts: Math.round(data.totals.year.workouts / 4),
+                        hours: Math.round(data.totals.year.hours / 4)
+                    };
+                }
+                selectedWeekIdx = (typeof data.default_week_offset === 'number')
+                    ? data.default_week_offset
+                    : (data.default_podium === 'current_week' ? 0 : 1);
+
+                populateWeeksDropdown();
                 renderPeriodTotals('year');
-                renderWeeklyPodium(data.default_podium || 'previous_week');
+                switchPodiumMode('weekly');
             })
             .catch(() => {
-                // גיבוי מיידי במידה שקובץ ה-PHP טרם הועלה לתיקיית runlog/php/ בשרת
                 clubStatsCache = {
                     totals: {
-                        year:     { km: 85845,   workouts: 6654,   hours: 7090 },
+                        year:     { km: 130205,  workouts: 10474,  hours: 6336 },
+                        quarter:  { km: 33400,   workouts: 2680,   hours: 1620 },
                         week:     { km: 1420,    workouts: 118,    hours: 124 },
                         all_time: { km: 2176449, workouts: 167382, hours: 181370 }
                     },
-                    default_podium: 'previous_week',
-                    podium: {
-                        current_week:  { range_text: 'העלו את club_stats_api.php לתיקיית runlog/php/ להצגת מובילי השבוע החיים', leaders: [] },
-                        previous_week: {
-                            range_text: 'להצגת שמות מלך השבוע החיים — העלו את club_stats_api.php אל runlog/php/',
-                            leaders: []
-                        }
-                    }
+                    weeks_history: [],
+                    quarter_podium: { range_text: 'רבעון אחרון', leaders: [] }
                 };
-                renderPeriodTotals('all_time');
+                renderPeriodTotals('year');
                 podiumStageEl.classList.add('hidden');
-                podiumEmptyEl.innerHTML = 'כדי להציג כאן אוטומטית את <strong>שלושת מובילי הקילומטראז׳ השבועיים</strong> מתוך ה-RunLog, העלו את הקובץ <code>club_stats_api.php</code> לתיקייה <code>runlog/php/</code> בשרת.';
                 podiumEmptyEl.classList.remove('hidden');
-                if (podiumRangeEl) podiumRangeEl.textContent = 'ממתין לחיבור קובץ ה-API בשרת';
             });
     })();
     </script>
@@ -1334,152 +1532,4 @@
                                         <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
                                         <span class="text-[10px] font-black leading-none mt-0.5" dir="ltr">34 KM</span>
                                     </div>
-                                    <div>
-                                        <p class="font-bold text-white text-sm sm:text-base">ארוכת שישי בהרי ירושלים — מסכמת מרתון</p>
-                                        <p class="text-xs text-purple-200/75 mt-0.5">קצב ממוצע 4:48 דק׳/ק״מ • דבוקת מרתון רצי הבירה</p>
-                                    </div>
-                                </div>
-                                <span class="text-xs font-bold text-pink-300 bg-club-magenta/20 border border-club-magenta/30 px-2.5 py-1 rounded-xl shrink-0">
-                                    ארוכת סופ״ש
-                                </span>
-                            </div>
-
-                            <!-- Entry 2 -->
-                            <div class="p-4 rounded-2xl bg-plum-900/90 border border-purple-300/15 hover:border-club-lilac/50 transition flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-3.5">
-                                    <div class="w-12 h-12 rounded-2xl bg-club-violet text-white flex flex-col items-center justify-center shrink-0 shadow-md">
-                                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                                        <span class="text-[10px] font-black leading-none mt-0.5" dir="ltr">14 KM</span>
-                                    </div>
-                                    <div>
-                                        <p class="font-bold text-white text-sm sm:text-base">אימון איכות באצטדיון — גבעת רם</p>
-                                        <p class="text-xs text-purple-200/75 mt-0.5">חימום קבוצתי + סדרת אינטרוולים בקצב מטרה + שחרור</p>
-                                    </div>
-                                </div>
-                                <span class="text-xs font-bold text-purple-200 bg-club-violet/30 border border-purple-400/30 px-2.5 py-1 rounded-xl shrink-0">
-                                    אימון אצטדיון
-                                </span>
-                            </div>
-
-                            <!-- Entry 3 -->
-                            <div class="p-4 rounded-2xl bg-plum-900/90 border border-purple-300/15 hover:border-club-pink/50 transition flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-3.5">
-                                    <div class="w-12 h-12 rounded-2xl bg-plum-700 text-club-lilac flex flex-col items-center justify-center shrink-0 border border-purple-400/25">
-                                        <svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg>
-                                        <span class="text-[10px] font-black leading-none mt-0.5" dir="ltr">11 KM</span>
-                                    </div>
-                                    <div>
-                                        <p class="font-bold text-white text-sm sm:text-base">בוקר ירושלמי קריר על פארק המסילה</p>
-                                        <p class="text-xs text-purple-200/75 mt-0.5">ריצת טמפו מתגברת עם החבר׳ה וקפה בסיום</p>
-                                    </div>
-                                </div>
-                                <span class="text-xs font-bold text-purple-200 bg-white/10 px-2.5 py-1 rounded-xl shrink-0">
-                                    אמצע שבוע
-                                </span>
-                            </div>
-
-                            <!-- Card Bottom Action Bar -->
-                            <a href="https://cp-runners.com/runlog/dashboard.php"
-                               class="block text-center py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-extrabold text-white transition">
-                                למעבר לפיד הריצות המלא של כל חברי המועדון &larr;
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <section id="gallery" class="py-20 lg:py-28 bg-club-surface">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
-
-            <!-- Part A: Interactive Club Photo Gallery (Click to Zoom Lightbox) -->
-            <div>
-                <div class="text-center max-w-3xl mx-auto mb-12 space-y-3">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider">
-                        <svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg>
-                        <span>גלריית המועדון</span>
-                    </div>
-                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
-                        הצבע הסגול שלנו בירושלים ובעולם
-                    </h2>
-                    <p class="text-slate-600 text-base sm:text-lg">
-                        לחצו על כל תמונה להגדלה — רגעים מהאימונים, מהמרוצים בארץ וממשלחות המרתון שלנו בעולם.
-                    </p>
-                </div>
-
-                <div class="grid md:grid-cols-3 gap-6">
-                    <!-- Gallery Item 1: Main Full Group Cover Photo (`hero.jpeg`) -->
-                    <button type="button"
-                            onclick="openLightbox(this.querySelector('img').currentSrc || 'hero.jpeg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')"
-                            class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="hero.jpeg"
-                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.12.09_2.jpg';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='WhatsApp Image 2026-12-11 at 10.12.09.jpg';}else{this.onerror=null;this.src='https://placehold.co/800x600/261044/ffffff?text=Capital+Runners';}"
-                             alt="נבחרת מועדון רצי הבירה"
-                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
-                        <div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white">
-                            <div>
-                                <span class="text-[11px] font-bold text-club-lilac">CAPITAL RUNNERS</span>
-                                <p class="font-display font-bold text-base">נבחרת רצי הבירה על קו הזינוק</p>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
-                                </svg>
-                            </span>
-                        </div>
-                    </button>
-
-                    <!-- Gallery Item 2: Purple-Magenta Club Hoodies (`team1.jpeg`) -->
-                    <button type="button"
-                            onclick="openLightbox(this.querySelector('img').currentSrc || 'team1.jpeg', 'חברי המועדון במדי החורף הסגולים-ורודים לאחר אימון קבוצתי')"
-                            class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="team1.jpeg"
-                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.15.35.jpeg';}else{this.onerror=null;this.src='https://placehold.co/800x600/4C1D95/ffffff?text=Team+Hoodies';}"
-                             alt="חברי המועדון בחולצות החורף הסגולות"
-                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
-                        <div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white">
-                            <div>
-                                <span class="text-[11px] font-bold text-club-lilac">הווי וחברות</span>
-                                <p class="font-display font-bold text-base">ביחד אחרי עוד אימון מוצלח</p>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
-                                </svg>
-                            </span>
-                        </div>
-                    </button>
-
-                    <!-- Gallery Item 3: TCS Amsterdam Marathon (`race.jpeg`) -->
-                    <button type="button"
-                            onclick="openLightbox(this.querySelector('img').currentSrc || 'race.jpeg', 'רצי הבירה שועטים קדימה במרתון אמסטרדם בגופיות המועדון')"
-                            class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none">
-                        <img src="race.jpeg"
-                             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='WhatsApp Image 2026-12-11 at 10.19.49.jpg';}else{this.onerror=null;this.src='https://placehold.co/800x600/6D28D9/ffffff?text=Amsterdam+Marathon';}"
-                             alt="מרתון אמסטרדם - רצי הבירה"
-                             class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div>
-                        <div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white">
-                            <div>
-                                <span class="text-[11px] font-bold text-club-lilac">מרתונים בעולם</span>
-                                <p class="font-display font-bold text-base">רצי הבירה במרתון אמסטרדם</p>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/>
-                                </svg>
-                            </span>
-                        </div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Part B: 3 Official Social Media Connection Cards -->
-            <div>
-                <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
-                    <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-club-ink">
-                        עקבו
+                              
