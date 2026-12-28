@@ -468,6 +468,52 @@ var SaveHelper = {
     }
 };
 
+var GarminMerge = {
+    parseQuery:function (query) {
+        var match = String(query || '').match(/[?&]mergeGarmin=([^&]*)/);
+        if (!match) return null;
+        var value = match[1];
+        return {
+            ids:/^\d+(?:(?:,|%2c)\d+)*$/i.test(value) ? value.replace(/%2c/ig, ',').split(',') : null,
+            cleanQuery:query.replace(/([?&])mergeGarmin=[^&]*&?/, '$1').replace(/[?&]$/, '')
+        };
+    },
+    supportsExtraDistance:function (runType) {
+        return $.inArray(Number(runType), [
+            EventTypes.RECOVERY_RUN, EventTypes.OTHER_SPORT, EventTypes.EVENT_CANCELED,
+            EventTypes.REST_DAY, EventTypes.POWER, EventTypes.SWIMMING,
+            EventTypes.CROSSFIT, EventTypes.PILATES_REFORMER
+        ]) === -1;
+    },
+    distanceKmFromMeters:function (meters) {
+        return Math.round((Number(meters) + 1e-8) / 10) / 100;
+    },
+    summarizeActivities:function (activities, extraIds) {
+        var result = { distance_km:0, extra_distance_km:0, duration_sec:0, avg_hr:0, max_hr:0, elevation_m:0 };
+        var mainMeters = 0, extraMeters = 0, hrTotal = 0, hrSeconds = 0;
+        $.each(activities, function (_, activity) {
+            var meters = Number(activity.distance_meters);
+            if ($.inArray(Number(activity.id), extraIds) !== -1) {
+                extraMeters += meters;
+                return;
+            }
+            mainMeters += meters;
+            var duration = Number(activity.duration_sec);
+            result.duration_sec += duration;
+            if (Number(activity.avg_hr) > 0 && duration > 0) {
+                hrTotal += Number(activity.avg_hr) * duration;
+                hrSeconds += duration;
+            }
+            result.max_hr = Math.max(result.max_hr, Number(activity.max_hr));
+            result.elevation_m += Number(activity.elevation_m);
+        });
+        result.distance_km = GarminMerge.distanceKmFromMeters(mainMeters);
+        result.extra_distance_km = GarminMerge.distanceKmFromMeters(extraMeters);
+        result.avg_hr = hrSeconds ? Math.round(hrTotal / hrSeconds) : 0;
+        return result;
+    }
+};
+
 var Calendar = {
 
     init:function () {
@@ -946,6 +992,7 @@ var Calendar = {
         $('#create_update_event_dialog').dialog({
             height:550,
             width:500,
+            title:'הוספת/עדכון אימון',
             dialogClass:'mobileWorkoutDialog',
             open:Calendar.openWorkoutDialog,
             close:Calendar.closeWorkoutDialog,
@@ -1055,10 +1102,21 @@ var Calendar = {
         var isSubmittingGarmin = false;
 
         EventDialog.reset();
+        var pendingIds = pendingItem.pending_ids
+            ? $.map(pendingItem.pending_ids, function (id) { return Number(id); })
+            : [];
+        if (pendingIds.length) {
+            EventDialog.forceTwoDecimalDistance = true;
+            EventDialog.configureDistanceInputForMode(false);
+            if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) {
+                $('#extra_run_distance').unmask().mask(EventDialog.getDistanceMaskPattern(), {placeholder:'0'});
+            }
+            $('#extra_run_distance').val(EventDialog.getZeroDistanceString());
+        }
         $('#create_update_event_dialog').dialog({
             height: 550,
             width: 500,
-            title: 'אישור והשלמת אימון משעון Garmin (' + Time.jsDateToHebDate(jsDate) + ')',
+            title: (pendingIds.length ? 'אישור אימונים ממוזגים' : 'אישור והשלמת אימון משעון Garmin') + ' (' + Time.jsDateToHebDate(jsDate) + ')',
             dialogClass: 'mobileWorkoutDialog',
             open: Calendar.openWorkoutDialog,
             close: Calendar.closeWorkoutDialog,
@@ -1068,17 +1126,23 @@ var Calendar = {
                     if (isSubmittingGarmin) {
                         return;
                     }
+                    if ($('#garmin_merge_extra input:checked').length && !GarminMerge.supportsExtraDistance($('#run_types').val())) {
+                        alert('יש לבחור סוג אימון התומך בתוספת מרחק או לבטל את סימון אימוני החימום והשחרור.');
+                        return;
+                    }
                     var event_fields_data = EventDialog.getData();
                     if (event_fields_data != null) {
                         isSubmittingGarmin = true;
                         var $eventDialog = $(this);
                         event_fields_data.date = the_date;
                         event_fields_data.runner_id = memberId;
+                        var requestData = { event_fields: JSON.stringify(event_fields_data) };
+                        if (pendingIds.length) requestData.garmin_merge_ids = JSON.stringify(pendingIds);
                         $.ajax({
                             url: 'php/create_event.php',
                             type: 'POST',
                             dataType: 'text',
-                            data: { event_fields: JSON.stringify(event_fields_data) },
+                            data: requestData,
                             success: function (txt) {
                                 var doc = Utils.parseJSON(txt);
                                 if (doc.status.ecode == STATUS_ERR) {
@@ -1087,19 +1151,26 @@ var Calendar = {
                                 } else {
                                     if (window.gGarminPendingCache && window.gGarminPendingCache.items) {
                                         window.gGarminPendingCache.items = $.grep(window.gGarminPendingCache.items, function (it) {
-                                            return Number(it.id) !== Number(pendingItem.id);
+                                            return pendingIds.length
+                                                ? $.inArray(Number(it.id), pendingIds) === -1
+                                                : Number(it.id) !== Number(pendingItem.id);
                                         });
                                     }
                                     $eventDialog.dialog("close");
 
-                                    $.post('php/garmin_pending_api.php', {
-                                        action: 'mark_approved',
-                                        pending_id: pendingItem.id
-                                    }).always(function () {
+                                    var refreshPendingBanner = function () {
                                         if (typeof window.refreshGarminPendingBanner === 'function') {
-                                            window.refreshGarminPendingBanner();
+                                            window.refreshGarminPendingBanner(pendingIds.length > 0);
                                         }
-                                    });
+                                    };
+                                    if (pendingIds.length) {
+                                        refreshPendingBanner();
+                                    } else {
+                                        $.post('php/garmin_pending_api.php', {
+                                            action: 'mark_approved',
+                                            pending_id: pendingItem.id
+                                        }).always(refreshPendingBanner);
+                                    }
 
                                     if ($.fn.fullCalendar && $('#calendar').length) {
                                         $('#calendar').fullCalendar('gotoDate', jsDate.getFullYear(), jsDate.getMonth(), jsDate.getDate());
@@ -1151,6 +1222,47 @@ var Calendar = {
         $('#max_pulse').val(parseInt(pendingItem.max_hr, 10) || 0);
         $('#elevation').val(parseInt(pendingItem.elevation_m, 10) || 0);
 
+        if (pendingIds.length && pendingItem.activities) {
+            var $extraSessions = $('<fieldset id="garmin_merge_extra"></fieldset>');
+            $extraSessions.append($('<legend></legend>').text('אימונים לתוספת מרחק (חימום ושחרור)'));
+            $extraSessions.append($('<div></div>').text('סימון משנה את המרחקים, הזמן והמדדים לפי האימונים שנבחרו.'));
+            var $extraHint = $('<div></div>').appendTo($extraSessions);
+            $.each(pendingItem.activities, function (_, activity) {
+                var name = activity.activity_name || 'אימון Garmin';
+                var time = String(activity.start_time_local || '').substr(11, 5);
+                var description = name + (time ? ' • ' + time : '') + ' • ' +
+                    GarminMerge.distanceKmFromMeters(activity.distance_meters).toFixed(2) + ' ק״מ';
+                var $label = $('<label></label>');
+                var $check = $('<input type="checkbox">').val(activity.id);
+                $label.append($check).append(document.createTextNode(' ' + description));
+                $('<div></div>').append($label).appendTo($extraSessions);
+            });
+            $('#type_pulse').after($extraSessions);
+
+            function selectedExtraIds() {
+                return $('#garmin_merge_extra input:checked').map(function () { return Number(this.value); }).get();
+            }
+            function updateExtraAvailability() {
+                var allowed = GarminMerge.supportsExtraDistance($('#run_types').val());
+                $extraSessions.find('input').each(function () { this.disabled = !allowed && !this.checked; });
+                $extraHint.text(allowed ? '' : 'בחרו סוג אימון התומך בתוספת מרחק. ניתן לבטל סימונים קיימים.');
+            }
+            $extraSessions.on('change', 'input', function () {
+                var summary = GarminMerge.summarizeActivities(pendingItem.activities, selectedExtraIds());
+                var isSwim = Number($('#run_types').val()) === EventTypes.SWIMMING;
+                $('#run_distance').val(isSwim ? String(Math.round(summary.distance_km * 1000)) : EventDialog.formatDistanceForInput(summary.distance_km));
+                $('#extra_run_distance').val(EventDialog.formatDistanceForInput(summary.extra_distance_km));
+                $('#run_time').val(Time.convertSecondsToHMMSS(summary.duration_sec));
+                $('#pulse').val(summary.avg_hr);
+                $('#max_pulse').val(summary.max_hr);
+                $('#elevation').val(summary.elevation_m);
+                EventDialog.calculatePace();
+                updateExtraAvailability();
+            });
+            $('#run_types').on('change.garminMerge', updateExtraAvailability);
+            updateExtraAvailability();
+        }
+
         var noteLines = [];
         if (pendingItem.activity_name) noteLines.push(pendingItem.activity_name);
         if (pendingItem.laps_summary) noteLines.push(pendingItem.laps_summary);
@@ -1174,6 +1286,7 @@ var Calendar = {
             {
                 height:550,
                 width:500,
+                title:'הוספת/עדכון אימון',
                 dialogClass:'mobileWorkoutDialog',
                 open:Calendar.openWorkoutDialog,
                 close:Calendar.closeWorkoutDialog,
@@ -1457,6 +1570,7 @@ var EventDialog = {
     userShoesMeta: [],
     isEditingExisting: false,
     isLoadingExistingData: false,
+    forceTwoDecimalDistance: false,
     shoesDetached: false,
 
     init:function () {
@@ -1555,7 +1669,7 @@ var EventDialog = {
     },
 
     getDistanceDecimals:function () {
-        return window.gTwoDecimalDistance ? 2 : 1;
+        return (window.gTwoDecimalDistance || EventDialog.forceTwoDecimalDistance) ? 2 : 1;
     },
 
     getDistanceMaskPattern:function () {
@@ -1688,8 +1802,11 @@ var EventDialog = {
     },
 
     reset:function (forEditExisting) {
+        $('#garmin_merge_extra').remove();
+        $('#run_types').off('change.garminMerge');
         EventDialog.isEditingExisting = !!forEditExisting;
         EventDialog.isLoadingExistingData = !!forEditExisting;
+        EventDialog.forceTwoDecimalDistance = false;
         EventDialog.lastIsSwimMode = false;
         EventDialog.configureDistanceInputForMode(false);
         var $extraInit = $('#extra_run_distance');

@@ -67,7 +67,7 @@ function garminMergeRequireTransactions($conn, $includeRace) {
 
 function garminMergeSummary($items) {
     $result = array('distance_km' => 0, 'duration_sec' => 0, 'avg_hr' => 0, 'max_hr' => 0,
-        'elevation_m' => 0);
+        'elevation_m' => 0, 'activities' => array());
     $hrTotal = 0;
     $hrSeconds = 0;
     foreach ($items as $item) {
@@ -76,8 +76,18 @@ function garminMergeSummary($items) {
         $meters = is_array($summary) && isset($summary['distanceInMeters']) && is_numeric($summary['distanceInMeters']) &&
             (float)$summary['distanceInMeters'] > 0
             ? (float)$summary['distanceInMeters'] : (float)$item['distance_km'] * 1000;
-        $result['distance_km'] += $meters / 1000;
         $duration = (int)$item['duration_sec'];
+        $result['activities'][] = array(
+            'id' => (int)$item['id'],
+            'activity_name' => isset($item['activity_name']) ? $item['activity_name'] : '',
+            'start_time_local' => $item['start_time_local'],
+            'distance_meters' => $meters,
+            'duration_sec' => $duration,
+            'avg_hr' => (int)$item['avg_hr'],
+            'max_hr' => (int)$item['max_hr'],
+            'elevation_m' => (int)$item['elevation_m']
+        );
+        $result['distance_km'] += $meters / 1000;
         $result['duration_sec'] += $duration;
         if ((int)$item['avg_hr'] > 0 && $duration > 0) {
             $hrTotal += (int)$item['avg_hr'] * $duration;

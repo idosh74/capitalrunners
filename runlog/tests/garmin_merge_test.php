@@ -40,6 +40,11 @@ $summary = garminMergeSummary($items);
 checkMerge($summary['pending_ids'] === array(1, 2), 'Activities must be ordered chronologically.');
 checkMerge($summary['distance_km'] === 1.01 && $summary['duration_sec'] === 256, 'Totals must use precise source data.');
 checkMerge($summary['max_hr'] === 170 && $summary['elevation_m'] === 5, 'Metrics must be aggregated.');
+checkMerge(count($summary['activities']) === 2 && $summary['activities'][0]['distance_meters'] === 405.0,
+    'Merge choices must include the precise source distance.');
+checkMerge($summary['activities'][1]['id'] === 2 && $summary['activities'][1]['distance_meters'] === 600.0,
+    'Merge choices must include the stored distance when source distance is unavailable.');
+checkMerge(!isset($summary['activities'][0]['raw_payload']), 'Merge choices must not expose raw payloads.');
 expectMergeFailure(function () use ($conn) { garminMergeFetch($conn, 18600094, array(1, 3), false); });
 expectMergeFailure(function () use ($conn) { garminMergeFetch($conn, 18600094, array(1, 4), false); });
 $conn->exec("UPDATE tl_garmin_pending_workouts SET garmin_activity_id = 'apple_x' WHERE id = 2");
