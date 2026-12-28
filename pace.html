@@ -25,12 +25,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
-body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b;overflow-x:clip}
+html,body{max-width:100%;overflow-x:clip}
+body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b}
 .bg-club-gradient{background:linear-gradient(135deg,#4C1D95 0%,#6D28D9 48%,#D91B82 100%)}
 .bg-club-gradient-hover:hover{background:linear-gradient(135deg,#5B21B6 0%,#7C3AED 45%,#EC4899 100%)}
-.rl_card{background:#fff;border:1px solid #ede9fe;border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(76,29,149,.06)}
-.rl_pace_mode_tabs{display:inline-flex;flex-wrap:wrap;gap:6px;background:#f3e8ff;padding:5px;border-radius:999px}
+.rl_card{background:#fff;border:1px solid #ede9fe;border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(76,29,149,.06);min-width:0;max-width:100%;box-sizing:border-box}
+.rl_pace_mode_tabs{display:inline-flex;flex-wrap:wrap;gap:6px;background:#f3e8ff;padding:5px;border-radius:999px;max-width:100%}
 .rl_pace_mode_btn{border:none;background:transparent;color:#4c1d95;font-family:"Rubik",sans-serif;font-size:13.5px;font-weight:700;padding:8px 18px;border-radius:999px;cursor:pointer;transition:all .16s ease}
+@media (max-width:640px){
+.rl_card{padding:15px;border-radius:18px}
+.rl_pace_mode_tabs{display:flex;width:100%;flex-wrap:nowrap;gap:4px;padding:4px;border-radius:14px}
+.rl_pace_mode_btn{flex:1 1 0;padding:7px 6px;font-size:12px;border-radius:11px;text-align:center;white-space:nowrap}
+}
 .rl_pace_mode_btn.active{background:linear-gradient(135deg,#6d28d9 0%,#d91b82 100%);color:#fff;box-shadow:0 4px 12px rgba(109,40,217,.25)}
 .rl_dist_chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .rl_dist_chip{border:1px solid #e9d5ff;background:#faf5ff;color:#4c1d95;font-size:13.5px;font-weight:800;padding:6px 14px;border-radius:999px;cursor:pointer;transition:all .15s ease}
@@ -50,7 +56,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
 .rl_mini_pills{display:inline-flex;gap:5px;background:#f1f5f9;padding:3px;border-radius:999px}
 .rl_mini_pill{border:none;background:transparent;font-size:12.5px;font-weight:800;color:#475569;padding:5px 12px;border-radius:999px;cursor:pointer}
 .rl_mini_pill.active{background:#fff;color:#5b21b6;box-shadow:0 2px 6px rgba(15,23,42,.08)}
-.rl_table_scroll{max-height:410px;overflow-y:auto;border:1px solid #ede9fe;border-radius:14px}
+.rl_table_scroll{width:100%;max-width:100%;max-height:410px;overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid #ede9fe;border-radius:14px}
 .rl_pace_table{width:100%;border-collapse:collapse;font-size:13.5px}
 .rl_pace_table thead th{position:sticky;top:0;z-index:2;background:#4c1d95;color:#fff;font-family:"Rubik",sans-serif;font-size:12.5px;font-weight:700;padding:10px 11px;white-space:nowrap;text-align:start}
 .rl_pace_table tbody td{padding:8px 11px;border-bottom:1px solid #f3e8ff;color:#1e293b;font-weight:600;white-space:nowrap}
@@ -965,24 +971,24 @@ initPaceApp();
 </script>
 </head>
 <body class="min-h-screen flex flex-col">
-<header class="sticky top-0 inset-x-0 z-50 bg-[#1A0B2E]/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-<a href="./" id="navHomeLogo" class="flex items-center gap-3 shrink-0 whitespace-nowrap group">
+<header class="sticky top-0 inset-x-0 z-50 w-full bg-[#1A0B2E]/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
+<div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
+<a href="./" id="navHomeLogo" class="flex items-center gap-2.5 sm:gap-3 shrink-0 whitespace-nowrap group">
 <div class="bg-white rounded-2xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
-<img src="logo.jpeg" alt="רצי הבירה" class="h-9 sm:h-10 w-auto object-contain" onerror="this.style.display='none'">
+<img src="logo.jpeg" alt="רצי הבירה" class="h-8 sm:h-10 w-auto object-contain" onerror="this.style.display='none'">
 </div>
-<div class="flex flex-col">
+<div class="hidden sm:flex flex-col">
 <span id="i18nClubTitle" class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight whitespace-nowrap">רצי הבירה</span>
 <span class="text-[10px] font-bold tracking-wider text-purple-300 uppercase whitespace-nowrap">CAPITAL RUNNERS</span>
 </div>
 </a>
-<div class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
+<div class="flex items-center gap-1.5 sm:gap-3 shrink-0 whitespace-nowrap">
 <button type="button" id="btnToggleLang"
-class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-purple-600 border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white transition cursor-pointer">
+class="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-purple-600 border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white transition cursor-pointer">
 EN
 </button>
 <a href="./articles.html" id="btnArticlesTop"
-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-purple-500/25 hover:bg-purple-600 border border-purple-300/30 text-white text-xs sm:text-sm font-extrabold transition">
+class="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-purple-500/25 hover:bg-purple-600 border border-purple-300/30 text-white text-xs sm:text-sm font-extrabold transition">
 <span id="i18nArticlesBtn">📚 מאמרים</span>
 </a>
 <a href="./" id="btnBackHome"
@@ -994,13 +1000,14 @@ class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-whit
 <span id="i18nJoinTrialTop">אימון ניסיון בירושלים</span>
 </a>
 <a href="https://cp-runners.com/runlog/dashboard.php"
-class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full shadow-md transition">
-<span id="i18nRunlogBtn">יומן הריצות • RunLog</span>
+class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-md transition">
+<span class="sm:hidden">RunLog</span>
+<span id="i18nRunlogBtn" class="hidden sm:inline">יומן הריצות • RunLog</span>
 </a>
 </div>
 </div>
 </header>
-<main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<main class="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
 <div>
 <span id="i18nBadgeTop" class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-purple-100 text-purple-800 mb-2">
