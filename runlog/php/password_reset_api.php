@@ -7,6 +7,10 @@ require_once 'utils.php';
 require_once 'DBLogger.php';
 require_once 'member_authentication.php';
 
+if (file_exists(__DIR__ . '/smtp_config.php')) {
+    require_once __DIR__ . '/smtp_config.php';
+}
+
 header('Content-Type: application/json; charset=utf-8');
 
 $memberAuthentication = new memberAuthentication();
@@ -41,7 +45,6 @@ function generateSecureResetToken() {
 function resolveTrustedRunlogHost() {
     $rawHost = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string)$_SERVER['HTTP_HOST'])) : 'cp-runners.com';
     $cleanHost = preg_replace('/:\d+$/', '', $rawHost);
-    // חסימת Host Header Injection בקישורי איפוס סיסמה
     $allowedHosts = array('cp-runners.com', 'www.cp-runners.com', 'localhost', '127.0.0.1');
     if (in_array($cleanHost, $allowedHosts, true) || preg_match('/^[a-z0-9\-]+\.cp-runners\.com$/', $cleanHost)) {
         return ($cleanHost === 'localhost' || $cleanHost === '127.0.0.1') ? $rawHost : $cleanHost;
@@ -57,14 +60,128 @@ function buildBaseRunlogUrl() {
     return $scheme . '://' . $host . $scriptDir;
 }
 
+/**
+ * קריאת תגובה מרובת-שורות משרת SMTP
+ */
+function smtpReadResponse($fp) {
+    $data = '';
+    while (!feof($fp)) {
+        $line = fgets($fp, 515);
+        if ($line === false) break;
+        $data .= $line;
+        if (isset($line[3]) && $line[3] === ' ') {
+            break;
+        }
+    }
+    return $data;
+}
+
+function smtpSendCmd($fp, $cmd, $expectedPrefix) {
+    if ($cmd !== null) {
+        fwrite($fp, $cmd . "\r\n");
+    }
+    $resp = smtpReadResponse($fp);
+    $code = substr(trim($resp), 0, 3);
+    if (is_array($expectedPrefix)) {
+        return in_array($code, $expectedPrefix, true) ? array(true, $resp) : array(false, $resp);
+    }
+    return ($code === (string)$expectedPrefix) ? array(true, $resp) : array(false, $resp);
+}
+
+/**
+ * שליחת מייל מאומתת דרך SMTP (למשל Gmail עם App Password של capitalrunners8@gmail.com)
+ */
+function sendEmailViaSmtp($smtpHost, $smtpPort, $smtpUser, $smtpPass, $fromEmail, $encodedFromName, $replyTo, $toEmail, $encodedSubject, $htmlBody, &$errOut) {
+    $errOut = '';
+    $remote = ((int)$smtpPort === 465) ? ('ssl://' . $smtpHost . ':465') : ('tcp://' . $smtpHost . ':' . (int)$smtpPort);
+    $ctx = stream_context_create(array(
+        'ssl' => array(
+            'verify_peer'       => true,
+            'verify_peer_name'  => true,
+            'allow_self_signed' => false
+        )
+    ));
+
+    $fp = @stream_socket_client($remote, $errno, $errstr, 12, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) {
+        $errOut = 'SMTP connect failed: ' . $errstr . ' (' . $errno . ')';
+        return false;
+    }
+    stream_set_timeout($fp, 12);
+
+    list($ok, $resp) = smtpSendCmd($fp, null, '220');
+    if (!$ok) { $errOut = 'Greeting: ' . trim($resp); fclose($fp); return false; }
+
+    $ehloHost = 'cp-runners.com';
+    list($ok, $resp) = smtpSendCmd($fp, 'EHLO ' . $ehloHost, '250');
+    if (!$ok) { $errOut = 'EHLO: ' . trim($resp); fclose($fp); return false; }
+
+    if ((int)$smtpPort === 587) {
+        list($ok, $resp) = smtpSendCmd($fp, 'STARTTLS', '220');
+        if (!$ok) { $errOut = 'STARTTLS: ' . trim($resp); fclose($fp); return false; }
+        if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            $errOut = 'TLS handshake failed';
+            fclose($fp);
+            return false;
+        }
+        list($ok, $resp) = smtpSendCmd($fp, 'EHLO ' . $ehloHost, '250');
+        if (!$ok) { $errOut = 'EHLO TLS: ' . trim($resp); fclose($fp); return false; }
+    }
+
+    list($ok, $resp) = smtpSendCmd($fp, 'AUTH LOGIN', '334');
+    if (!$ok) { $errOut = 'AUTH LOGIN: ' . trim($resp); fclose($fp); return false; }
+
+    list($ok, $resp) = smtpSendCmd($fp, base64_encode($smtpUser), '334');
+    if (!$ok) { $errOut = 'SMTP User rejected: ' . trim($resp); fclose($fp); return false; }
+
+    $cleanPass = str_replace(' ', '', trim((string)$smtpPass));
+    list($ok, $resp) = smtpSendCmd($fp, base64_encode($cleanPass), '235');
+    if (!$ok) { $errOut = 'SMTP Auth failed (בדוק סיסמת אפליקציה): ' . trim($resp); fclose($fp); return false; }
+
+    list($ok, $resp) = smtpSendCmd($fp, 'MAIL FROM:<' . $fromEmail . '>', '250');
+    if (!$ok) { $errOut = 'MAIL FROM: ' . trim($resp); fclose($fp); return false; }
+
+    list($ok, $resp) = smtpSendCmd($fp, 'RCPT TO:<' . $toEmail . '>', array('250', '251'));
+    if (!$ok) { $errOut = 'RCPT TO: ' . trim($resp); fclose($fp); return false; }
+
+    list($ok, $resp) = smtpSendCmd($fp, 'DATA', '354');
+    if (!$ok) { $errOut = 'DATA: ' . trim($resp); fclose($fp); return false; }
+
+    $msgId = '<' . bin2hex(openssl_random_pseudo_bytes(12)) . '@cp-runners.com>';
+    $mimeHeaders = array(
+        'Date: ' . date('r'),
+        'Message-ID: ' . $msgId,
+        'From: ' . $encodedFromName . ' <' . $fromEmail . '>',
+        'Reply-To: ' . $replyTo,
+        'To: <' . $toEmail . '>',
+        'Subject: ' . $encodedSubject,
+        'MIME-Version: 1.0',
+        'Content-Type: text/html; charset=UTF-8',
+        'Content-Transfer-Encoding: base64'
+    );
+
+    $bodyB64 = chunk_split(base64_encode($htmlBody), 76, "\r\n");
+    $payload = implode("\r\n", $mimeHeaders) . "\r\n\r\n" . $bodyB64 . "\r\n.";
+
+    list($ok, $resp) = smtpSendCmd($fp, $payload, '250');
+    smtpSendCmd($fp, 'QUIT', '221');
+    fclose($fp);
+
+    if (!$ok) {
+        $errOut = 'DATA send: ' . trim($resp);
+        return false;
+    }
+    return true;
+}
+
 function sendPasswordResetEmail($toEmail, $runnerName, $resetLink) {
     $host = preg_replace('/:\d+$/', '', resolveTrustedRunlogHost());
     $cleanHost = preg_replace('/^www\./i', '', $host);
     if (strpos($cleanHost, '.') === false) {
         $cleanHost = 'cp-runners.com';
     }
-    $fromEmail = 'noreply@' . $cleanHost;
 
+    $clubReplyTo = 'capitalrunners8@gmail.com';
     $subjectText = 'רצי הבירה - איפוס סיסמה ליומן הריצה';
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subjectText) . '?=';
     $encodedFromName = '=?UTF-8?B?' . base64_encode('מועדון רצי הבירה') . '?=';
@@ -93,15 +210,43 @@ function sendPasswordResetEmail($toEmail, $runnerName, $resetLink) {
         . '</div>'
         . '</body></html>';
 
+    // 1. עדיפות ראשונה: שליחה מאומתת דרך SMTP (למשל capitalrunners8@gmail.com) אם הוגדר smtp_config.php
+    $smtpHost = defined('RL_SMTP_HOST') ? trim((string)RL_SMTP_HOST) : '';
+    $smtpPort = defined('RL_SMTP_PORT') ? (int)RL_SMTP_PORT : 465;
+    $smtpUser = defined('RL_SMTP_USER') ? trim((string)RL_SMTP_USER) : '';
+    $smtpPass = defined('RL_SMTP_PASS') ? trim((string)RL_SMTP_PASS) : '';
+    $smtpErr  = '';
+
+    if ($smtpHost !== '' && $smtpUser !== '' && $smtpPass !== '' && strpos($smtpPass, 'PASTE_') === false) {
+        $smtpFrom = (defined('RL_SMTP_FROM') && trim((string)RL_SMTP_FROM) !== '') ? trim((string)RL_SMTP_FROM) : $smtpUser;
+        $okSmtp = sendEmailViaSmtp($smtpHost, $smtpPort, $smtpUser, $smtpPass, $smtpFrom, $encodedFromName, $clubReplyTo, $toEmail, $encodedSubject, $htmlBody, $smtpErr);
+        if ($okSmtp) {
+            return array('ok' => true, 'mode' => 'smtp', 'from' => $smtpFrom, 'error' => '');
+        }
+    }
+
+    // 2. גיבוי: PHP mail() עם Envelope Sender (-f) תקני וקידוד Base64 ל-Body למניעת שבירת שורות ב-Exim/Postfix
+    $fromEmail = 'noreply@' . $cleanHost;
     $headers = array(
         'MIME-Version: 1.0',
-        'Content-type: text/html; charset=UTF-8',
+        'Content-Type: text/html; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
         'From: ' . $encodedFromName . ' <' . $fromEmail . '>',
-        'Reply-To: ' . $fromEmail,
-        'X-Mailer: PHP/' . phpversion()
+        'Reply-To: ' . $clubReplyTo,
+        'Return-Path: ' . $fromEmail
     );
+    $encodedBody = chunk_split(base64_encode($htmlBody), 76, "\n");
+    $okMail = @mail($toEmail, $encodedSubject, $encodedBody, implode("\n", $headers), '-f' . $fromEmail);
+    if (!$okMail) {
+        $okMail = @mail($toEmail, $encodedSubject, $encodedBody, implode("\r\n", $headers));
+    }
 
-    return @mail($toEmail, $encodedSubject, $htmlBody, implode("\r\n", $headers));
+    return array(
+        'ok'    => (bool)$okMail,
+        'mode'  => 'php_mail',
+        'from'  => $fromEmail,
+        'error' => $smtpErr
+    );
 }
 
 function createAndSendResetForRunner($conn, $runnerRow, $ignoreRateLimit = false) {
@@ -118,7 +263,7 @@ function createAndSendResetForRunner($conn, $runnerRow, $ignoreRateLimit = false
         ");
         $stRecent->execute(array(':rid' => $runnerId));
         if ((int)$stRecent->fetchColumn() > 0) {
-            return array('sent' => true, 'throttled' => true, 'link' => '');
+            return array('sent' => true, 'throttled' => true, 'link' => '', 'mode' => 'throttled', 'from' => '', 'error' => '');
         }
     }
 
@@ -142,12 +287,15 @@ function createAndSendResetForRunner($conn, $runnerRow, $ignoreRateLimit = false
     ));
 
     $resetLink = buildBaseRunlogUrl() . '/reset_password.php?token=' . urlencode($rawToken);
-    $mailSent = sendPasswordResetEmail($email, $name, $resetLink);
+    $mailInfo = sendPasswordResetEmail($email, $name, $resetLink);
 
     return array(
-        'sent' => $mailSent,
+        'sent'      => !empty($mailInfo['ok']),
         'throttled' => false,
-        'link' => $resetLink
+        'link'      => $resetLink,
+        'mode'      => isset($mailInfo['mode']) ? $mailInfo['mode'] : 'php_mail',
+        'from'      => isset($mailInfo['from']) ? $mailInfo['from'] : '',
+        'error'     => isset($mailInfo['error']) ? $mailInfo['error'] : ''
     );
 }
 
@@ -217,10 +365,13 @@ try {
         echo json_encode(array(
             'status' => array('ecode' => 0, 'emessage' => ''),
             'data' => array(
-                'mail_sent' => (bool)$res['sent'],
-                'email' => $runner['email'],
-                'member_name' => $runner['member_name'],
-                'reset_link' => $res['link']
+                'mail_sent'     => (bool)$res['sent'],
+                'delivery_mode' => $res['mode'],
+                'sender_from'   => $res['from'],
+                'smtp_error'    => $res['error'],
+                'email'         => $runner['email'],
+                'member_name'   => $runner['member_name'],
+                'reset_link'    => $res['link']
             )
         ));
         exit;
