@@ -427,7 +427,7 @@ function tpFormatPace($sec) {
     return $m . ':' . ($s < 10 ? '0' : '') . $s;
 }
 
-function tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $runnerId) {
+function tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $runnerId, $overwritePersonalNotes = false) {
     $runnerId = (int)$runnerId;
     if ($runnerId <= 0 || !$planRow) return;
 
@@ -445,7 +445,16 @@ function tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $runner
         $wkm  = ($ex && (float)$ex['weekly_km_goal'] > 0) ? (float)$ex['weekly_km_goal'] : 80.0;
         $psec = ($ex && (int)$ex['target_pace_sec'] > 0) ? (int)$ex['target_pace_sec'] : 270;
         $finalName = ($tName !== '') ? $tName : ($ex ? (string)$ex['target_race_name'] : '');
-        $finalPlan = ($cPlan !== '') ? $cPlan : ($ex ? (string)$ex['coach_race_plan'] : '');
+
+        $existingPersonalNote = $ex ? trim((string)$ex['coach_race_plan']) : '';
+        if ($overwritePersonalNotes && $cPlan !== '') {
+            $finalPlan = $cPlan;
+        } elseif ($existingPersonalNote !== '') {
+            // שומרים על ההערה האישית שהמאמן כתב למתאמן בדשבורד / במכ״ם המאמן
+            $finalPlan = $existingPersonalNote;
+        } else {
+            $finalPlan = $cPlan;
+        }
 
         $stUp = $conn->prepare("
             INSERT INTO tl_runner_dashboard_goals
@@ -471,11 +480,11 @@ function tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $runner
         ));
     }
 
-    // סנכרון מרוצי הביניים של התוכנית אל tl_runner_secondary_races (ללא יצירת כפילויות)
+    // סנכרון מרוצי הביניים של התוכנית אל tl_runner_secondary_races (ללא יצירת כפילויות וללא דריסת הערה אישית אלא אם המאמן ביקש)
     if (!empty($intermRaces)) {
-        $stChk = $conn->prepare("SELECT id FROM tl_runner_secondary_races WHERE runner_id = :rid AND race_name = :rn AND COALESCE(race_date, '') = COALESCE(:rd, '') LIMIT 1");
+        $stChk = $conn->prepare("SELECT id, COALESCE(coach_notes, '') AS coach_notes FROM tl_runner_secondary_races WHERE runner_id = :rid AND race_name = :rn AND COALESCE(race_date, '') = COALESCE(:rd, '') LIMIT 1");
         $stIns = $conn->prepare("INSERT INTO tl_runner_secondary_races (runner_id, race_name, race_date, race_distance, target_pace_sec, coach_notes) VALUES (:rid, :rn, :rd, :dist, 0, :cn)");
-        $stUpd = $conn->prepare("UPDATE tl_runner_secondary_races SET race_distance = :dist, coach_notes = CASE WHEN :cn <> '' THEN :cn2 ELSE coach_notes END WHERE id = :id");
+        $stUpd = $conn->prepare("UPDATE tl_runner_secondary_races SET race_distance = :dist, coach_notes = :cn WHERE id = :id");
 
         foreach ($intermRaces as $ir) {
             $rn = trim((string)$ir['race_name']);
@@ -487,7 +496,11 @@ function tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $runner
             $stChk->execute(array(':rid' => $runnerId, ':rn' => $rn, ':rd' => $rd));
             $found = $stChk->fetch(PDO::FETCH_ASSOC);
             if ($found) {
-                $stUpd->execute(array(':dist' => $dist, ':cn' => $cn, ':cn2' => $cn, ':id' => (int)$found['id']));
+                $existingSecNote = trim((string)$found['coach_notes']);
+                $noteToSave = ($overwritePersonalNotes && $cn !== '')
+                    ? $cn
+                    : (($existingSecNote !== '') ? $existingSecNote : $cn);
+                $stUpd->execute(array(':dist' => $dist, ':cn' => $noteToSave, ':id' => (int)$found['id']));
             } else {
                 $stIns->execute(array(':rid' => $runnerId, ':rn' => $rn, ':rd' => $rd, ':dist' => $dist, ':cn' => $cn));
             }
@@ -1772,6 +1785,7 @@ try {
 
         // אם המאמן סימן לסנכרן את עדכון המרוצים גם לכל המתאמנים שכבר משויכים לתוכנית זו:
         if (!empty($_POST['propagate_races_to_members'])) {
+            $overwriteNotes = !empty($_POST['overwrite_personal_notes']);
             $stP = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :id LIMIT 1");
             $stP->execute(array(':id' => $planId));
             $freshPlan = $stP->fetch(PDO::FETCH_ASSOC);
@@ -1779,7 +1793,7 @@ try {
             $stMem = $conn->prepare("SELECT runner_id FROM tl_runner_plan_assignments WHERE plan_id = :pid");
             $stMem->execute(array(':pid' => $planId));
             while ($mr = $stMem->fetch(PDO::FETCH_ASSOC)) {
-                tpSyncPlanRacesToRunnerDashboard($conn, $freshPlan, $intermRacesSaved, (int)$mr['runner_id']);
+                tpSyncPlanRacesToRunnerDashboard($conn, $freshPlan, $intermRacesSaved, (int)$mr['runner_id'], $overwriteNotes);
             }
         }
 
