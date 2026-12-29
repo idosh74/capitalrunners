@@ -837,7 +837,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
         if (tpData.is_staff) {
             $mount.html(
                 '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
-                    '<div><strong style="font-family:'Rubik',sans-serif; color:#2e1065; font-size:16px;">📋 תוכניות אימון קבוצתיות</strong>' +
+                    '<div><strong style="font-family:Rubik,sans-serif; color:#2e1065; font-size:16px;">📋 תוכניות אימון קבוצתיות</strong>' +
                     '<div style="font-size:13px; color:#64748b;">טרם נוצרו תוכניות אימון פעילות. בנה תוכנית אימון עם מרוץ מטרה ואימונים יומיים לשיוך למתאמנים.</div></div>' +
                     '<a href="training_plans.php" class="rl_save_pill_btn" style="text-decoration:none;">➕ בניית תוכנית אימון ←</a>' +
                 '</div>'
@@ -864,7 +864,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
         var $emptyWrap = $('<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;"></div>');
         $emptyWrap.append(
             '<div>' +
-                '<strong style="font-family:'Rubik',sans-serif; font-size:16.5px; color:#2e1065;">📋 בחירת תוכנית אימון אישית</strong>' +
+                '<strong style="font-family:Rubik,sans-serif; font-size:16.5px; color:#2e1065;">📋 בחירת תוכנית אימון אישית</strong>' +
                 '<div style="font-size:13.5px; color:#64748b; margin-top:2px;">בחר תוכנית אימון כדי לראות כאן מדי יום את האימון המתוכנן להיום ולשבוע הקרוב ולדחוף אותו לשעון ה-Garmin שלך:</div>' +
             '</div>'
         );
@@ -921,7 +921,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
         var tDesc = tw0.title + (tw0.planned_distance_km > 0 ? (' • ' + tw0.planned_distance_km + ' ק״מ') : '') + (tw0.target_pace_hint ? (' • ' + tw0.target_pace_hint) : '');
         var $tLeft = $('<div style="flex:1; min-width:220px;"></div>');
         $tLeft.append('<div style="font-size:12px; font-weight:800; color:#fde047;">🏃 האימון המתוכנן להיום (' + formatHebDayMonthYear(snap.today_date) + ')' + (tw0.logged_done ? ' — ✓ בוצע והוזן ביומן!' : '') + '</div>');
-        $tLeft.append($('<div style="font-family:'Rubik',sans-serif; font-size:17px; font-weight:800; margin-top:2px;"></div>').text(tDesc));
+        $tLeft.append($('<div style="font-family:Rubik,sans-serif; font-size:17px; font-weight:800; margin-top:2px;"></div>').text(tDesc));
         if (tw0.details) {
             $tLeft.append($('<div style="font-size:13.5px; color:#f3e8ff; margin-top:3px;"></div>').text(tw0.details));
         }
@@ -960,7 +960,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
             $dBox.append('<div style="font-size:12px; color:#94a3b8; margin-top:6px;">מנוחה</div>');
         } else {
             $.each(dayObj.workouts, function (__, w) {
-                $dBox.append($('<div style="font-family:'Rubik',sans-serif; font-size:13px; font-weight:800; color:#2e1065; margin-top:3px;"></div>').text(w.title));
+                $dBox.append($('<div style="font-family:Rubik,sans-serif; font-size:13px; font-weight:800; color:#2e1065; margin-top:3px;"></div>').text(w.title));
                 var mBits = [];
                 if (w.planned_distance_km > 0) mBits.push(w.planned_distance_km + ' ק״מ');
                 if (w.target_pace_hint) mBits.push(w.target_pace_hint);
