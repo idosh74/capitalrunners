@@ -1215,15 +1215,26 @@ try {
         }
         $weekOffset = isset($_REQUEST['week_offset']) ? (int)$_REQUEST['week_offset'] : 0;
 
-        $wherePlans = $isStaff ? '' : 'WHERE p.is_active = 1';
-        $stPlans = $conn->query("
-            SELECT p.*,
-                   (SELECT COUNT(*) FROM tl_runner_plan_assignments a WHERE a.plan_id = p.id) AS members_count,
-                   (SELECT COUNT(*) FROM tl_training_plan_workouts w WHERE w.plan_id = p.id) AS workouts_count
-            FROM tl_training_plans p
-            $wherePlans
-            ORDER BY p.is_active DESC, p.start_date DESC, p.id DESC
-        ");
+        if ($isStaff) {
+            $stPlans = $conn->query("
+                SELECT p.*,
+                       (SELECT COUNT(*) FROM tl_runner_plan_assignments a WHERE a.plan_id = p.id) AS members_count,
+                       (SELECT COUNT(*) FROM tl_training_plan_workouts w WHERE w.plan_id = p.id) AS workouts_count
+                FROM tl_training_plans p
+                ORDER BY p.is_active DESC, p.start_date DESC, p.id DESC
+            ");
+        } else {
+            // מתאמן רגיל רואה אך ורק את התוכנית שהמאמן/אדמין שייך לו (אינו יכול לבחור מתוך רשימת תוכניות)
+            $stPlans = $conn->prepare("
+                SELECT p.*,
+                       (SELECT COUNT(*) FROM tl_runner_plan_assignments a2 WHERE a2.plan_id = p.id) AS members_count,
+                       (SELECT COUNT(*) FROM tl_training_plan_workouts w WHERE w.plan_id = p.id) AS workouts_count
+                FROM tl_training_plans p
+                INNER JOIN tl_runner_plan_assignments a ON a.plan_id = p.id AND a.runner_id = :rid
+                LIMIT 1
+            ");
+            $stPlans->execute(array(':rid' => $targetRunnerId));
+        }
         $plansList = array();
         while ($stPlans && ($pr = $stPlans->fetch(PDO::FETCH_ASSOC))) {
             $pid = (int)$pr['id'];
@@ -1280,9 +1291,18 @@ try {
         $stP = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :id LIMIT 1");
         $stP->execute(array(':id' => $planId));
         $plan = $stP->fetch(PDO::FETCH_ASSOC);
-        if (!$plan || (!$isStaff && (int)$plan['is_active'] !== 1)) {
+        if (!$plan) {
             echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'התוכנית לא נמצאה.'), 'data' => null));
             exit;
+        }
+        if (!$isStaff) {
+            $stChkMine = $conn->prepare("SELECT plan_id FROM tl_runner_plan_assignments WHERE runner_id = :rid AND plan_id = :pid LIMIT 1");
+            $stChkMine->execute(array(':rid' => $loggedId, ':pid' => $planId));
+            if (!$stChkMine->fetch(PDO::FETCH_ASSOC)) {
+                http_response_code(403);
+                echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'אין הרשאה לצפות בתוכנית אימון שאינה משויכת אליך.'), 'data' => null));
+                exit;
+            }
         }
 
         $stIr = $conn->prepare("SELECT id, race_name, DATE_FORMAT(race_date, '%Y-%m-%d') AS race_date, race_distance, COALESCE(coach_notes, '') AS coach_notes FROM tl_training_plan_races WHERE plan_id = :pid ORDER BY (race_date IS NULL) ASC, race_date ASC, id ASC");
@@ -1311,15 +1331,18 @@ try {
             );
         }
 
-        $stM = $conn->prepare("
-            SELECT a.runner_id, r.member_name
-            FROM tl_runner_plan_assignments a
-            INNER JOIN tl_runners r ON r.id = a.runner_id
-            WHERE a.plan_id = :pid
-            ORDER BY r.member_name ASC
-        ");
-        $stM->execute(array(':pid' => $planId));
-        $assignedMembers = $stM->fetchAll(PDO::FETCH_ASSOC);
+        $assignedMembers = array();
+        if ($isStaff) {
+            $stM = $conn->prepare("
+                SELECT a.runner_id, r.member_name
+                FROM tl_runner_plan_assignments a
+                INNER JOIN tl_runners r ON r.id = a.runner_id
+                WHERE a.plan_id = :pid
+                ORDER BY r.member_name ASC
+            ");
+            $stM->execute(array(':pid' => $planId));
+            $assignedMembers = $stM->fetchAll(PDO::FETCH_ASSOC);
+        }
 
         // למאמן/אדמין נשלח גם את רשימת כל המתאמנים הפעילים ולוח המרוצים לבחירה נוחה
         $allRunners = array();
@@ -1345,8 +1368,14 @@ try {
         exit;
     }
 
-    // 3. שיוך / החלפת / ביטול שיוך תוכנית למתאמן (ע"י המתאמן לעצמו, או ע"י מאמן למתאמן בודד / קבוצה שלמה!)
+    // 3. שיוך / החלפת / ביטול שיוך תוכנית למתאמנים — מורשה למאמן ולאדמין בלבד!
     if ($action === 'assign_plan') {
+        if (!$isStaff) {
+            http_response_code(403);
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'שיוך או החלפת תוכנית אימונים מורשים למאמן ולאדמין בלבד.'), 'data' => null));
+            exit;
+        }
+
         $planId = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0; // 0 = הסרת שיוך מתוכנית
         $syncRaces = !isset($_POST['sync_races']) || ((int)$_POST['sync_races'] === 1);
 
@@ -1362,14 +1391,6 @@ try {
             $targetIds[$iv] = $iv;
         } else {
             $targetIds[$loggedId] = $loggedId;
-        }
-
-        // אבטחת הרשאות: מתאמן רגיל רשאי לשייך או להחליף תוכנית אך ורק לעצמו
-        foreach ($targetIds as $tid) {
-            if ($tid !== $loggedId && !$isStaff) {
-                echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'אין הרשאה לשייך תוכנית למתאמן אחר.'), 'data' => null));
-                exit;
-            }
         }
 
         if ($planId <= 0) {
