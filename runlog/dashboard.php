@@ -236,6 +236,17 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
 .rl_plan_garmin_btn:hover {
     background: rgba(255,255,255,0.28);
 }
+.rl_save_pill_btn,
+a.rl_save_pill_btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    text-align: center !important;
+    line-height: 1.2 !important;
+    vertical-align: middle;
+    box-sizing: border-box;
+}
 
 </style>
 </head>
@@ -839,7 +850,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
                 '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
                     '<div><strong style="font-family:Rubik,sans-serif; color:#2e1065; font-size:16px;">📋 תוכניות אימון קבוצתיות</strong>' +
                     '<div style="font-size:13px; color:#64748b;">טרם נוצרו תוכניות אימון פעילות. בנה תוכנית אימון עם מרוץ מטרה ואימונים יומיים לשיוך למתאמנים.</div></div>' +
-                    '<a href="training_plans.php" class="rl_save_pill_btn" style="text-decoration:none;">➕ בניית תוכנית אימון ←</a>' +
+                    '<button type="button" class="rl_save_pill_btn" onclick="window.location.href=\'training_plans.php\';">+ בניית תוכנית אימון ←</button>' +
                 '</div>'
             );
             $card.show();
