@@ -318,19 +318,41 @@ $isStaff = ($isCoach || $isAdmin);
     box-sizing: border-box;
 }
 .tp_interm_row {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.tp_interm_top_grid {
     display: grid;
-    grid-template-columns: 1.6fr 1fr 0.9fr 1.6fr auto;
-    gap: 6px;
+    grid-template-columns: 1.8fr 1.4fr auto;
+    gap: 7px;
     align-items: center;
-    margin-bottom: 6px;
+}
+.tp_interm_sub_grid {
+    display: grid;
+    grid-template-columns: 1.4fr 0.9fr 1fr auto;
+    gap: 7px;
+    align-items: center;
 }
 @media screen and (max-width: 640px) {
-    .tp_interm_row {
-        grid-template-columns: 1fr 1fr;
-        padding: 8px;
-        background: #faf5ff;
-        border-radius: 10px;
+    .tp_interm_top_grid,
+    .tp_interm_sub_grid {
+        grid-template-columns: 1fr;
     }
+}
+.tp_btn_danger {
+    border-color: #fecdd3 !important;
+    background: #fff1f2 !important;
+    color: #be123c !important;
+}
+.tp_btn_danger:hover {
+    background: #ffe4e6 !important;
+    border-color: #fda4af !important;
 }
 </style>
 </head>
@@ -416,10 +438,22 @@ $isStaff = ($isCoach || $isAdmin);
             </div>
 
             <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:14px; padding:12px 14px; margin-bottom:12px;">
-                <strong style="display:block; font-family:'Rubik',sans-serif; font-size:14px; color:#3b0764; margin-bottom:8px;">🎯 מרוץ המטרה של התוכנית ותוכנית מרוץ</strong>
-                <div class="tp_form_grid" style="grid-template-columns: 1.6fr 1fr 1fr;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <strong style="font-family:'Rubik',sans-serif; font-size:14px; color:#3b0764;">🎯 מרוץ המטרה של התוכנית ותוכנית מרוץ</strong>
+                    <span style="font-size:11.5px; color:#6d28d9; font-weight:700;">מוצגים מרוצים עתידיים בלבד מתוך לוח המרוצים</span>
+                </div>
+                <input type="hidden" id="tpMetaRaceId" value="0">
+
+                <div class="tp_field" style="margin-bottom:8px;">
+                    <label for="tpMetaRacePicker">בחירת מרוץ יעד עתידי או יצירת מרוץ חדש:</label>
+                    <select id="tpMetaRacePicker" class="tp_input" onchange="onTargetRacePickerChange();">
+                        <option value="">-- ללא מרוץ מטרה / בחר מרוץ עתידי מהרשימה --</option>
+                    </select>
+                </div>
+
+                <div id="tpMetaRaceDetailsGrid" class="tp_form_grid" style="grid-template-columns: 1.5fr 0.9fr 1fr auto; align-items:end; display:none;">
                     <div class="tp_field">
-                        <label for="tpMetaRaceName">שם מרוץ המטרה:</label>
+                        <label for="tpMetaRaceName" id="tpMetaRaceNameLbl">שם מרוץ המטרה:</label>
                         <input type="text" id="tpMetaRaceName" class="tp_input" placeholder="למשל: מרתון סביליה 2027">
                     </div>
                     <div class="tp_field">
@@ -427,17 +461,22 @@ $isStaff = ($isCoach || $isAdmin);
                         <select id="tpMetaRaceDist" class="tp_input">
                             <option value="42.195">מרתון (42.2)</option>
                             <option value="21.097">חצי מרתון (21.1)</option>
+                            <option value="30">30 ק״מ</option>
                             <option value="15">15 ק״מ</option>
                             <option value="10">10 ק״מ</option>
                             <option value="5">5 ק״מ</option>
                         </select>
                     </div>
                     <div class="tp_field">
-                        <label for="tpMetaRaceDate">תאריך מרוץ המטרה:</label>
+                        <label for="tpMetaRaceDate">תאריך עתידי:</label>
                         <input type="date" id="tpMetaRaceDate" class="tp_input">
                     </div>
+                    <div id="tpMetaSaveNewRaceWrap" style="display:none; padding-bottom:1px;">
+                        <button type="button" id="tpBtnQuickCreateTargetRace" class="tp_btn tp_btn_primary" style="height:36px; padding:0 12px; font-size:12.5px; white-space:nowrap;" onclick="quickCreateNewOfficialRaceForTarget();">➕ שמור מרוץ ברשימה</button>
+                    </div>
                 </div>
-                <div class="tp_field">
+
+                <div class="tp_field" style="margin-top:6px;">
                     <label for="tpMetaCoachPlan">דגשים ותוכנית מרוץ מרכזית (תסונכרן לדשבורד של כל מתאמן שישתייך לתוכנית):</label>
                     <textarea id="tpMetaCoachPlan" rows="2" class="tp_textarea" placeholder="דגשי חלוקת קצב, תזונה וג׳לים למרוץ המטרה..."></textarea>
                 </div>
@@ -583,6 +622,7 @@ var LOGGED_RUNNER_ID = <?php echo $loggedRunnerId; ?>;
 
 var gTpState = {
     plans: [],
+    officialRaces: [],
     myPlanId: 0,
     activeSnapshot: null,
     garminConnected: false,
@@ -628,6 +668,9 @@ function loadPlansOverview(preferPlanId) {
             if (!res || !res.status || res.status.ecode !== 1 || !res.data) return;
             var d = res.data;
             gTpState.plans = d.plans || [];
+            if (d.official_races) {
+                gTpState.officialRaces = filterFutureRacesOnly(d.official_races);
+            }
             gTpState.activeSnapshot = d.active_snapshot || null;
             gTpState.garminConnected = !!d.garmin_connected;
             gTpState.myPlanId = (d.active_snapshot && d.active_snapshot.plan) ? Number(d.active_snapshot.plan.id) : 0;
@@ -719,16 +762,17 @@ function renderPlansCards() {
         }
         $card.append($top);
 
-        var $foot = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:8px; border-top:1px solid #f3e8ff;"></div>');
+        var $foot = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:8px; border-top:1px solid #f3e8ff; flex-wrap:wrap;"></div>');
         $foot.append('<span style="font-size:12px; font-weight:800; color:#5b21b6;">צפייה בלוח האימונים ↓</span>');
 
+        var $footActions = $('<div style="display:flex; align-items:center; gap:6px;"></div>');
         if (isMine) {
             var $unBtn = $('<button type="button" class="tp_btn" style="padding:4px 10px; font-size:12px;">בטל שיוך</button>');
             $unBtn.on('click', function (e) {
                 e.stopPropagation();
                 assignSelfToPlan(0, '');
             });
-            $foot.append($unBtn);
+            $footActions.append($unBtn);
         } else {
             var btnTxt = gTpState.myPlanId > 0 ? 'עבור לתוכנית זו' : 'שייך אותי לתוכנית ✓';
             var $joinBtn = $('<button type="button" class="tp_btn tp_btn_primary" style="padding:4px 12px; font-size:12.5px;"></button>').text(btnTxt);
@@ -736,8 +780,18 @@ function renderPlansCards() {
                 e.stopPropagation();
                 assignSelfToPlan(pid, p.plan_name);
             });
-            $foot.append($joinBtn);
+            $footActions.append($joinBtn);
         }
+
+        if (IS_STAFF) {
+            var $cardDelBtn = $('<button type="button" class="tp_btn tp_btn_danger" style="padding:4px 9px; font-size:12px;" title="מחיקת תוכנית האימון">🗑️</button>');
+            $cardDelBtn.on('click', function (e) {
+                e.stopPropagation();
+                deletePlanById(pid, p.plan_name);
+            });
+            $footActions.append($cardDelBtn);
+        }
+        $foot.append($footActions);
 
         $card.append($foot);
         $card.on('click', function () {
@@ -792,6 +846,9 @@ function loadPlanFullDetail(planId) {
         success: function (res) {
             if (!res || !res.status || res.status.ecode !== 1 || !res.data) return;
             gTpState.planDetail = res.data;
+            if (res.data.official_races) {
+                gTpState.officialRaces = filterFutureRacesOnly(res.data.official_races);
+            }
             $('#tpSelectedPlanWorkspace').show();
             renderSelectedPlanDetail();
         }
@@ -834,7 +891,8 @@ function renderSelectedPlanDetail() {
         var $assignBtn = $('<button type="button" class="tp_btn">👥 שיוך מתאמנים (' + members.length + ')</button>').on('click', function () { openAssignMembersModal(); });
         var $dupBtn = $('<button type="button" class="tp_btn">📋 שכפל תוכנית</button>').on('click', function () { duplicateSelectedPlan(pid, p.plan_name); });
         var $garminAllBtn = $('<button type="button" class="tp_btn tp_btn_garmin">⌚ דחוף השבוע ל-Garmin של חברי התוכנית</button>').on('click', function () { pushWeekToAllPlanMembers(); });
-        $staffBtns.append($editBtn, $assignBtn, $dupBtn, $garminAllBtn);
+        var $delDirectBtn = $('<button type="button" class="tp_btn tp_btn_danger">🗑️ מחק תוכנית</button>').on('click', function () { deletePlanById(pid, p.plan_name); });
+        $staffBtns.append($editBtn, $assignBtn, $dupBtn, $garminAllBtn, $delDirectBtn);
         $topRow.append($staffBtns);
     }
     $hdr.append($topRow);
@@ -960,6 +1018,210 @@ function toIsoLocal(dt) {
     return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
 }
 
+// === סינון מרוצים עתידיים ובניית בורר מרוץ יעד / מרוץ ביניים ===
+function getTodayIsoStr() {
+    return toIsoLocal(new Date());
+}
+
+function filterFutureRacesOnly(list) {
+    var todayIso = getTodayIsoStr();
+    var out = [];
+    $.each(list || [], function (_, r) {
+        var dt = String(r.race_date || '');
+        if (dt && dt >= todayIso) {
+            out.push(r);
+        }
+    });
+    out.sort(function (a, b) {
+        return String(a.race_date || '').localeCompare(String(b.race_date || ''));
+    });
+    return out;
+}
+
+function snapDistanceOptionVal(distNum, defaultVal) {
+    var d = parseFloat(distNum);
+    if (!isFinite(d) || d <= 0) return defaultVal || '42.195';
+    var known = [42.195, 30, 21.097, 15, 10, 5];
+    var best = known[0], minDiff = 999;
+    for (var i = 0; i < known.length; i++) {
+        var df = Math.abs(d - known[i]);
+        if (df < minDiff) { minDiff = df; best = known[i]; }
+    }
+    return String(best);
+}
+
+function buildFutureRaceSelectOptionsHtml($selectEl, emptyPrompt) {
+    $selectEl.empty();
+    $selectEl.append($('<option value=""></option>').text(emptyPrompt || '-- בחר מרוץ עתידי מהרשימה --'));
+    $selectEl.append('<option value="__new__" style="font-weight:800; color:#6d28d9;">➕ יצירת מרוץ חדש (יוסף לרשימת המרוצים)...</option>');
+
+    var futureList = filterFutureRacesOnly(gTpState.officialRaces || []);
+    $.each(futureList, function (_, r) {
+        var label = r.race_name + (r.race_date ? (' (' + fmtDateHeb(r.race_date) + ')') : '');
+        var $opt = $('<option></option>')
+            .val(String(r.id))
+            .attr('data-rname', r.base_name || r.race_name)
+            .attr('data-fullname', r.race_name)
+            .attr('data-rdate', r.race_date || '')
+            .attr('data-rdist', r.race_distance || '')
+            .text('🏁 ' + label);
+        $selectEl.append($opt);
+    });
+}
+
+function populateTargetRacePickerDropdown(selectedRaceId, existingName, existingDate, existingDist) {
+    var $picker = $('#tpMetaRacePicker');
+    buildFutureRaceSelectOptionsHtml($picker, '-- ללא מרוץ מטרה / בחר מרוץ עתידי מהרשימה --');
+    $('#tpMetaRaceDate').attr('min', getTodayIsoStr());
+
+    var matchedVal = '';
+    if (selectedRaceId && Number(selectedRaceId) > 0 && $picker.find('option[value="' + selectedRaceId + '"]').length) {
+        matchedVal = String(selectedRaceId);
+    } else if (existingName) {
+        // ניסיון להתאים לפי שם ותאריך ברשימת המרוצים העתידיים
+        $picker.find('option').each(function () {
+            var v = $(this).val();
+            if (!v || v === '__new__') return;
+            var fn = $(this).attr('data-fullname') || '';
+            var bn = $(this).attr('data-rname') || '';
+            var dt = $(this).attr('data-rdate') || '';
+            if ((fn === existingName || bn === existingName) && (!existingDate || dt === existingDate)) {
+                matchedVal = v;
+                return false;
+            }
+        });
+        // אם התוכנית נערכה עם מרוץ מותאם או מרוץ שלא ברשימה — נשמר אותו גלוי לעריכה
+        if (!matchedVal) {
+            matchedVal = '__custom_existing__';
+            $picker.append($('<option value="__custom_existing__"></option>').text('🎯 ' + existingName + (existingDate ? (' (' + fmtDateHeb(existingDate) + ')') : '')));
+        }
+    }
+
+    $picker.val(matchedVal);
+    $('#tpMetaRaceId').val(selectedRaceId && Number(selectedRaceId) > 0 ? selectedRaceId : '0');
+    $('#tpMetaRaceName').val(existingName || '');
+    $('#tpMetaRaceDist').val(snapDistanceOptionVal(existingDist, '42.195'));
+    $('#tpMetaRaceDate').val(existingDate || '');
+    syncTargetRaceFieldsVisibility();
+}
+
+function syncTargetRaceFieldsVisibility() {
+    var val = $('#tpMetaRacePicker').val();
+    if (!val) {
+        $('#tpMetaRaceDetailsGrid').hide();
+        $('#tpMetaSaveNewRaceWrap').hide();
+        $('#tpMetaRaceId').val('0');
+        $('#tpMetaRaceName, #tpMetaRaceDate').val('');
+        return;
+    }
+    $('#tpMetaRaceDetailsGrid').css('display', 'grid');
+    if (val === '__new__') {
+        $('#tpMetaRaceNameLbl').text('שם מרוץ היעד החדש *:');
+        $('#tpMetaRaceName').prop('readonly', false);
+        $('#tpMetaSaveNewRaceWrap').show();
+    } else if (val === '__custom_existing__') {
+        $('#tpMetaRaceNameLbl').text('שם מרוץ המטרה:');
+        $('#tpMetaRaceName').prop('readonly', false);
+        $('#tpMetaSaveNewRaceWrap').hide();
+    } else {
+        $('#tpMetaRaceNameLbl').text('מרוץ נבחר מהרשימה:');
+        $('#tpMetaRaceName').prop('readonly', false);
+        $('#tpMetaSaveNewRaceWrap').hide();
+    }
+}
+
+function onTargetRacePickerChange() {
+    var $picker = $('#tpMetaRacePicker');
+    var val = $picker.val();
+    if (!val) {
+        syncTargetRaceFieldsVisibility();
+        return;
+    }
+    if (val === '__new__') {
+        $('#tpMetaRaceId').val('0');
+        $('#tpMetaRaceName').val('').focus();
+        $('#tpMetaRaceDate').val('');
+        $('#tpMetaRaceDist').val('42.195');
+        syncTargetRaceFieldsVisibility();
+        return;
+    }
+    if (val !== '__custom_existing__') {
+        var $opt = $picker.find('option:selected');
+        $('#tpMetaRaceId').val(val);
+        $('#tpMetaRaceName').val($opt.attr('data-rname') || $opt.attr('data-fullname') || '');
+        if ($opt.attr('data-rdate')) {
+            $('#tpMetaRaceDate').val($opt.attr('data-rdate'));
+        }
+        if ($opt.attr('data-rdist')) {
+            $('#tpMetaRaceDist').val(snapDistanceOptionVal($opt.attr('data-rdist'), '42.195'));
+        }
+    }
+    syncTargetRaceFieldsVisibility();
+}
+
+function quickCreateNewOfficialRaceForTarget() {
+    var rName = $.trim($('#tpMetaRaceName').val());
+    var rDate = $('#tpMetaRaceDate').val();
+    var rDist = $('#tpMetaRaceDist').val();
+    if (!rName || !rDate) {
+        alert('נא להזין שם מרוץ ותאריך עתידי למרוץ החדש.');
+        return;
+    }
+    if (rDate < getTodayIsoStr()) {
+        alert('נא לבחור תאריך עתידי למרוץ.');
+        return;
+    }
+    $('#tpBtnQuickCreateTargetRace').prop('disabled', true).text('יוצר...');
+    $.post('php/training_plans_api.php', {
+        action: 'create_official_race',
+        race_name: rName,
+        race_date: rDate,
+        race_distance: rDist
+    }, function (res) {
+        $('#tpBtnQuickCreateTargetRace').prop('disabled', false).text('➕ שמור מרוץ ברשימה');
+        if (!res || !res.status || res.status.ecode !== 1 || !res.data) {
+            alert((res && res.status && res.status.emessage) ? res.status.emessage : 'יצירת המרוץ נכשלה.');
+            return;
+        }
+        if (res.data.official_races) {
+            gTpState.officialRaces = filterFutureRacesOnly(res.data.official_races);
+        }
+        var newId = Number(res.data.race_id) || 0;
+        populateTargetRacePickerDropdown(newId, rName, rDate, rDist);
+        refreshAllIntermRowDropdowns();
+    }, 'json');
+}
+
+function refreshAllIntermRowDropdowns() {
+    $('#tpIntermRacesRows .tp_interm_row').each(function () {
+        var $row = $(this);
+        var $sel = $row.find('.ir_picker');
+        var curVal = $sel.val();
+        var curName = $.trim($row.find('.ir_name').val());
+        var curDate = $row.find('.ir_date').val();
+        buildFutureRaceSelectOptionsHtml($sel, '-- בחר מרוץ ביניים עתידי מהרשימה --');
+        if (curVal && $sel.find('option[value="' + curVal + '"]').length) {
+            $sel.val(curVal);
+        } else if (curName) {
+            var foundVal = '';
+            $sel.find('option').each(function () {
+                var v = $(this).val();
+                if (!v || v === '__new__') return;
+                if (($(this).attr('data-rname') === curName || $(this).attr('data-fullname') === curName) && (!curDate || $(this).attr('data-rdate') === curDate)) {
+                    foundVal = v;
+                    return false;
+                }
+            });
+            if (foundVal) {
+                $sel.val(foundVal);
+            } else {
+                $sel.append($('<option value="__custom__"></option>').text('🏁 ' + curName));
+                $sel.val('__custom__');
+            }
+        }
+    });
+}
+
 // === עריכת / יצירת תוכנית אימון (מאמן ואדמין) ===
 function openPlanMetaModal(planId) {
     $('#tpIntermRacesRows').empty();
@@ -972,9 +1234,8 @@ function openPlanMetaModal(planId) {
         $('#tpMetaStart').val(p.start_date || '');
         $('#tpMetaEnd').val(p.end_date || '');
         $('#tpMetaDesc').val(p.description || '');
-        $('#tpMetaRaceName').val(p.target_race_name || '');
-        $('#tpMetaRaceDist').val(String(parseFloat(p.target_race_distance) || 42.195));
-        $('#tpMetaRaceDate').val((p.target_race_date && p.target_race_date !== '0000-00-00') ? p.target_race_date : '');
+        var exDate = (p.target_race_date && p.target_race_date !== '0000-00-00') ? p.target_race_date : '';
+        populateTargetRacePickerDropdown(p.target_race_id || 0, p.target_race_name || '', exDate, p.target_race_distance || 42.195);
         $('#tpMetaCoachPlan').val(p.coach_race_plan || '');
         $.each(gTpState.planDetail.intermediate_races || [], function (_, ir) {
             addIntermRaceRow(ir);
@@ -985,11 +1246,11 @@ function openPlanMetaModal(planId) {
         var in8Weeks = new Date(today.getTime() + 56 * 86400000);
         $('#tpPlanMetaTitle').text('➕ בניית תוכנית אימון חדשה');
         $('#tpMetaPlanId').val('0');
-        $('#tpMetaName, #tpMetaDesc, #tpMetaRaceName, #tpMetaRaceDate, #tpMetaCoachPlan').val('');
+        $('#tpMetaName, #tpMetaDesc, #tpMetaCoachPlan').val('');
         $('#tpMetaColor').val('#6d28d9');
         $('#tpMetaStart').val(toIsoLocal(today));
         $('#tpMetaEnd').val(toIsoLocal(in8Weeks));
-        $('#tpMetaRaceDist').val('42.195');
+        populateTargetRacePickerDropdown(0, '', '', 42.195);
         $('#tpDeletePlanBtn').hide();
     }
     $('#tpPlanMetaModal').css('display', 'flex');
@@ -998,13 +1259,130 @@ function openPlanMetaModal(planId) {
 function addIntermRaceRow(ir) {
     ir = ir || {};
     var $row = $('<div class="tp_interm_row"></div>');
-    var $nm = $('<input type="text" class="tp_input ir_name" placeholder="שם מרוץ ביניים">').val(ir.race_name || '');
-    var $dt = $('<input type="date" class="tp_input ir_date">').val(ir.race_date || '');
-    var $ds = $('<select class="tp_input ir_dist"><option value="21.097">21.1 ק״מ</option><option value="15">15 ק״מ</option><option value="10">10 ק״מ</option><option value="5">5 ק״מ</option><option value="42.195">42.2 ק״מ</option></select>');
-    if (ir.race_distance) $ds.val(String(parseFloat(ir.race_distance)));
+    var $topGrid = $('<div class="tp_interm_top_grid"></div>');
+    var $subGrid = $('<div class="tp_interm_sub_grid"></div>');
+
+    var $picker = $('<select class="tp_input ir_picker"></select>');
+    buildFutureRaceSelectOptionsHtml($picker, '-- בחר מרוץ ביניים עתידי מהרשימה --');
+
     var $nt = $('<input type="text" class="tp_input ir_notes" placeholder="דגשי מאמן לתחרות זו...">').val(ir.coach_notes || '');
-    var $del = $('<button type="button" class="tp_btn" style="padding:4px 9px; color:#be123c !important;">✕</button>').on('click', function () { $row.remove(); });
-    $row.append($nm, $dt, $ds, $nt, $del);
+    var $del = $('<button type="button" class="tp_btn tp_btn_danger" style="padding:4px 10px;" title="הסר מרוץ ביניים">✕</button>').on('click', function () { $row.remove(); });
+    $topGrid.append($picker, $nt, $del);
+
+    var $nm = $('<input type="text" class="tp_input ir_name" placeholder="שם המרוץ החדש *">').val(ir.race_name || '');
+    var $ds = $('<select class="tp_input ir_dist"><option value="21.097">חצי מרתון (21.1)</option><option value="15">15 ק״מ</option><option value="10">10 ק״מ</option><option value="5">5 ק״מ</option><option value="30">30 ק״מ</option><option value="42.195">מרתון (42.2)</option></select>');
+    $ds.val(snapDistanceOptionVal(ir.race_distance, '21.097'));
+    var $dt = $('<input type="date" class="tp_input ir_date">').attr('min', getTodayIsoStr()).val(ir.race_date || '');
+    var $saveNewIrBtn = $('<button type="button" class="tp_btn tp_btn_primary ir_save_new_btn" style="height:36px; padding:0 11px; font-size:12px; white-space:nowrap; display:none;">➕ שמור ברשימה</button>');
+
+    $subGrid.append($nm, $ds, $dt, $saveNewIrBtn);
+    $row.append($topGrid, $subGrid);
+
+    function syncIrRowUI() {
+        var pv = $picker.val();
+        if (!pv) {
+            $subGrid.hide();
+            $saveNewIrBtn.hide();
+        } else if (pv === '__new__') {
+            $subGrid.css('display', 'grid');
+            $saveNewIrBtn.show();
+        } else {
+            $subGrid.css('display', 'grid');
+            $saveNewIrBtn.hide();
+        }
+    }
+
+    $picker.on('change', function () {
+        var pv = $picker.val();
+        if (!pv) {
+            $nm.val('');
+            $dt.val('');
+            syncIrRowUI();
+            return;
+        }
+        if (pv === '__new__') {
+            $nm.val('').focus();
+            $dt.val('');
+            $ds.val('21.097');
+            syncIrRowUI();
+            return;
+        }
+        if (pv !== '__custom__') {
+            var $opt = $picker.find('option:selected');
+            $nm.val($opt.attr('data-rname') || $opt.attr('data-fullname') || '');
+            if ($opt.attr('data-rdate')) $dt.val($opt.attr('data-rdate'));
+            if ($opt.attr('data-rdist')) $ds.val(snapDistanceOptionVal($opt.attr('data-rdist'), '21.097'));
+        }
+        syncIrRowUI();
+    });
+
+    $saveNewIrBtn.on('click', function () {
+        var rName = $.trim($nm.val());
+        var rDate = $dt.val();
+        var rDist = $ds.val();
+        if (!rName || !rDate) {
+            alert('נא להזין שם מרוץ ותאריך עתידי.');
+            return;
+        }
+        if (rDate < getTodayIsoStr()) {
+            alert('נא לבחור תאריך עתידי למרוץ.');
+            return;
+        }
+        $saveNewIrBtn.prop('disabled', true).text('יוצר...');
+        $.post('php/training_plans_api.php', {
+            action: 'create_official_race',
+            race_name: rName,
+            race_date: rDate,
+            race_distance: rDist
+        }, function (res) {
+            $saveNewIrBtn.prop('disabled', false).text('➕ שמור ברשימה');
+            if (!res || !res.status || res.status.ecode !== 1 || !res.data) {
+                alert((res && res.status && res.status.emessage) ? res.status.emessage : 'יצירת המרוץ נכשלה.');
+                return;
+            }
+            if (res.data.official_races) {
+                gTpState.officialRaces = filterFutureRacesOnly(res.data.official_races);
+            }
+            var createdId = Number(res.data.race_id) || 0;
+            buildFutureRaceSelectOptionsHtml($picker, '-- בחר מרוץ ביניים עתידי מהרשימה --');
+            if (createdId > 0 && $picker.find('option[value="' + createdId + '"]').length) {
+                $picker.val(String(createdId));
+            }
+            syncIrRowUI();
+            // נעדכן גם את בורר מרוץ המטרה ושאר השורות כך שיכירו מיד את המרוץ החדש
+            var curTargetPick = $('#tpMetaRacePicker').val();
+            populateTargetRacePickerDropdown(
+                (curTargetPick && curTargetPick !== '__new__' && curTargetPick !== '__custom_existing__') ? curTargetPick : $('#tpMetaRaceId').val(),
+                $('#tpMetaRaceName').val(),
+                $('#tpMetaRaceDate').val(),
+                $('#tpMetaRaceDist').val()
+            );
+            refreshAllIntermRowDropdowns();
+        }, 'json');
+    });
+
+    // אתחול מצב השורה (קיים או חדש)
+    if (ir.race_name) {
+        var matchedIrVal = '';
+        $picker.find('option').each(function () {
+            var v = $(this).val();
+            if (!v || v === '__new__') return;
+            if (($(this).attr('data-rname') === ir.race_name || $(this).attr('data-fullname') === ir.race_name) && (!ir.race_date || $(this).attr('data-rdate') === ir.race_date)) {
+                matchedIrVal = v;
+                return false;
+            }
+        });
+        if (matchedIrVal) {
+            $picker.val(matchedIrVal);
+        } else {
+            $picker.append($('<option value="__custom__"></option>').text('🏁 ' + ir.race_name));
+            $picker.val('__custom__');
+        }
+        syncIrRowUI();
+    } else {
+        syncIrRowUI();
+    }
+
     $('#tpIntermRacesRows').append($row);
 }
 
@@ -1016,17 +1394,47 @@ function savePlanMeta() {
         alert('נא למלא שם תוכנית, תאריך התחלה ותאריך סיום.');
         return;
     }
+
+    var targetPickerVal = $('#tpMetaRacePicker').val();
+    var isNewTargetRace = (targetPickerVal === '__new__') ? 1 : 0;
+    var tRaceName = targetPickerVal ? $.trim($('#tpMetaRaceName').val()) : '';
+    var tRaceDate = targetPickerVal ? $('#tpMetaRaceDate').val() : '';
+    var tRaceDist = $('#tpMetaRaceDist').val();
+    var tRaceId   = (!isNewTargetRace && targetPickerVal && targetPickerVal !== '__custom_existing__') ? targetPickerVal : $('#tpMetaRaceId').val();
+
+    if (isNewTargetRace && (!tRaceName || !tRaceDate)) {
+        alert('בחרת ליצור מרוץ יעד חדש — נא להזין שם מרוץ ותאריך עתידי (או לבחור מרוץ קיים מהרשימה).');
+        return;
+    }
+    if (isNewTargetRace && tRaceDate < getTodayIsoStr()) {
+        alert('תאריך מרוץ יעד חדש חייב להיות עתידי.');
+        return;
+    }
+
     var interm = [];
+    var invalidIr = false;
     $('#tpIntermRacesRows .tp_interm_row').each(function () {
+        var pv = $(this).find('.ir_picker').val();
+        if (!pv) return;
         var rn = $.trim($(this).find('.ir_name').val());
+        var rd = $(this).find('.ir_date').val();
+        if (pv === '__new__' && (!rn || !rd || rd < getTodayIsoStr())) {
+            invalidIr = true;
+            return false;
+        }
         if (!rn) return;
         interm.push({
             race_name: rn,
-            race_date: $(this).find('.ir_date').val(),
+            race_date: rd,
             race_distance: $(this).find('.ir_dist').val(),
-            coach_notes: $.trim($(this).find('.ir_notes').val())
+            coach_notes: $.trim($(this).find('.ir_notes').val()),
+            is_new_race: (pv === '__new__') ? 1 : 0
         });
     });
+    if (invalidIr) {
+        alert('אחד ממרוצי הביניים החדשים חסר שם או תאריך עתידי תקין.');
+        return;
+    }
 
     $('#tpSavePlanMetaBtn').prop('disabled', true).text('שומר...');
     $.post('php/training_plans_api.php', {
@@ -1037,9 +1445,11 @@ function savePlanMeta() {
         start_date: sd,
         end_date: ed,
         description: $('#tpMetaDesc').val(),
-        target_race_name: $('#tpMetaRaceName').val(),
-        target_race_distance: $('#tpMetaRaceDist').val(),
-        target_race_date: $('#tpMetaRaceDate').val(),
+        target_race_id: tRaceId,
+        target_race_name: tRaceName,
+        target_race_distance: tRaceDist,
+        target_race_date: tRaceDate,
+        create_new_target_race: isNewTargetRace,
         coach_race_plan: $('#tpMetaCoachPlan').val(),
         intermediate_races_json: JSON.stringify(interm),
         propagate_races_to_members: $('#tpMetaPropagateChk').is(':checked') ? 1 : 0
@@ -1054,16 +1464,28 @@ function savePlanMeta() {
     }, 'json');
 }
 
+function deletePlanById(pid, planName) {
+    pid = parseInt(pid, 10) || 0;
+    if (!pid) return;
+    var titleTxt = planName ? ('"' + planName + '"') : 'זו';
+    if (!confirm('למחוק לצמיתות את תוכנית האימון ' + titleTxt + ' ואת כל האימונים שבתוכה?')) return;
+    $.post('php/training_plans_api.php', { action: 'delete_plan', plan_id: pid }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('מחיקת התוכנית נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        $('#tpPlanMetaModal').hide();
+        if (Number(gTpState.selectedPlanId) === pid) {
+            gTpState.selectedPlanId = 0;
+        }
+        loadPlansOverview(0);
+    }, 'json');
+}
+
 function deleteCurrentPlan() {
     var pid = parseInt($('#tpMetaPlanId').val(), 10) || 0;
-    if (!pid || !confirm('למחוק לצמיתות את תוכנית האימון ואת כל האימונים שבתוכה?')) return;
-    $.post('php/training_plans_api.php', { action: 'delete_plan', plan_id: pid }, function (res) {
-        if (res && res.status && res.status.ecode === 1) {
-            $('#tpPlanMetaModal').hide();
-            gTpState.selectedPlanId = 0;
-            loadPlansOverview(0);
-        }
-    }, 'json');
+    var pName = $.trim($('#tpMetaName').val());
+    deletePlanById(pid, pName);
 }
 
 function duplicateSelectedPlan(planId, oldName) {
