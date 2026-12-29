@@ -1,6 +1,102 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl" class="scroll-smooth">
 <head>
+<!-- Google Analytics 4 (G-T5V02YCFG6) + מדידת פניות וואטסאפ, טפסים וכניסות מכלי AI -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-T5V02YCFG6"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-T5V02YCFG6');
+(function () {
+    function detectAiSource() {
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var utmSrc = (params.get('utm_source') || '').toLowerCase();
+            var ref = (document.referrer || '').toLowerCase();
+            var aiHosts = [
+                { match: 'chatgpt.com', name: 'ChatGPT' },
+                { match: 'chat.openai.com', name: 'ChatGPT' },
+                { match: 'openai.com', name: 'OpenAI' },
+                { match: 'perplexity.ai', name: 'Perplexity' },
+                { match: 'claude.ai', name: 'Claude' },
+                { match: 'gemini.google.com', name: 'Gemini' },
+                { match: 'copilot.microsoft.com', name: 'Copilot' }
+            ];
+            for (var i = 0; i < aiHosts.length; i++) {
+                if (utmSrc.indexOf(aiHosts[i].match) !== -1 || utmSrc === aiHosts[i].name.toLowerCase() || ref.indexOf(aiHosts[i].match) !== -1) {
+                    return aiHosts[i].name;
+                }
+            }
+        } catch (_e) {}
+        return '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var aiSrc = detectAiSource();
+        if (aiSrc) {
+            gtag('event', 'ai_assistant_visit', {
+                ai_platform: aiSrc,
+                landing_page: window.location.pathname
+            });
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href], button[id]') : null;
+        if (!link) return;
+        var href = String(link.getAttribute('href') || '');
+        var elId = String(link.getAttribute('id') || '');
+
+        if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1 || link.getAttribute('data-ga-event') === 'whatsapp_click') {
+            var isClubDirect = href.indexOf('972528775680') !== -1;
+            var placement = elId || (link.className.indexOf('fixed') !== -1 ? 'floating_whatsapp' : (link.closest('footer') ? 'footer_whatsapp' : 'inline_whatsapp'));
+            gtag('event', 'whatsapp_click', {
+                event_category: 'engagement',
+                link_placement: placement,
+                is_club_lead: isClubDirect ? 'yes' : 'share',
+                page_path: window.location.pathname
+            });
+            if (isClubDirect) {
+                gtag('event', 'generate_lead', {
+                    method: 'whatsapp',
+                    link_placement: placement,
+                    page_path: window.location.pathname
+                });
+            }
+        } else if (elId === 'btnDownloadBandPng' || elId === 'btnPrintBand') {
+            gtag('event', 'pace_band_export', {
+                export_type: elId === 'btnPrintBand' ? 'print' : 'png',
+                page_path: window.location.pathname
+            });
+        }
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.tagName) return;
+        var fid = String(form.getAttribute('id') || '');
+        if (fid === 'join-form' || fid === 'modal-join-form') {
+            var goalEl = form.querySelector('#goal, #modalGoal');
+            gtag('event', 'trial_form_submit', {
+                form_id: fid,
+                runner_goal: goalEl ? goalEl.value : '',
+                page_path: window.location.pathname
+            });
+            gtag('event', 'generate_lead', {
+                method: 'trial_form',
+                form_id: fid,
+                page_path: window.location.pathname
+            });
+        } else if (form.closest && form.closest('#submit-article-modal')) {
+            gtag('event', 'member_article_submit', {
+                page_path: window.location.pathname
+            });
+        }
+    }, true);
+})();
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>מרתון ירושלים: מדריך קצבים ועליות | רצי הבירה</title>
