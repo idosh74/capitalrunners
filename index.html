@@ -1,4 +1,100 @@
-<!DOCTYPE html><html lang="he" dir="rtl" class="scroll-smooth"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>קבוצת ריצה בירושלים | רצי הבירה Capital Runners</title><meta name="description" content="מחפשים קבוצת ריצה בירושלים? מועדון רצי הבירה (Capital Runners) – אימוני אצטדיון בגבעת רם, ריצות נפח בהרי ירושלים, הכנה ל-10 ק״מ, חצי מרתון ומרתון בארץ ובעולם ויומן ריצות חי."><meta name="keywords" content="קבוצת ריצה בירושלים, מועדון ריצה ירושלים, רצי הבירה, Capital Runners, אימוני ריצה ירושלים, אצטדיון גבעת רם ריצה, הכנה למרתון ירושלים"><link rel="canonical" href="https://cp-runners.com/"><link rel="alternate" hreflang="he" href="https://cp-runners.com/"><link rel="alternate" hreflang="en" href="https://cp-runners.com/en/"><link rel="alternate" hreflang="x-default" href="https://cp-runners.com/"><meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="מועדון רצי הבירה • Capital Runners"><meta property="og:title" content="מועדון רצי הבירה | קבוצת הריצה של ירושלים"><meta property="og:description" content="אימוני איכות באצטדיון גבעת רם, ריצות נפח בהרי ירושלים, משלחות מרתון בארץ ובעולם ויומן ריצות קבוצתי חי."><meta property="og:url" content="https://cp-runners.com/"><meta property="og:image" content="https://cp-runners.com/hero.jpeg">
+<!DOCTYPE html><html lang="he" dir="rtl" class="scroll-smooth"><head>
+<!-- Google Analytics 4 (G-T5V02YCFG6) + מדידת פניות וואטסאפ, טפסים וכניסות מכלי AI -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-T5V02YCFG6"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-T5V02YCFG6');
+(function () {
+    function detectAiSource() {
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var utmSrc = (params.get('utm_source') || '').toLowerCase();
+            var ref = (document.referrer || '').toLowerCase();
+            var aiHosts = [
+                { match: 'chatgpt.com', name: 'ChatGPT' },
+                { match: 'chat.openai.com', name: 'ChatGPT' },
+                { match: 'openai.com', name: 'OpenAI' },
+                { match: 'perplexity.ai', name: 'Perplexity' },
+                { match: 'claude.ai', name: 'Claude' },
+                { match: 'gemini.google.com', name: 'Gemini' },
+                { match: 'copilot.microsoft.com', name: 'Copilot' }
+            ];
+            for (var i = 0; i < aiHosts.length; i++) {
+                if (utmSrc.indexOf(aiHosts[i].match) !== -1 || utmSrc === aiHosts[i].name.toLowerCase() || ref.indexOf(aiHosts[i].match) !== -1) {
+                    return aiHosts[i].name;
+                }
+            }
+        } catch (_e) {}
+        return '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var aiSrc = detectAiSource();
+        if (aiSrc) {
+            gtag('event', 'ai_assistant_visit', {
+                ai_platform: aiSrc,
+                landing_page: window.location.pathname
+            });
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href], button[id]') : null;
+        if (!link) return;
+        var href = String(link.getAttribute('href') || '');
+        var elId = String(link.getAttribute('id') || '');
+
+        if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1 || link.getAttribute('data-ga-event') === 'whatsapp_click') {
+            var isClubDirect = href.indexOf('972528775680') !== -1;
+            var placement = elId || (link.className.indexOf('fixed') !== -1 ? 'floating_whatsapp' : (link.closest('footer') ? 'footer_whatsapp' : 'inline_whatsapp'));
+            gtag('event', 'whatsapp_click', {
+                event_category: 'engagement',
+                link_placement: placement,
+                is_club_lead: isClubDirect ? 'yes' : 'share',
+                page_path: window.location.pathname
+            });
+            if (isClubDirect) {
+                gtag('event', 'generate_lead', {
+                    method: 'whatsapp',
+                    link_placement: placement,
+                    page_path: window.location.pathname
+                });
+            }
+        } else if (elId === 'btnDownloadBandPng' || elId === 'btnPrintBand') {
+            gtag('event', 'pace_band_export', {
+                export_type: elId === 'btnPrintBand' ? 'print' : 'png',
+                page_path: window.location.pathname
+            });
+        }
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.tagName) return;
+        var fid = String(form.getAttribute('id') || '');
+        if (fid === 'join-form' || fid === 'modal-join-form') {
+            var goalEl = form.querySelector('#goal, #modalGoal');
+            gtag('event', 'trial_form_submit', {
+                form_id: fid,
+                runner_goal: goalEl ? goalEl.value : '',
+                page_path: window.location.pathname
+            });
+            gtag('event', 'generate_lead', {
+                method: 'trial_form',
+                form_id: fid,
+                page_path: window.location.pathname
+            });
+        } else if (form.closest && form.closest('#submit-article-modal')) {
+            gtag('event', 'member_article_submit', {
+                page_path: window.location.pathname
+            });
+        }
+    }, true);
+})();
+</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>קבוצת ריצה בירושלים | רצי הבירה Capital Runners</title><meta name="description" content="מחפשים קבוצת ריצה בירושלים? מועדון רצי הבירה (Capital Runners) – אימוני אצטדיון בגבעת רם, ריצות נפח בהרי ירושלים, הכנה ל-10 ק״מ, חצי מרתון ומרתון בארץ ובעולם ויומן ריצות חי."><meta name="keywords" content="קבוצת ריצה בירושלים, מועדון ריצה ירושלים, רצי הבירה, Capital Runners, אימוני ריצה ירושלים, אצטדיון גבעת רם ריצה, הכנה למרתון ירושלים"><link rel="canonical" href="https://cp-runners.com/"><link rel="alternate" hreflang="he" href="https://cp-runners.com/"><link rel="alternate" hreflang="en" href="https://cp-runners.com/en/"><link rel="alternate" hreflang="x-default" href="https://cp-runners.com/"><meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="מועדון רצי הבירה • Capital Runners"><meta property="og:title" content="מועדון רצי הבירה | קבוצת הריצה של ירושלים"><meta property="og:description" content="אימוני איכות באצטדיון גבעת רם, ריצות נפח בהרי ירושלים, משלחות מרתון בארץ ובעולם ויומן ריצות קבוצתי חי."><meta property="og:url" content="https://cp-runners.com/"><meta property="og:image" content="https://cp-runners.com/hero.jpeg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SportsClub", "@id": "https://cp-runners.com/#sportsclub", "name": "מועדון רצי הבירה - Capital Runners Jerusalem", "alternateName": ["רצי הבירה", "Capital Runners", "קבוצת ריצה בירושלים רצי הבירה"], "taxID": "580681351", "telephone": "+972-52-877-5680", "description": "מועדון וקבוצת ריצה בירושלים (ע״ר 580681351) בהובלת המאמן עמנואל ניטקי. אימוני אצטדיון בגבעת רם בשני ב-18:00, אימון רביעי ב-06:00 בצומת אורנים, וריצות נפח בשישי ב-06:00 בסכר בית זית או בגן החיות בירושלים. אימון ניסיון ללא עלות בתיאום מראש.", "url": "https://cp-runners.com/", "logo": "https://cp-runners.com/logo.jpeg", "image": "https://cp-runners.com/hero.jpeg", "sport": "Running", "coach": {"@type": "Person", "name": "עמנואל ניטקי"}, "address": {"@type": "PostalAddress", "streetAddress": "אצטדיון האתלטיקה גבעת רם", "addressLocality": "ירושלים", "addressRegion": "מחוז ירושלים", "addressCountry": "IL"}, "areaServed": {"@type": "City", "name": "ירושלים"}, "sameAs": ["https://www.facebook.com/profile.php?id=61551070708110", "https://www.facebook.com/groups/1027057358478243", "https://www.instagram.com/capitalrunners8/"]}, {"@type": "FAQPage", "@id": "https://cp-runners.com/#faq-schema", "mainEntity": [{"@type": "Question", "name": "מתי והיכן מתקיימים אימוני מועדון רצי הבירה בירושלים?", "acceptedAnswer": {"@type": "Answer", "text": "לוח האימונים השבועי הקבוע של המועדון בירושלים: יום שני בשעה 18:00 אימון איכות באצטדיון האתלטיקה גבעת רם, יום רביעי בשעה 06:00 בצומת אורנים, ויום שישי בשעה 06:00 ריצת נפח ארוכה בסכר בית זית או בגן החיות בירושלים."}}, {"@type": "Question", "name": "לאילו רמות ריצה מתאימה הקבוצה והאם היא מתאימה למתחילים?", "acceptedAnswer": {"@type": "Answer", "text": "המועדון מיועד לכלל הרצים, אך בעיקר לכאלו המסוגלים לרוץ לפחות 5–10 ק״מ ברצף (לא למתחילים מאפס). האימונים מחולקים לדבוקות קצב מותאמות מ-10 ק״מ וחצי מרתון ועד מרתוניסטים מנוסים."}}, {"@type": "Question", "name": "מה העלות ואיך מתאמים אימון ניסיון ברצי הבירה?", "acceptedAnswer": {"@type": "Answer", "text": "אימון ניסיון ניתן ללא עלות בתיאום מראש. ניתן להשאיר פרטים בטופס בתחתית האתר או לשלוח הודעת וואטסאפ ישירה למספר 052-877-5680."}}]}]}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='50%25' stop-color='%236D28D9'/%3E%3Cstop offset='100%25' stop-color='%23D91B82'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231A0B2E'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23EC4899'/%3E%3Cpath d='M22 22 C30 16, 39 18, 44 26 L53 29 C55 30, 54 34, 51 33 L40 30 L34 39 L43 46 C45 48, 43 52, 40 50 L28 41 C26 39, 26 36, 28 33 L33 25 L23 26 C20 26, 19 23, 22 22 Z' fill='url(%23g)'/%3E%3Cpath d='M25 39 L14 52 C12 54, 9 51, 11 48 L22 35 Z' fill='%23C084FC'/%3E%3Cpath d='M8 56 Q32 49 56 56' stroke='%23EC4899' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,700;1,800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -761,12 +857,4 @@ EN
 הצבע הסגול שלנו בירושלים ובעולם
 </h2><p class="text-slate-600 text-base sm:text-lg">
 לחצו על כל תמונה להגדלה — רגעים מהאימונים, מהמרוצים בארץ וממשלחות המרתון שלנו בעולם.
-</p></div><div class="grid md:grid-cols-3 gap-6"><button type="button" onclick="openLightbox(this.querySelector('img').currentSrc || 'hero.jpeg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')" class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none"><img src="hero.jpeg" onerror="this.style.opacity='0'" alt="נבחרת מועדון רצי הבירה" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" width="1600" height="900"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div><div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white"><div><span class="text-[11px] font-bold text-club-lilac">CAPITAL RUNNERS</span><p class="font-display font-bold text-base">נבחרת רצי הבירה על קו הזינוק</p></div><span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></svg></span></div></button><button type="button" onclick="openLightbox(this.querySelector('img').currentSrc || 'team1.jpeg', 'חברי המועדון במדי החורף הסגולים-ורודים לאחר אימון קבוצתי')" class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none"><img src="team1.jpeg" onerror="this.style.opacity='0'" alt="חברי המועדון בחולצות החורף הסגולות" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" width="1200" height="900"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div><div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white"><div><span class="text-[11px] font-bold text-club-lilac">הווי וחברות</span><p class="font-display font-bold text-base">ביחד אחרי עוד אימון מוצלח</p></div><span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></svg></span></div></button><button type="button" onclick="openLightbox(this.querySelector('img').currentSrc || 'race.jpeg', 'רצי הבירה שועטים קדימה במרתון אמסטרדם בגופיות המועדון')" class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none"><img src="race.jpeg" onerror="this.style.opacity='0'" alt="מרתון אמסטרדם - רצי הבירה" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" width="900" height="1200"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div><div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white"><div><span class="text-[11px] font-bold text-club-lilac">מרתונים בעולם</span><p class="font-display font-bold text-base">רצי הבירה במרתון אמסטרדם</p></div><span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></svg></span></div></button></div></div><div><div class="text-center max-w-2xl mx-auto mb-10 space-y-2"><h3 class="font-display font-extrabold text-2xl sm:text-3xl text-club-ink">
-עקבו אחרינו והצטרפו לשיח הקבוצתי
-</h3><p class="text-slate-600 text-sm sm:text-base">
-כל התמונות, סיכומי המרוצים, העדכונים והקבוצה החברתית של מועדון רצי הבירה ברשתות:
-</p></div><div class="grid md:grid-cols-3 gap-6"><a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer" class="group relative rounded-3xl p-8 bg-white border border-purple-100 hover:border-club-violet shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col justify-between overflow-hidden"><div class="absolute top-0 inset-x-0 h-1.5 bg-club-violet"></div><div><div class="flex items-center justify-between mb-6"><div class="w-14 h-14 rounded-2xl bg-club-violet text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform"><svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></div><svg class="w-7 h-7 text-purple-200 group-hover:text-club-violet transition-colors"><use href="#cr-runner-icon"></use></svg></div><span class="text-xs font-bold uppercase tracking-wider text-club-violet">OFFICIAL FACEBOOK PAGE</span><h4 class="font-display font-extrabold text-2xl text-club-ink mt-1 mb-2.5">
-דף הפייסבוק הרשמי
-</h4><p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-עדכונים רשמיים של מועדון רצי הבירה, סיכומי מרוצים, פודיומים, אלבומי תמונות וחדשות המועדון.
-</p></div><div class="mt-7 pt-4 border-t border-purple-100 flex items-center justify-between font-bold text-sm text-club-violet"><span>למעבר לדף הפייסבוק</span><span class="group-hover:-translate-x-1.5 transition-transform">&larr;</span></div></a><a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer" class="group relative rounded
+</p></div><div class="grid md:grid-cols-3 gap-6"><button type="button" onclick="openLightbox(this.querySelector('img').currentSrc || 'hero.jpeg', 'נבחרת מועדון רצי הבירה בגופיות המרוץ הסגולות')" class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none"><img src="hero.jpeg" onerror="this.style.opacity='0'" alt="נבחרת מועדון רצי הבירה" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" width="1600" height="900"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div><div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white"><div><span class="text-[11px] font-bold text-club-lilac">CAPITAL RUNNERS</span><p class="font-display font-bold text-base">נבחרת רצי הבירה על קו הזינוק</p></div><span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></svg></span></div></button><button type="button" onclick="openLightbox(this.querySelector('img').currentSrc || 'team1.jpeg', 'חברי המועדון במדי החורף הסגולים-ורודים לאחר אימון קבוצתי')" class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-right focus:outline-none"><img src="team1.jpeg" onerror="this.st
