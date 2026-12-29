@@ -354,6 +354,120 @@ $isStaff = ($isCoach || $isAdmin);
     background: #ffe4e6 !important;
     border-color: #fda4af !important;
 }
+
+/* סרגל דפדוף בשבועות התוכנית + קיפול אוטומטי של שבועות שחלפו */
+.tp_weeks_nav_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
+    border: 1px solid #e9d5ff;
+}
+.tp_weeks_pager_grp {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.tp_week_jump_select {
+    height: 34px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1.5px solid #c084fc;
+    background: #ffffff;
+    color: #2e1065;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.tp_view_mode_pills {
+    display: inline-flex;
+    align-items: center;
+    background: #ede9fe;
+    padding: 3px;
+    border-radius: 999px;
+    gap: 3px;
+}
+.tp_view_mode_btn {
+    border: none;
+    background: transparent;
+    color: #4c1d95;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.tp_view_mode_btn.active {
+    background: linear-gradient(135deg, #6d28d9, #d91b82);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(109, 40, 217, 0.22);
+}
+.tp_past_drawer_toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    border-radius: 13px;
+    border: 1px dashed #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-family: "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: right;
+}
+.tp_past_drawer_toggle:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #1e293b;
+}
+.tp_week_block.is-past-week {
+    border-color: #e2e8f0;
+}
+.tp_week_block.is-past-week .tp_week_header {
+    background: #f8fafc;
+    border-bottom-color: #e2e8f0;
+}
+.tp_week_block.is-collapsed .tp_week_header {
+    border-bottom: none;
+}
+.tp_week_block.is-collapsed .tp_days_grid {
+    display: none;
+}
+.tp_week_block.is-focused-week {
+    box-shadow: 0 0 0 3px rgba(217, 27, 130, 0.24), 0 8px 24px rgba(109, 40, 217, 0.12);
+}
+.tp_week_toggle_btn {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-family: "Assistant", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.tp_week_toggle_btn:hover {
+    background: #f3e8ff;
+    color: #4c1d95;
+    border-color: #d8b4fe;
+}
+
 </style>
 </head>
 <body>
@@ -400,9 +514,10 @@ $isStaff = ($isCoach || $isAdmin);
     </section>
     <?php } ?>
 
-    <!-- תצוגת לוח התוכנית שנבחרה (פרטי מרוץ מטרה, מרוצי ביניים ולוח שבועי מלא הניתן לעריכה חיה ע"י המאמן) -->
+    <!-- תצוגת לוח התוכנית שנבחרה (פרטי מרוץ מטרה, מרוצי ביניים, דפדוף שבועות ולוח שבועי) -->
     <section id="tpSelectedPlanWorkspace" class="rl_dash_card" style="display:none;">
-        <div id="tpPlanDetailHeader" style="border-bottom:1px solid #f3e8ff; padding-bottom:14px; margin-bottom:16px;"></div>
+        <div id="tpPlanDetailHeader" style="border-bottom:1px solid #f3e8ff; padding-bottom:14px; margin-bottom:14px;"></div>
+        <div id="tpWeeksNavBar" class="tp_weeks_nav_bar" style="display:none;"></div>
         <div id="tpPlanWeeksContainer"></div>
     </section>
 
@@ -489,8 +604,8 @@ $isStaff = ($isCoach || $isAdmin);
                 </div>
 
                 <div class="tp_field" style="margin-top:6px;">
-                    <label for="tpMetaCoachPlan">דגשים ותוכנית מרוץ מרכזית (תסונכרן לדשבורד של כל מתאמן שישתייך לתוכנית):</label>
-                    <textarea id="tpMetaCoachPlan" rows="2" class="tp_textarea" placeholder="דגשי חלוקת קצב, תזונה וג׳לים למרוץ המטרה..."></textarea>
+                    <label for="tpMetaCoachPlan">דגשים ותוכנית מרוץ כללית לתוכנית (תשמש כתבנית התחלתית — ניתן לערוך אישית לכל מתאמן בדשבורד או במכ״ם המאמן):</label>
+                    <textarea id="tpMetaCoachPlan" rows="2" class="tp_textarea" placeholder="דגשי חלוקת קצב, תזונה וג׳לים כלליים למרוץ המטרה..."></textarea>
                 </div>
             </div>
 
@@ -502,10 +617,16 @@ $isStaff = ($isCoach || $isAdmin);
                 <div id="tpIntermRacesRows"></div>
             </div>
 
-            <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:#3b0764; cursor:pointer; margin-bottom:10px;">
-                <input type="checkbox" id="tpMetaPropagateChk" checked>
-                סנכרן את מרוץ המטרה ומרוצי הביניים גם לדשבורד של כל המתאמנים שכבר משויכים לתוכנית זו
-            </label>
+            <div style="display:flex; flex-direction:column; gap:5px; margin-bottom:10px;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:#3b0764; cursor:pointer;">
+                    <input type="checkbox" id="tpMetaPropagateChk" checked onchange="$('#tpOverwritePersonalWrap').toggle(this.checked);">
+                    סנכרן את מרוץ המטרה ומרוצי הביניים לדשבורד של המתאמנים המשויכים לתוכנית (שומר על הערות מרוץ אישיות שכבר נכתבו למתאמן)
+                </label>
+                <label id="tpOverwritePersonalWrap" style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#64748b; cursor:pointer; padding-right:22px;">
+                    <input type="checkbox" id="tpMetaOverwritePersonalChk">
+                    דרוס גם הערות ותוכניות מרוץ אישיות קיימות בדגש הכללי של התוכנית
+                </label>
+            </div>
 
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;">
                 <button type="button" id="tpDeletePlanBtn" class="tp_btn" style="color:#be123c !important; border-color:#fecdd3; display:none;" onclick="deleteCurrentPlan();">🗑️ מחק תוכנית</button>
@@ -640,7 +761,14 @@ var gTpState = {
     activeSnapshot: null,
     garminConnected: false,
     selectedPlanId: 0,
-    planDetail: null
+    planDetail: null,
+    weekViewMode: 'timeline', // 'timeline' (רצף מהשבוע הנוכחי + שבועות עבר מקופלים) | 'single' (דפדוף שבוע-שבוע)
+    focusedWeekNum: 0,
+    currentWeekNum: 1,
+    totalWeeksCount: 1,
+    pastDrawerOpen: false,
+    expandedWeeks: {}, // weekNum -> boolean
+    lastInitPlanId: 0
 };
 
 function escTp(s) {
@@ -896,7 +1024,7 @@ function renderSelectedPlanDetail() {
     }
     $hdr.append($topRow);
 
-    // בניית גריד השבועות מתחילת התוכנית ועד סיומה (ראשון–שבת)
+    // בניית נתוני השבועות מתחילת התוכנית ועד סיומה (ראשון–שבת) + קיפול אוטומטי של שבועות שחלפו ודפדוף שבועי
     var workoutsByDate = {};
     $.each(d.workouts || [], function (_, w) {
         if (!workoutsByDate[w.workout_date]) workoutsByDate[w.workout_date] = [];
@@ -908,29 +1036,87 @@ function renderSelectedPlanDetail() {
     var startDt = new Date(parseInt(startParts[0], 10), parseInt(startParts[1], 10) - 1, parseInt(startParts[2], 10), 12, 0, 0);
     var endDt   = new Date(parseInt(endParts[0], 10), parseInt(endParts[1], 10) - 1, parseInt(endParts[2], 10), 12, 0, 0);
 
-    // עיגול ליום ראשון של השבוע הראשון ועד שבת של השבוע האחרון
     var firstSun = new Date(startDt.getTime() - (startDt.getDay() * 86400000));
     var lastSat  = new Date(endDt.getTime() + ((6 - endDt.getDay()) * 86400000));
 
     var todayNow = new Date();
-    var todayIso = todayNow.getFullYear() + '-' + ('0' + (todayNow.getMonth() + 1)).slice(-2) + '-' + ('0' + todayNow.getDate()).slice(-2);
+    var todayIso = toIsoLocal(todayNow);
     var hebDays  = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
+    var weeksMeta = [];
+    var detectedCurrentWk = 0;
+    var wIdx = 0;
+    for (var cs = new Date(firstSun.getTime()); cs <= lastSat && wIdx < 45; cs = new Date(cs.getTime() + 7 * 86400000)) {
+        wIdx++;
+        var wsIso = toIsoLocal(cs);
+        var ceDt  = new Date(cs.getTime() + 6 * 86400000);
+        var weIso = toIsoLocal(ceDt);
+        var isCur = (todayIso >= wsIso && todayIso <= weIso);
+        var isPast = (weIso < todayIso);
+        if (isCur) detectedCurrentWk = wIdx;
+
+        var wkKm = 0, wkCnt = 0;
+        for (var di = 0; di < 7; di++) {
+            var dIso = toIsoLocal(new Date(cs.getTime() + di * 86400000));
+            var dw = workoutsByDate[dIso] || [];
+            wkCnt += dw.length;
+            for (var k = 0; k < dw.length; k++) {
+                wkKm += Number(dw[k].planned_distance_km || 0);
+            }
+        }
+        weeksMeta.push({
+            weekNum: wIdx,
+            sunDate: new Date(cs.getTime()),
+            weekStartIso: wsIso,
+            weekEndIso: weIso,
+            isCurrentWeek: isCur,
+            isPastWeek: isPast,
+            totalKm: Math.round(wkKm * 10) / 10,
+            workoutsCount: wkCnt
+        });
+    }
+
+    var totalWeeks = weeksMeta.length || 1;
+    if (!detectedCurrentWk) {
+        if (weeksMeta.length && todayIso < weeksMeta[0].weekStartIso) {
+            detectedCurrentWk = 1;
+        } else {
+            detectedCurrentWk = totalWeeks;
+        }
+    }
+    gTpState.currentWeekNum = detectedCurrentWk;
+    gTpState.totalWeeksCount = totalWeeks;
+
+    // אתחול ראשוני בעת פתיחת תוכנית: קיפול אוטומטי של כל השבועות שכבר חלפו ומיקוד ישיר על השבוע הנוכחי!
+    if (gTpState.lastInitPlanId !== pid) {
+        gTpState.lastInitPlanId = pid;
+        gTpState.focusedWeekNum = detectedCurrentWk;
+        gTpState.pastDrawerOpen = false;
+        gTpState.expandedWeeks = {};
+        $.each(weeksMeta, function (_, wm) {
+            // שבועות שחלפו מקופלים אוטומטית; השבוע הנוכחי והבאים פתוחים
+            gTpState.expandedWeeks[wm.weekNum] = !wm.isPastWeek;
+        });
+    } else {
+        if (gTpState.focusedWeekNum < 1 || gTpState.focusedWeekNum > totalWeeks) {
+            gTpState.focusedWeekNum = detectedCurrentWk;
+        }
+    }
+
+    renderWeeksNavBar(weeksMeta);
+
     var $weeksWrap = $('#tpPlanWeeksContainer').empty();
-    var weekNum = 0;
+    var pastMetaList = $.grep(weeksMeta, function (wm) { return wm.isPastWeek; });
+    var activeAndFutureList = $.grep(weeksMeta, function (wm) { return !wm.isPastWeek; });
 
-    for (var curSun = new Date(firstSun.getTime()); curSun <= lastSat && weekNum < 40; curSun = new Date(curSun.getTime() + 7 * 86400000)) {
-        weekNum++;
-        var weekStartIso = toIsoLocal(curSun);
-        var curSat = new Date(curSun.getTime() + 6 * 86400000);
-        var weekEndIso = toIsoLocal(curSat);
-        var isCurrentWeek = (todayIso >= weekStartIso && todayIso <= weekEndIso);
+    function buildWeekBlockDom(wm) {
+        var weekNum = wm.weekNum;
+        var isExpanded = (gTpState.weekViewMode === 'single') ? true : !!gTpState.expandedWeeks[weekNum];
+        var isFocused  = (gTpState.focusedWeekNum === weekNum);
 
-        var weekTotalKm = 0;
         var $daysGrid = $('<div class="tp_days_grid"></div>');
-
         for (var dIdx = 0; dIdx < 7; dIdx++) {
-            var dayDt = new Date(curSun.getTime() + dIdx * 86400000);
+            var dayDt = new Date(wm.sunDate.getTime() + dIdx * 86400000);
             var dayIso = toIsoLocal(dayDt);
             var outside = (dayIso < p.start_date || dayIso > p.end_date);
             var isToday = (dayIso === todayIso);
@@ -948,7 +1134,6 @@ function renderSelectedPlanDetail() {
 
             var dayWorkouts = workoutsByDate[dayIso] || [];
             $.each(dayWorkouts, function (_, w) {
-                weekTotalKm += Number(w.planned_distance_km || 0);
                 var tc = getRunTypeColors(w.run_type_id);
                 var $chip = $('<div class="tp_workout_chip"></div>').css({
                     backgroundColor: tc.bg,
@@ -968,48 +1153,215 @@ function renderSelectedPlanDetail() {
                     $chip.append($('<div class="tp_w_desc"></div>').text(w.details));
                 }
 
-                $chip.on('click', function () {
-                    if (IS_STAFF) {
-                        openWorkoutEditorModal(pid, dayIso, w);
-                    } else {
-                        alert(w.title + (metaBits.length ? ('\n' + metaBits.join(' • ')) : '') + (w.details ? ('\n\n' + w.details) : ''));
-                    }
-                });
+                (function (capturedDayIso, capturedW, capturedMetaBits, capturedWkNum) {
+                    $chip.on('click', function () {
+                        gTpState.focusedWeekNum = capturedWkNum;
+                        if (IS_STAFF) {
+                            openWorkoutEditorModal(pid, capturedDayIso, capturedW);
+                        } else {
+                            alert(capturedW.title + (capturedMetaBits.length ? ('\n' + capturedMetaBits.join(' • ')) : '') + (capturedW.details ? ('\n\n' + capturedW.details) : ''));
+                        }
+                    });
+                })(dayIso, w, metaBits, weekNum);
                 $cell.append($chip);
             });
 
             if (IS_STAFF && !outside) {
-                (function (capturedIso) {
+                (function (capturedIso, capturedWkNum) {
                     var $addBtn = $('<button type="button" class="tp_add_day_btn">+ אימון</button>');
                     $addBtn.on('click', function () {
+                        gTpState.focusedWeekNum = capturedWkNum;
                         openWorkoutEditorModal(pid, capturedIso, null);
                     });
                     $cell.append($addBtn);
-                })(dayIso);
+                })(dayIso, weekNum);
             }
 
             $daysGrid.append($cell);
         }
 
-        var $wBlock = $('<div class="tp_week_block"></div>').toggleClass('is-current-week', isCurrentWeek);
-        var $wHdr = $('<div class="tp_week_header"></div>');
-        var wTitleHtml = '<strong style="font-family:\'Rubik\',sans-serif; font-size:14.5px; color:#2e1065;">שבוע ' + weekNum + ' (' + fmtDateShort(weekStartIso) + ' – ' + fmtDateShort(weekEndIso) + ')</strong>' +
-            (isCurrentWeek ? ' <span class="tp_plan_badge mine" style="margin-right:6px;">השבוע הנוכחי</span>' : '') +
-            ' <span style="font-size:13px; font-weight:800; color:#5b21b6; margin-right:10px;">סה״כ מתוכנן: ' + Math.round(weekTotalKm * 10) / 10 + ' ק״מ</span>';
-        $wHdr.append($('<div></div>').html(wTitleHtml));
+        var $wBlock = $('<div class="tp_week_block" id="tpWeekBlock_' + weekNum + '"></div>')
+            .toggleClass('is-current-week', wm.isCurrentWeek)
+            .toggleClass('is-past-week', wm.isPastWeek)
+            .toggleClass('is-collapsed', !isExpanded)
+            .toggleClass('is-focused-week', isFocused && gTpState.weekViewMode === 'timeline');
 
-        if (IS_STAFF) {
+        var $wHdr = $('<div class="tp_week_header"></div>');
+        var statusBadge = wm.isCurrentWeek
+            ? ' <span class="tp_plan_badge mine" style="margin-right:6px;">השבוע הנוכחי</span>'
+            : (wm.isPastWeek ? ' <span class="tp_plan_badge" style="background:#e2e8f0; color:#475569; margin-right:6px;">שבוע שחלף</span>' : '');
+        var wTitleHtml = '<strong style="font-family:Rubik,sans-serif; font-size:14.5px; color:#2e1065;">שבוע ' + weekNum + ' מתוך ' + totalWeeks + ' (' + fmtDateShort(wm.weekStartIso) + ' – ' + fmtDateShort(wm.weekEndIso) + ')</strong>' +
+            statusBadge +
+            ' <span style="font-size:13px; font-weight:800; color:#5b21b6; margin-right:10px;">סה״כ מתוכנן: ' + wm.totalKm + ' ק״מ (' + wm.workoutsCount + ' אימונים)</span>';
+        var $titleLeft = $('<div style="cursor:pointer;"></div>').html(wTitleHtml);
+
+        var $rightControls = $('<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"></div>');
+        if (IS_STAFF && weekNum < totalWeeks) {
             (function (capturedWeekStart, capturedWkNum) {
                 var $copyWkBtn = $('<button type="button" class="tp_btn" style="padding:3px 10px; font-size:12px;">📑 שכפל לשבוע ' + (capturedWkNum + 1) + '</button>');
-                $copyWkBtn.on('click', function () {
+                $copyWkBtn.on('click', function (ev) {
+                    ev.stopPropagation();
+                    gTpState.focusedWeekNum = capturedWkNum + 1;
                     copyWeekToNext(pid, capturedWeekStart, capturedWkNum);
                 });
-                $wHdr.append($copyWkBtn);
-            })(weekStartIso, weekNum);
+                $rightControls.append($copyWkBtn);
+            })(wm.weekStartIso, weekNum);
         }
 
+        if (gTpState.weekViewMode === 'timeline') {
+            var $foldBtn = $('<button type="button" class="tp_week_toggle_btn"></button>')
+                .text(isExpanded ? '▾ קפל שבוע' : '◀ פתח שבוע');
+            var toggleFn = function () {
+                var nowOpen = !$wBlock.hasClass('is-collapsed');
+                var nextOpen = !nowOpen;
+                gTpState.expandedWeeks[weekNum] = nextOpen;
+                $wBlock.toggleClass('is-collapsed', !nextOpen);
+                $foldBtn.text(nextOpen ? '▾ קפל שבוע' : '◀ פתח שבוע');
+            };
+            $foldBtn.on('click', function (ev) { ev.stopPropagation(); toggleFn(); });
+            $titleLeft.on('click', toggleFn);
+            $rightControls.append($foldBtn);
+        }
+
+        $wHdr.append($titleLeft).append($rightControls);
         $wBlock.append($wHdr).append($daysGrid);
-        $weeksWrap.append($wBlock);
+        return $wBlock;
+    }
+
+    // מצב 1: דפדוף שבוע-שבוע (מציג רק את השבוע שבפוקוס)
+    if (gTpState.weekViewMode === 'single') {
+        var targetMeta = weeksMeta[gTpState.focusedWeekNum - 1] || weeksMeta[0];
+        if (targetMeta) {
+            $weeksWrap.append(buildWeekBlockDom(targetMeta));
+        }
+        return;
+    }
+
+    // מצב 2 (ברירת מחדל): רצף מהשבוע הנוכחי — כל השבועות שכבר חלפו מקופלים במגירה עליונה כך שהלוח נפתח ישר על השבוע הנוכחי!
+    if (pastMetaList.length > 0 && activeAndFutureList.length > 0) {
+        var pastKmSum = 0;
+        $.each(pastMetaList, function (_, pm) { pastKmSum += pm.totalKm; });
+        pastKmSum = Math.round(pastKmSum * 10) / 10;
+
+        var $drawerBtn = $('<button type="button" class="tp_past_drawer_toggle"></button>');
+        var $pastContainer = $('<div id="tpPastWeeksDrawer"></div>').toggle(!!gTpState.pastDrawerOpen);
+
+        var updateDrawerBtnLabel = function () {
+            var arrow = gTpState.pastDrawerOpen ? '▴ הסתר שבועות שחלפו' : '▾ הצג שבועות שחלפו';
+            $drawerBtn.html(
+                '<span>📂 <strong>' + pastMetaList.length + ' שבועות אימון שכבר חלפו</strong> מקופלים אוטומטית (סה״כ ' + pastKmSum + ' ק״מ מתוכננים)</span>' +
+                '<span style="color:#6d28d9;">' + arrow + '</span>'
+            );
+        };
+        updateDrawerBtnLabel();
+
+        $drawerBtn.on('click', function () {
+            gTpState.pastDrawerOpen = !gTpState.pastDrawerOpen;
+            $pastContainer.slideToggle(160);
+            updateDrawerBtnLabel();
+        });
+
+        $.each(pastMetaList, function (_, pm) {
+            $pastContainer.append(buildWeekBlockDom(pm));
+        });
+        $weeksWrap.append($drawerBtn).append($pastContainer);
+
+        $.each(activeAndFutureList, function (_, fm) {
+            $weeksWrap.append(buildWeekBlockDom(fm));
+        });
+    } else {
+        // אם כל השבועות עתידיים או שכל התוכנית כבר הסתיימה
+        $.each(weeksMeta, function (_, wm) {
+            $weeksWrap.append(buildWeekBlockDom(wm));
+        });
+    }
+}
+
+function renderWeeksNavBar(weeksMeta) {
+    var $nav = $('#tpWeeksNavBar').empty();
+    if (!weeksMeta || !weeksMeta.length) {
+        $nav.hide();
+        return;
+    }
+    var total = weeksMeta.length;
+    var curFocus = gTpState.focusedWeekNum || gTpState.currentWeekNum || 1;
+
+    var $leftGrp = $('<div class="tp_weeks_pager_grp"></div>');
+    var $prevBtn = $('<button type="button" class="tp_btn" style="padding:5px 12px; font-size:12.5px;">שבוע קודם →</button>')
+        .prop('disabled', curFocus <= 1)
+        .css('opacity', curFocus <= 1 ? 0.45 : 1)
+        .on('click', function () { navigateToPlanWeek(curFocus - 1, true); });
+
+    var $sel = $('<select id="tpWeekJumpSelect" class="tp_week_jump_select" aria-label="קפיצה לשבוע בתוכנית"></select>');
+    $.each(weeksMeta, function (_, wm) {
+        var tag = wm.isCurrentWeek ? ' • השבוע הנוכחי ⭐' : (wm.isPastWeek ? ' (חלף)' : '');
+        $sel.append(
+            $('<option></option>')
+                .val(wm.weekNum)
+                .text('שבוע ' + wm.weekNum + ' מתוך ' + total + ' (' + fmtDateShort(wm.weekStartIso) + ' – ' + fmtDateShort(wm.weekEndIso) + ')' + tag)
+        );
+    });
+    $sel.val(String(curFocus));
+    $sel.on('change', function () {
+        navigateToPlanWeek(parseInt($(this).val(), 10) || 1, true);
+    });
+
+    var $nextBtn = $('<button type="button" class="tp_btn" style="padding:5px 12px; font-size:12.5px;">← שבוע הבא</button>')
+        .prop('disabled', curFocus >= total)
+        .css('opacity', curFocus >= total ? 0.45 : 1)
+        .on('click', function () { navigateToPlanWeek(curFocus + 1, true); });
+
+    $leftGrp.append($prevBtn, $sel, $nextBtn);
+
+    if (curFocus !== gTpState.currentWeekNum) {
+        var $goCurBtn = $('<button type="button" class="tp_btn tp_btn_primary" style="padding:5px 12px; font-size:12.5px;">🎯 קפוץ לשבוע הנוכחי</button>')
+            .on('click', function () { navigateToPlanWeek(gTpState.currentWeekNum, true); });
+        $leftGrp.append($goCurBtn);
+    }
+
+    var $rightGrp = $('<div class="tp_view_mode_pills" role="tablist" aria-label="מצב תצוגת שבועות"></div>');
+    var $modeTimeline = $('<button type="button" class="tp_view_mode_btn"></button>')
+        .toggleClass('active', gTpState.weekViewMode === 'timeline')
+        .text('📚 רצף מהשבוע הנוכחי')
+        .on('click', function () {
+            if (gTpState.weekViewMode === 'timeline') return;
+            gTpState.weekViewMode = 'timeline';
+            renderSelectedPlanDetail();
+        });
+    var $modeSingle = $('<button type="button" class="tp_view_mode_btn"></button>')
+        .toggleClass('active', gTpState.weekViewMode === 'single')
+        .text('📄 דפדוף שבוע-שבוע')
+        .on('click', function () {
+            if (gTpState.weekViewMode === 'single') return;
+            gTpState.weekViewMode = 'single';
+            renderSelectedPlanDetail();
+        });
+    $rightGrp.append($modeTimeline, $modeSingle);
+
+    $nav.append($leftGrp, $rightGrp).show();
+}
+
+function navigateToPlanWeek(targetWeekNum, shouldScroll) {
+    if (!gTpState.planDetail) return;
+    var total = gTpState.totalWeeksCount || 1;
+    targetWeekNum = Math.max(1, Math.min(total, targetWeekNum));
+    gTpState.focusedWeekNum = targetWeekNum;
+
+    // אם מדפדפים במצב רצף לשבוע שחלף — נפתח אוטומטית את מגירת שבועות העבר ואת אותו שבוע!
+    if (gTpState.weekViewMode === 'timeline') {
+        if (targetWeekNum < gTpState.currentWeekNum) {
+            gTpState.pastDrawerOpen = true;
+        }
+        gTpState.expandedWeeks[targetWeekNum] = true;
+    }
+
+    renderSelectedPlanDetail();
+
+    if (shouldScroll && gTpState.weekViewMode === 'timeline') {
+        var $el = $('#tpWeekBlock_' + targetWeekNum);
+        if ($el.length) {
+            $('html, body').animate({ scrollTop: Math.max(0, $el.offset().top - 90) }, 220);
+        }
     }
 }
 
@@ -1252,6 +1604,9 @@ function openPlanMetaModal(planId) {
         populateTargetRacePickerDropdown(0, '', '', 42.195);
         $('#tpDeletePlanBtn').hide();
     }
+    $('#tpMetaPropagateChk').prop('checked', true);
+    $('#tpMetaOverwritePersonalChk').prop('checked', false);
+    $('#tpOverwritePersonalWrap').show();
     $('#tpPlanMetaModal').css('display', 'flex');
 }
 
@@ -1451,7 +1806,8 @@ function savePlanMeta() {
         create_new_target_race: isNewTargetRace,
         coach_race_plan: $('#tpMetaCoachPlan').val(),
         intermediate_races_json: JSON.stringify(interm),
-        propagate_races_to_members: $('#tpMetaPropagateChk').is(':checked') ? 1 : 0
+        propagate_races_to_members: $('#tpMetaPropagateChk').is(':checked') ? 1 : 0,
+        overwrite_personal_notes: ($('#tpMetaPropagateChk').is(':checked') && $('#tpMetaOverwritePersonalChk').is(':checked')) ? 1 : 0
     }, function (res) {
         $('#tpSavePlanMetaBtn').prop('disabled', false).text('שמור תוכנית ✓');
         if (!res || !res.status || res.status.ecode !== 1) {
