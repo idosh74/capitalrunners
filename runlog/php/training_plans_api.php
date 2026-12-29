@@ -583,9 +583,110 @@ function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
 }
 
 /**
- * קריאה חתומה אל Garmin Training API (תומך גם ב-OAuth 2.0 Bearer וגם ב-OAuth 1.0a HMAC-SHA1)
+ * רענון אוטומטי של טוקן Garmin OAuth 2.0 PKCE באמצעות refresh_token ושמירתו חזרה ב-tl_garmin_connections
  */
-function tpCallGarminTrainingApi($method, $url, $jsonPayload, $garminConnRow, &$httpCodeOut, &$rawRespOut) {
+function tpRefreshGarminOAuth2Token($conn, $runnerId, &$garminConnRow) {
+    if (!function_exists('curl_init') || empty($garminConnRow['refresh_token'])) {
+        return false;
+    }
+    // אם פונקציית רענון כבר קיימת ב-garmin_config.php — ננצל אותה תחילה
+    if (function_exists('garminRefreshAccessToken')) {
+        try {
+            $res = garminRefreshAccessToken($conn, (int)$runnerId);
+            if (!empty($res) && is_string($res)) {
+                $garminConnRow['access_token'] = $res;
+                return true;
+            }
+            $reloaded = tpFindRunnerGarminConnection($conn, $runnerId);
+            if ($reloaded && !empty($reloaded['access_token'])) {
+                $garminConnRow = $reloaded;
+                return true;
+            }
+        } catch (Exception $e) {}
+    }
+
+    $clientId = defined('GARMIN_CLIENT_ID') ? GARMIN_CLIENT_ID : (defined('GARMIN_CONSUMER_KEY') ? GARMIN_CONSUMER_KEY : '');
+    $clientSecret = defined('GARMIN_CLIENT_SECRET') ? GARMIN_CLIENT_SECRET : (defined('GARMIN_CONSUMER_SECRET') ? GARMIN_CONSUMER_SECRET : '');
+    if ($clientId === '') {
+        return false;
+    }
+
+    $tokenUrls = array();
+    if (defined('GARMIN_TOKEN_URL') && GARMIN_TOKEN_URL !== '') {
+        $tokenUrls[] = GARMIN_TOKEN_URL;
+    }
+    $tokenUrls[] = 'https://diauth.garmin.com/di-oauth2-service/oauth/token';
+    $tokenUrls[] = 'https://connectapi.garmin.com/di-oauth2-service/oauth/token';
+    $tokenUrls = array_values(array_unique($tokenUrls));
+
+    $postFields = array(
+        'grant_type'    => 'refresh_token',
+        'client_id'     => $clientId,
+        'refresh_token' => trim((string)$garminConnRow['refresh_token'])
+    );
+    if ($clientSecret !== '') {
+        $postFields['client_secret'] = $clientSecret;
+    }
+
+    foreach ($tokenUrls as $tUrl) {
+        $ch = curl_init($tUrl);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, array(
+            'Content-Type: application/x-www-form-urlencoded',
+            'Accept: application/json'
+        ));
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postFields));
+        $raw = (string)curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($code >= 200 && $code < 300) {
+            $dec = @json_decode($raw, true);
+            if (is_array($dec) && !empty($dec['access_token'])) {
+                $newAcc = trim((string)$dec['access_token']);
+                $newRef = !empty($dec['refresh_token']) ? trim((string)$dec['refresh_token']) : trim((string)$garminConnRow['refresh_token']);
+                $expSec = !empty($dec['expires_in']) ? (int)$dec['expires_in'] : 86400;
+                $newExpDt = date('Y-m-d H:i:s', time() + max(300, $expSec - 60));
+
+                $garminConnRow['access_token'] = $newAcc;
+                $garminConnRow['refresh_token'] = $newRef;
+
+                // שמירה בטוחה לפי העמודות הקיימות בטבלה tl_garmin_connections
+                try {
+                    $cols = array();
+                    $stC = $conn->query("SHOW COLUMNS FROM tl_garmin_connections");
+                    while ($stC && ($cr = $stC->fetch(PDO::FETCH_ASSOC))) {
+                        $cols[$cr['Field']] = true;
+                    }
+                    $setParts = array('access_token = :at', 'refresh_token = :rt');
+                    $params = array(':at' => $newAcc, ':rt' => $newRef, ':rid' => (int)$runnerId);
+                    foreach (array('token_expires_at', 'expires_at') as $ec) {
+                        if (isset($cols[$ec])) {
+                            $setParts[] = "`$ec` = :exp";
+                            $params[':exp'] = $newExpDt;
+                            break;
+                        }
+                    }
+                    if (isset($cols['updated_at'])) {
+                        $setParts[] = "updated_at = NOW()";
+                    }
+                    $conn->prepare("UPDATE tl_garmin_connections SET " . implode(', ', $setParts) . " WHERE runner_id = :rid")
+                         ->execute($params);
+                } catch (Exception $ignore) {}
+
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * קריאה חתומה אל Garmin Training API עם רענון OAuth2 אוטומטי במידת הצורך
+ */
+function tpCallGarminTrainingApi($conn, $runnerId, $method, $url, $jsonPayload, &$garminConnRow, &$httpCodeOut, &$rawRespOut) {
     $httpCodeOut = 0;
     $rawRespOut = '';
     if (!function_exists('curl_init')) {
@@ -593,73 +694,60 @@ function tpCallGarminTrainingApi($method, $url, $jsonPayload, $garminConnRow, &$
         return false;
     }
 
-    // זיהוי מפתחות האפליקציה מקבועים ב-garmin_config.php
-    $consumerKey = '';
-    $consumerSecret = '';
-    foreach (array('GARMIN_CONSUMER_KEY', 'GARMIN_CLIENT_ID', 'RL_GARMIN_CONSUMER_KEY') as $ck) {
-        if (defined($ck) && constant($ck) !== '') { $consumerKey = constant($ck); break; }
-    }
-    foreach (array('GARMIN_CONSUMER_SECRET', 'GARMIN_CLIENT_SECRET', 'RL_GARMIN_CONSUMER_SECRET') as $cs) {
-        if (defined($cs) && constant($cs) !== '') { $consumerSecret = constant($cs); break; }
-    }
-
-    // זיהוי הטוקן של המתאמן מתוך שורת החיבור של גרמין במסד הנתונים
-    $accessToken = '';
-    $tokenSecret = '';
-    foreach (array('access_token', 'oauth_token', 'user_access_token', 'token') as $tk) {
-        if (!empty($garminConnRow[$tk])) { $accessToken = trim((string)$garminConnRow[$tk]); break; }
-    }
-    foreach (array('token_secret', 'oauth_token_secret', 'access_token_secret') as $ts) {
-        if (!empty($garminConnRow[$ts])) { $tokenSecret = trim((string)$garminConnRow[$ts]); break; }
+    // בדיקה יזומה אם הטוקן כבר פג תוקף לפי עמודת token_expires_at / expires_at
+    foreach (array('token_expires_at', 'expires_at') as $expCol) {
+        if (!empty($garminConnRow[$expCol])) {
+            $expTs = strtotime((string)$garminConnRow[$expCol]);
+            if ($expTs !== false && $expTs <= (time() + 60)) {
+                tpRefreshGarminOAuth2Token($conn, $runnerId, $garminConnRow);
+            }
+            break;
+        }
     }
 
-    if ($accessToken === '') {
-        $rawRespOut = 'לא נמצא טוקן גישה פעיל לשעון Garmin עבור מתאמן זה.';
-        return false;
-    }
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $accessToken = '';
+        foreach (array('access_token', 'oauth_token', 'user_access_token', 'token') as $tk) {
+            if (!empty($garminConnRow[$tk])) { $accessToken = trim((string)$garminConnRow[$tk]); break; }
+        }
+        if ($accessToken === '') {
+            if ($attempt === 0 && !empty($garminConnRow['refresh_token']) && tpRefreshGarminOAuth2Token($conn, $runnerId, $garminConnRow)) {
+                continue;
+            }
+            $rawRespOut = 'לא נמצא טוקן גישה פעיל לשעון Garmin עבור מתאמן זה.';
+            return false;
+        }
 
-    $headers = array('Content-Type: application/json', 'Accept: application/json');
-
-    // אם קיים token_secret נחתום ב-OAuth 1.0a; אחרת OAuth 2.0 Bearer (Garmin OAuth2 PKCE)
-    if ($tokenSecret !== '' && $consumerKey !== '' && $consumerSecret !== '') {
-        $oauthParams = array(
-            'oauth_consumer_key'     => $consumerKey,
-            'oauth_nonce'            => bin2hex(openssl_random_pseudo_bytes(12)),
-            'oauth_signature_method' => 'HMAC-SHA1',
-            'oauth_timestamp'        => (string)time(),
-            'oauth_token'            => $accessToken,
-            'oauth_version'          => '1.0'
+        $headers = array(
+            'Content-Type: application/json',
+            'Accept: application/json',
+            'Authorization: Bearer ' . $accessToken
         );
-        ksort($oauthParams);
-        $paramPairs = array();
-        foreach ($oauthParams as $k => $v) {
-            $paramPairs[] = rawurlencode($k) . '=' . rawurlencode($v);
-        }
-        $baseUrl = strtok($url, '?');
-        $baseString = strtoupper($method) . '&' . rawurlencode($baseUrl) . '&' . rawurlencode(implode('&', $paramPairs));
-        $signingKey = rawurlencode($consumerSecret) . '&' . rawurlencode($tokenSecret);
-        $oauthParams['oauth_signature'] = base64_encode(hash_hmac('sha1', $baseString, $signingKey, true));
 
-        $authHeaderParts = array();
-        foreach ($oauthParams as $k => $v) {
-            $authHeaderParts[] = rawurlencode($k) . '="' . rawurlencode($v) . '"';
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        if ($jsonPayload !== null) {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($jsonPayload, JSON_UNESCAPED_UNICODE));
         }
-        $headers[] = 'Authorization: OAuth ' . implode(', ', $authHeaderParts);
-    } else {
-        $headers[] = 'Authorization: Bearer ' . $accessToken;
-    }
+        $rawRespOut = (string)curl_exec($ch);
+        $httpCodeOut = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
 
-    $ch = curl_init($url);
-    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    if ($jsonPayload !== null) {
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($jsonPayload, JSON_UNESCAPED_UNICODE));
+        if ($httpCodeOut >= 200 && $httpCodeOut < 300) {
+            return true;
+        }
+
+        // אם התקבל 401 (פג תוקף access_token), נרענן מול Garmin וננסה מיד פעם נוספת!
+        if ($httpCodeOut === 401 && $attempt === 0 && !empty($garminConnRow['refresh_token'])) {
+            if (tpRefreshGarminOAuth2Token($conn, $runnerId, $garminConnRow)) {
+                continue;
+            }
+        }
+        break;
     }
-    $rawRespOut = (string)curl_exec($ch);
-    $httpCodeOut = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     return ($httpCodeOut >= 200 && $httpCodeOut < 300);
 }
@@ -1043,37 +1131,69 @@ try {
                 $workoutsToPush = $stW->fetchAll(PDO::FETCH_ASSOC);
             }
 
+            // שליפת מזהי אימונים שכבר נדחפו בעבר כדי למנוע כפילויות בעדכון אימון קיים
+            $prevPushedByWid = array();
+            $stPrevP = $conn->prepare("SELECT plan_workout_id, garmin_workout_id, garmin_schedule_id FROM tl_garmin_pushed_workouts WHERE runner_id = :rid");
+            $stPrevP->execute(array(':rid' => $tid));
+            while ($ppr = $stPrevP->fetch(PDO::FETCH_ASSOC)) {
+                $prevPushedByWid[(int)$ppr['plan_workout_id']] = $ppr;
+            }
+
             foreach ($workoutsToPush as $wk) {
+                $widInt = (int)$wk['id'];
+                // אם אימון זה כבר נדחף בעבר והמאמן עדכן אותו — נסיר קודם את העותק הקודם מיומן השעון
+                if (!empty($prevPushedByWid[$widInt]['garmin_workout_id'])) {
+                    $oldGwId = $prevPushedByWid[$widInt]['garmin_workout_id'];
+                    $delCode = 0; $delResp = '';
+                    tpCallGarminTrainingApi($conn, $tid, 'DELETE', 'https://apis.garmin.com/workoutportal/workout/v2/' . rawurlencode($oldGwId), null, $gConn, $delCode, $delResp);
+                    if ($delCode === 404) {
+                        tpCallGarminTrainingApi($conn, $tid, 'DELETE', 'https://apis.garmin.com/training-api/workout/v2/' . rawurlencode($oldGwId), null, $gConn, $delCode, $delResp);
+                    }
+                }
+
                 $payload = tpBuildGarminWorkoutPayload($wk, $runnerPaceSec);
                 $httpCode = 0;
                 $rawResp = '';
-                $okCreate = tpCallGarminTrainingApi('POST', 'https://apis.garmin.com/workoutportal/workout/v2', $payload, $gConn, $httpCode, $rawResp);
+                $okCreate = tpCallGarminTrainingApi($conn, $tid, 'POST', 'https://apis.garmin.com/workoutportal/workout/v2', $payload, $gConn, $httpCode, $rawResp);
+                if (!$okCreate && $httpCode === 404) {
+                    $okCreate = tpCallGarminTrainingApi($conn, $tid, 'POST', 'https://apis.garmin.com/training-api/workout/v2', $payload, $gConn, $httpCode, $rawResp);
+                }
 
                 if (!$okCreate) {
                     if ($httpCode === 401 || $httpCode === 403) {
-                        $errors[] = 'שרת Garmin החזיר קוד ' . $httpCode . ' — יש לוודא שבפורטל המפתחים של Garmin מופעלת הרשאת Training API עבור המפתח שלך, ושהמתאמן אישר חיבור מחדש עם הרשאת אימונים.';
+                        $errors[] = 'Garmin החזיר קוד ' . $httpCode . ' — לאחר סימון Training כ-Enabled בפורטל של Garmin, יש ללחוץ פעם אחת בדשבורד על "⌚ Garmin מחובר (ניתוק)" ולחבר מחדש כדי לאשר הרשאת שליחת אימונים לשעון.';
                     } else {
-                        $errors[] = 'שגיאת תקשורת מול Garmin Training API (קוד ' . $httpCode . ').';
+                        $shortBody = mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($rawResp))), 0, 120, 'UTF-8');
+                        $errors[] = 'שגיאה מול Garmin Training API (קוד ' . $httpCode . ($shortBody !== '' ? ': ' . $shortBody : '') . ').';
                     }
                     break;
                 }
 
                 $decoded = @json_decode($rawResp, true);
-                $gWorkoutId = (is_array($decoded) && !empty($decoded['workoutId'])) ? (string)$decoded['workoutId'] : '';
+                $gWorkoutId = '';
+                if (is_array($decoded)) {
+                    if (!empty($decoded['workoutId'])) $gWorkoutId = (string)$decoded['workoutId'];
+                    elseif (!empty($decoded['id'])) $gWorkoutId = (string)$decoded['id'];
+                }
                 $gSchedId = '';
 
                 // שיבוץ האימון לתאריך המדויק ביומן Garmin Connect של המתאמן
                 if ($gWorkoutId !== '') {
                     $schedPayload = array(
-                        'workoutId' => $gWorkoutId,
+                        'workoutId' => is_numeric($gWorkoutId) ? (int)$gWorkoutId : $gWorkoutId,
                         'date'      => $wk['workout_date']
                     );
                     $sCode = 0;
                     $sResp = '';
-                    if (tpCallGarminTrainingApi('POST', 'https://apis.garmin.com/training-api/schedule/', $schedPayload, $gConn, $sCode, $sResp)) {
+                    $okSched = tpCallGarminTrainingApi($conn, $tid, 'POST', 'https://apis.garmin.com/training-api/schedule/', $schedPayload, $gConn, $sCode, $sResp);
+                    if (!$okSched && ($sCode === 404 || $sCode === 405)) {
+                        $okSched = tpCallGarminTrainingApi($conn, $tid, 'POST', 'https://apis.garmin.com/workoutportal/schedule/v2', $schedPayload, $gConn, $sCode, $sResp);
+                    }
+                    if ($okSched) {
                         $sDec = @json_decode($sResp, true);
-                        if (is_array($sDec) && !empty($sDec['workoutScheduleId'])) {
-                            $gSchedId = (string)$sDec['workoutScheduleId'];
+                        if (is_array($sDec)) {
+                            if (!empty($sDec['workoutScheduleId'])) $gSchedId = (string)$sDec['workoutScheduleId'];
+                            elseif (!empty($sDec['scheduleId'])) $gSchedId = (string)$sDec['scheduleId'];
                         }
                     }
                 }
