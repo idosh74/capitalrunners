@@ -1105,3 +1105,313 @@ applyFilterToDom();
 })();
 });
 }
+
+
+/* ==========================================================================
+   Capital Runners — Dynamic Event Albums Gallery & WebP Auto-Upgrade
+   ========================================================================== */
+(function () {
+    var isEn = ((document.documentElement.lang || '').toLowerCase() === 'en');
+    var rootPrefix = isEn ? '../' : './';
+    var apiUrl = rootPrefix + 'runlog/php/public_gallery_api.php?action=list_public&include_photos=1';
+
+    var state = {
+        albums: [],
+        filter: 'all',
+        activeAlbumIdx: -1,
+        activePhotoIdx: 0,
+        isAdmin: false
+    };
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function resolveImg(rel) {
+        if (!rel) return rootPrefix + 'hero.jpeg';
+        if (/^https?:\/\//i.test(rel)) return rel;
+        return rootPrefix + String(rel).replace(/^\.\.?\//, '');
+    }
+
+    function upgradeCoreImagesToWebp(coreMap) {
+        if (!coreMap) return;
+        document.querySelectorAll('img[src]').forEach(function (img) {
+            var s = img.getAttribute('src') || '';
+            if (coreMap.hero && /(^|\/)hero\.jpe?g$/i.test(s)) {
+                img.setAttribute('src', s.replace(/hero\.jpe?g$/i, 'hero.webp'));
+            } else if (coreMap.team1 && /(^|\/)team1\.jpe?g$/i.test(s)) {
+                img.setAttribute('src', s.replace(/team1\.jpe?g$/i, 'team1.webp'));
+            } else if (coreMap.race && /(^|\/)race\.jpe?g$/i.test(s)) {
+                img.setAttribute('src', s.replace(/race\.jpe?g$/i, 'race.webp'));
+            } else if (coreMap.logo && /(^|\/)logo\.jpe?g$/i.test(s)) {
+                img.setAttribute('src', s.replace(/logo\.jpe?g$/i, 'logo.webp'));
+            }
+        });
+    }
+
+    function getFilteredAlbums() {
+        return state.albums.filter(function (a) {
+            if (!a.show_on_home && state.filter === 'all') return false;
+            if (state.filter === 'all') return true;
+            return a.category_key === state.filter;
+        });
+    }
+
+    function renderFilterPills() {
+        var bar = document.getElementById('home-gallery-filters');
+        if (!bar) return;
+        var cats = isEn ? [
+            { k: 'all',             lbl: 'All Events' },
+            { k: 'world_marathons', lbl: '🌍 Marathons Abroad' },
+            { k: 'races',           lbl: '🏁 Races in Israel' },
+            { k: 'workouts',        lbl: '🏟️ Workouts' },
+            { k: 'community',       lbl: '💜 Community' }
+        ] : [
+            { k: 'all',             lbl: 'כל האירועים' },
+            { k: 'world_marathons', lbl: '🌍 מרתונים בעולם' },
+            { k: 'races',           lbl: '🏁 תחרויות בישראל' },
+            { k: 'workouts',        lbl: '🏟️ אימונים בירושלים' },
+            { k: 'community',       lbl: '💜 הווי וקהילה' }
+        ];
+        var html = '';
+        cats.forEach(function (c) {
+            var active = (state.filter === c.k);
+            var cls = active
+                ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm cursor-pointer'
+                : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple cursor-pointer';
+            html += '<button type="button" data-gal-cat="' + c.k + '" class="gal-filter-btn ' + cls + '">' + c.lbl + '</button>';
+        });
+        bar.innerHTML = html;
+        bar.querySelectorAll('.gal-filter-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                state.filter = btn.getAttribute('data-gal-cat') || 'all';
+                renderFilterPills();
+                renderAlbumsGrid();
+            });
+        });
+
+        var admSlot = document.getElementById('home-gallery-admin-slot');
+        if (admSlot) {
+            if (state.isAdmin) {
+                admSlot.innerHTML = '<a href="' + rootPrefix + 'runlog/gallery_admin.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#1E1035] font-extrabold text-xs sm:text-sm shadow transition">' +
+                    (isEn ? '⚙️ Manage Albums & Upload Folder' : '⚙️ ניהול גלריה והעלאת תיקיית אירוע') + '</a>';
+            } else {
+                admSlot.innerHTML = '';
+            }
+        }
+    }
+
+    function renderAlbumsGrid() {
+        var grid = document.getElementById('home-gallery-grid');
+        if (!grid || !state.albums.length) return;
+        var list = getFilteredAlbums();
+        if (!list.length) {
+            grid.innerHTML = '<div class="col-span-full text-center py-10 text-slate-500 font-bold text-sm">' +
+                (isEn ? 'No albums in this category yet — switch to All Events above.' : 'עדיין אין תיקיות אירועים בקטגוריה זו — בחרו "כל האירועים" למעלה.') +
+            '</div>';
+            return;
+        }
+        var alignCls = isEn ? 'text-left' : 'text-right';
+        var html = '';
+        list.forEach(function (a) {
+            var catTxt = isEn ? (a.category_label_en || a.category_label) : a.category_label;
+            var titleTxt = isEn ? (a.title_en || a.title) : a.title;
+            var dateBadge = a.date_display ? (' • ' + a.date_display) : '';
+            var countTxt = (a.photo_count || (a.photos ? a.photos.length : 1));
+            var countPill = isEn ? (countTxt + (countTxt === 1 ? ' photo' : ' photos')) : (countTxt + (countTxt === 1 ? ' תמונה' : ' תמונות'));
+            var coverSrc = resolveImg(a.cover_thumb_path || a.cover_path);
+
+            html += '<button type="button" data-open-album="' + a.id + '" class="gal-album-card group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 ' + alignCls + ' focus:outline-none cursor-pointer">' +
+                '<img src="' + esc(coverSrc) + '" alt="' + esc(titleTxt) + '" width="' + (a.cover_w || 1200) + '" height="' + (a.cover_h || 800) + '" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">' +
+                '<div class="absolute inset-0 bg-gradient-to-t from-plum-950/90 via-plum-950/25 to-transparent"></div>' +
+                '<span class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-plum-950/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-extrabold">📸 ' + esc(countPill) + '</span>' +
+                '<div class="absolute bottom-4 inset-x-5 flex items-end justify-between gap-2 text-white">' +
+                    '<div class="min-w-0">' +
+                        '<span class="block text-[11px] font-extrabold text-club-lilac uppercase tracking-wider truncate">' + esc(catTxt + dateBadge) + '</span>' +
+                        '<p class="font-display font-extrabold text-base sm:text-lg leading-snug truncate">' + esc(titleTxt) + '</p>' +
+                    '</div>' +
+                    '<span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-club-magenta transition shrink-0">' +
+                        '<svg class="w-4 h-4"><use href="#cr-icon-zoom"/></svg>' +
+                    '</span>' +
+                '</div>' +
+            '</button>';
+        });
+        grid.innerHTML = html;
+        grid.querySelectorAll('.gal-album-card').forEach(function (card) {
+            card.addEventListener('click', function () {
+                var aid = parseInt(card.getAttribute('data-open-album'), 10);
+                openAlbumModalById(aid, 0);
+            });
+        });
+    }
+
+    function ensureAlbumModalDom() {
+        var existing = document.getElementById('album-viewer-modal');
+        if (existing) return existing;
+        var wrap = document.createElement('div');
+        wrap.id = 'album-viewer-modal';
+        wrap.className = 'fixed inset-0 z-[70] hidden bg-plum-950/95 backdrop-blur-md flex flex-col overflow-y-auto p-3 sm:p-6';
+        wrap.innerHTML =
+            '<div class="max-w-6xl w-full mx-auto my-auto bg-[#1A0B2E] border border-purple-400/25 rounded-3xl shadow-2xl overflow-hidden text-white" onclick="event.stopPropagation()">' +
+                '<div class="px-5 sm:px-7 py-4 bg-[#120721] border-b border-purple-400/20 flex flex-wrap items-center justify-between gap-3">' +
+                    '<div class="min-w-0">' +
+                        '<div id="avm-cat" class="text-xs font-extrabold text-club-lilac uppercase tracking-wider"></div>' +
+                        '<h3 id="avm-title" class="font-display font-black text-lg sm:text-2xl text-white leading-tight"></h3>' +
+                        '<p id="avm-desc" class="text-xs sm:text-sm text-purple-200/85 mt-0.5"></p>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-2 shrink-0">' +
+                        '<span id="avm-counter" class="px-3 py-1 rounded-full bg-white/10 text-xs font-extrabold text-purple-200" dir="ltr"></span>' +
+                        '<button type="button" id="avm-close-btn" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-club-magenta text-white font-extrabold flex items-center justify-center transition cursor-pointer">✕</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="p-4 sm:p-6 space-y-5">' +
+                    '<div class="relative flex items-center justify-center bg-[#120721] rounded-2xl border border-white/10 overflow-hidden min-h-[260px] sm:min-h-[420px]">' +
+                        '<button type="button" id="avm-prev-photo" aria-label="Previous photo" class="absolute right-3 z-10 w-10 h-10 rounded-full bg-plum-950/80 hover:bg-club-magenta border border-white/25 text-white font-black flex items-center justify-center transition cursor-pointer">❯</button>' +
+                        '<img id="avm-main-img" src="" alt="" class="max-h-[64vh] w-auto max-w-full object-contain block mx-auto">' +
+                        '<button type="button" id="avm-next-photo" aria-label="Next photo" class="absolute left-3 z-10 w-10 h-10 rounded-full bg-plum-950/80 hover:bg-club-magenta border border-white/25 text-white font-black flex items-center justify-center transition cursor-pointer">❮</button>' +
+                    '</div>' +
+                    '<p id="avm-caption" class="text-center text-sm font-bold text-purple-100 empty:hidden"></p>' +
+                    '<div id="avm-thumbs-strip" class="flex items-center gap-2.5 overflow-x-auto pb-2 pt-1"></div>' +
+                    '<div class="pt-4 border-t border-purple-400/20 space-y-2.5">' +
+                        '<div class="text-xs font-extrabold text-purple-300 uppercase tracking-wider">' + (isEn ? 'Switch to another event album:' : 'מעבר מהיר לעוד אירועים ותחרויות:') + '</div>' +
+                        '<div id="avm-other-albums" class="flex flex-wrap items-center gap-2"></div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(wrap);
+
+        wrap.addEventListener('click', closeAlbumModal);
+        document.getElementById('avm-close-btn').addEventListener('click', closeAlbumModal);
+        document.getElementById('avm-prev-photo').addEventListener('click', function () { stepPhoto(-1); });
+        document.getElementById('avm-next-photo').addEventListener('click', function () { stepPhoto(1); });
+        document.addEventListener('keydown', function (e) {
+            if (wrap.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeAlbumModal();
+            else if (e.key === 'ArrowLeft') stepPhoto(isEn ? -1 : 1);
+            else if (e.key === 'ArrowRight') stepPhoto(isEn ? 1 : -1);
+        });
+        return wrap;
+    }
+
+    function closeAlbumModal() {
+        var m = document.getElementById('album-viewer-modal');
+        if (m) m.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    function stepPhoto(delta) {
+        var alb = state.albums[state.activeAlbumIdx];
+        if (!alb || !alb.photos || !alb.photos.length) return;
+        var n = alb.photos.length;
+        state.activePhotoIdx = (state.activePhotoIdx + delta + n) % n;
+        renderModalContent();
+    }
+
+    function openAlbumModalById(albumId, photoIdx) {
+        var idx = -1;
+        for (var i = 0; i < state.albums.length; i++) {
+            if (Number(state.albums[i].id) === Number(albumId)) { idx = i; break; }
+        }
+        if (idx === -1) return;
+        state.activeAlbumIdx = idx;
+        state.activePhotoIdx = photoIdx || 0;
+        var m = ensureAlbumModalDom();
+        renderModalContent();
+        m.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function renderModalContent() {
+        var alb = state.albums[state.activeAlbumIdx];
+        if (!alb) return;
+        var photos = (alb.photos && alb.photos.length)
+            ? alb.photos
+            : [{ id: 0, file_path: alb.cover_path, thumb_path: alb.cover_thumb_path, caption: alb.title }];
+        if (state.activePhotoIdx >= photos.length) state.activePhotoIdx = 0;
+        var cur = photos[state.activePhotoIdx];
+
+        var catTxt = isEn ? (alb.category_label_en || alb.category_label) : alb.category_label;
+        var titleTxt = isEn ? (alb.title_en || alb.title) : alb.title;
+        document.getElementById('avm-cat').textContent = catTxt + (alb.date_display ? (' • ' + alb.date_display) : '');
+        document.getElementById('avm-title').textContent = titleTxt;
+        document.getElementById('avm-desc').textContent = alb.description || '';
+        document.getElementById('avm-counter').textContent = (state.activePhotoIdx + 1) + ' / ' + photos.length;
+
+        var mainImg = document.getElementById('avm-main-img');
+        mainImg.src = resolveImg(cur.file_path);
+        mainImg.alt = cur.caption || titleTxt;
+        document.getElementById('avm-caption').textContent = cur.caption || '';
+
+        var prevBtn = document.getElementById('avm-prev-photo');
+        var nextBtn = document.getElementById('avm-next-photo');
+        prevBtn.style.display = photos.length > 1 ? 'flex' : 'none';
+        nextBtn.style.display = photos.length > 1 ? 'flex' : 'none';
+
+        // Thumbnails strip
+        var strip = document.getElementById('avm-thumbs-strip');
+        if (photos.length > 1) {
+            var thHtml = '';
+            photos.forEach(function (p, pIdx) {
+                var act = (pIdx === state.activePhotoIdx);
+                var bCls = act ? 'border-pink-400 ring-2 ring-pink-400 opacity-100' : 'border-white/20 opacity-60 hover:opacity-100';
+                thHtml += '<button type="button" data-pidx="' + pIdx + '" class="avm-thumb-btn shrink-0 w-16 h-16 sm:w-20 sm:h-16 rounded-xl overflow-hidden border-2 ' + bCls + ' transition cursor-pointer">' +
+                    '<img src="' + esc(resolveImg(p.thumb_path || p.file_path)) + '" alt="" class="w-full h-full object-cover">' +
+                '</button>';
+            });
+            strip.innerHTML = thHtml;
+            strip.style.display = 'flex';
+            strip.querySelectorAll('.avm-thumb-btn').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    state.activePhotoIdx = parseInt(b.getAttribute('data-pidx'), 10) || 0;
+                    renderModalContent();
+                });
+            });
+        } else {
+            strip.innerHTML = '';
+            strip.style.display = 'none';
+        }
+
+        // Switcher for other event albums
+        var othersEl = document.getElementById('avm-other-albums');
+        var oHtml = '';
+        state.albums.forEach(function (other) {
+            var isCur = (Number(other.id) === Number(alb.id));
+            var oTitle = isEn ? (other.title_en || other.title) : other.title;
+            var oCat = isEn ? (other.category_label_en || other.category_label) : other.category_label;
+            var cls = isCur
+                ? 'px-3.5 py-1.5 rounded-full bg-club-gradient text-white text-xs font-extrabold shadow cursor-default'
+                : 'px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-purple-300/25 text-purple-100 text-xs font-bold transition cursor-pointer';
+            oHtml += '<button type="button" data-switch-alb="' + other.id + '" class="avm-alb-chip ' + cls + '">' +
+                esc(oCat + ' — ' + oTitle) + ' (' + (other.photo_count || 1) + ')' +
+            '</button>';
+        });
+        othersEl.innerHTML = oHtml;
+        othersEl.querySelectorAll('.avm-alb-chip').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                var nextId = parseInt(chip.getAttribute('data-switch-alb'), 10);
+                if (nextId && nextId !== Number(alb.id)) {
+                    openAlbumModalById(nextId, 0);
+                }
+            });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!document.getElementById('home-gallery-grid')) return;
+        fetch(apiUrl, { cache: 'no-store', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.status || Number(res.status.ecode) !== 0 || !res.data) return;
+                upgradeCoreImagesToWebp(res.data.core_webp);
+                state.isAdmin = !!(res.data.viewer && res.data.viewer.is_admin);
+                state.albums = res.data.albums || [];
+                if (state.albums.length) {
+                    renderFilterPills();
+                    renderAlbumsGrid();
+                }
+            })
+            .catch(function () {});
+    });
+})();
