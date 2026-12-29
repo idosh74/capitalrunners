@@ -258,10 +258,13 @@ if (!$isCoach && !$isAdmin) {
     font-family: "Assistant", sans-serif;
     font-size: 13.5px;
     font-weight: 800;
-    padding: 6px 14px;
+    padding: 6px 13px;
     border-radius: 999px;
     cursor: pointer;
     transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .cr_filter_pill:hover {
@@ -275,6 +278,20 @@ if (!$isCoach && !$isAdmin) {
     box-shadow: 0 4px 10px rgba(109, 40, 217, 0.22);
 }
 
+.cr_pill_cnt {
+    padding: 0 6px;
+    border-radius: 999px;
+    font-family: "Rubik", sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(109, 40, 217, 0.12);
+    color: inherit;
+}
+.cr_filter_pill.active .cr_pill_cnt {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
 .cr_search_wrap {
     display: flex;
     align-items: center;
@@ -283,7 +300,7 @@ if (!$isCoach && !$isAdmin) {
 }
 
 .cr_search_input {
-    min-width: 210px;
+    min-width: 200px;
     height: 36px;
     padding: 4px 14px;
     border: 1px solid #d8b4fe;
@@ -306,16 +323,16 @@ if (!$isCoach && !$isAdmin) {
     width: 100%;
     border-collapse: collapse;
     text-align: right;
-    font-size: 14.5px;
+    font-size: 14px;
 }
 
 .cr_table thead th {
     background: #2e1065;
     color: #ffffff;
     font-family: "Rubik", sans-serif;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
-    padding: 12px 13px;
+    padding: 12px 11px;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
@@ -355,7 +372,7 @@ if (!$isCoach && !$isAdmin) {
 }
 
 .cr_table tbody td {
-    padding: 11px 13px;
+    padding: 10px 11px;
     vertical-align: middle;
 }
 
@@ -367,20 +384,123 @@ if (!$isCoach && !$isAdmin) {
 
 .cr_runner_name {
     font-family: "Rubik", sans-serif;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 800;
     color: #1e1035;
 }
 
-.cr_runner_race {
+/* עמודות מרוץ מטרה ומרוצים קרובים */
+.cr_race_col {
+    min-width: 175px;
+    max-width: 235px;
+}
+
+.cr_race_box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cr_race_title_line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.cr_race_name {
+    font-family: "Rubik", sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #2e1065;
+}
+
+.cr_race_cd_badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #ede9fe;
+    color: #5b21b6;
+    white-space: nowrap;
+}
+.cr_race_cd_badge.is-soon {
+    background: #fce7f3;
+    color: #be185d;
+    border: 1px solid #f9a8d4;
+}
+.cr_race_cd_badge.is-past {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.cr_race_meta_line {
     font-size: 12px;
     font-weight: 700;
-    color: #6d28d9;
+    color: #475569;
+}
+
+.cr_plan_snippet {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #065f46;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 3px 7px;
+    max-width: 215px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cr_mini_link_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: fit-content;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px dashed #c084fc;
+    background: #faf5ff;
+    color: #5b21b6;
+    font-family: "Assistant", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.13s ease;
+}
+.cr_mini_link_btn:hover {
+    background: #ede9fe;
+    border-style: solid;
+    border-color: #7c3aed;
+}
+.cr_mini_link_btn.has-plan {
+    border-style: solid;
+    border-color: #c4b5fd;
+    background: #ffffff;
+}
+
+.cr_sec_race_item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cr_sec_race_item:hover {
+    background: #f3e8ff;
+    border-color: #c084fc;
 }
 
 /* עמודת ק"מ מול יעד */
 .cr_km_cell {
-    min-width: 155px;
+    min-width: 140px;
 }
 
 .cr_km_top {
@@ -389,7 +509,7 @@ if (!$isCoach && !$isAdmin) {
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 5px;
-    font-size: 13.5px;
+    font-size: 13px;
 }
 
 .cr_km_nums {
@@ -402,11 +522,11 @@ if (!$isCoach && !$isAdmin) {
     font-family: "Assistant", sans-serif;
     font-weight: 600;
     color: #64748b;
-    font-size: 12.5px;
+    font-size: 12px;
 }
 
 .cr_km_pct {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
     color: #5b21b6;
 }
@@ -476,7 +596,7 @@ if (!$isCoach && !$isAdmin) {
     font-weight: 700;
     color: #be123c;
     margin-top: 3px;
-    max-width: 225px;
+    max-width: 210px;
     line-height: 1.35;
 }
 
@@ -489,7 +609,7 @@ if (!$isCoach && !$isAdmin) {
 .cr_feedback_snippet {
     font-size: 12px;
     color: #64748b;
-    max-width: 200px;
+    max-width: 195px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -535,30 +655,125 @@ if (!$isCoach && !$isAdmin) {
     background: linear-gradient(135deg, #5b21b6, #be185d);
 }
 
-/* חלונית פרגון / משוב מאמן מהיר */
+/* מודאלים */
 .cr_modal_backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.58);
+    background: rgba(15, 23, 42, 0.6);
     z-index: 9999;
     align-items: center;
     justify-content: center;
     padding: 16px;
+    box-sizing: border-box;
 }
 
 .cr_modal_box {
     width: 100%;
-    max-width: 480px;
+    max-width: 500px;
+    max-height: 92vh;
+    overflow-y: auto;
     background: #ffffff;
     border-radius: 18px;
     padding: 22px 24px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
     direction: rtl;
     text-align: right;
+    box-sizing: border-box;
 }
 
-/* פס התקדמות וסינון מהיר: משוב מאמן על האימון האחרון */
+.cr_modal_box_wide {
+    max-width: 580px;
+}
+
+.cr_modal_tabs {
+    display: flex;
+    gap: 6px;
+    background: #f3e8ff;
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+}
+
+.cr_modal_tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #4c1d95;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.cr_modal_tab.active {
+    background: linear-gradient(135deg, #6d28d9, #d91b82);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(109, 40, 217, 0.22);
+}
+
+.cr_form_grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+@media screen and (max-width: 540px) {
+    .cr_form_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cr_field_group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cr_field_group label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #3b0764;
+}
+
+.cr_field_input {
+    width: 100%;
+    height: 36px;
+    padding: 4px 10px;
+    border: 1.5px solid #d8b4fe;
+    border-radius: 10px;
+    background: #faf8ff;
+    font-family: "Assistant", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e1035;
+    box-sizing: border-box;
+}
+
+.cr_existing_sec_list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 12px;
+    max-height: 165px;
+    overflow-y: auto;
+}
+
+.cr_existing_sec_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    font-size: 13px;
+}
+
+/* פס התקדמות וסינון מהיר: משוב מאמן על אימון האיכות האחרון */
 .cr_last_fb_strip {
     background: #ffffff;
     border: 1px solid #e9d5ff;
@@ -590,7 +805,7 @@ if (!$isCoach && !$isAdmin) {
 
 .cr_last_fb_bar_wrap {
     flex: 1;
-    max-width: 280px;
+    max-width: 310px;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -774,10 +989,13 @@ if (!$isCoach && !$isAdmin) {
         <div id="crInactiveChipsList" class="cr_inactive_chips"></div>
     </section>
 
-    <!-- בקרת משוב על האימון האחרון של כל מתאמן (מי כבר קיבל הערה ומי ממתין) -->
-    <section class="cr_last_fb_strip" aria-label="סינון לפי הערת מאמן על האימון האחרון">
+    <!-- בקרת משוב על אימון האיכות האחרון בלבד (ארוכה, קצב, קצב בינוני, פארטלק, הפוגות, עליות, תחרות) -->
+    <section class="cr_last_fb_strip" aria-label="סינון לפי הערת מאמן על אימון האיכות האחרון">
         <div class="cr_last_fb_left">
-            <div class="cr_last_fb_title">✍️ משוב על האימון האחרון:</div>
+            <div>
+                <div class="cr_last_fb_title">✍️ משוב על אימון האיכות האחרון:</div>
+                <div style="font-size:11.5px; color:#64748b; font-weight:600;">ארוכה / קצב / קצב בינוני / פארטלק / הפוגות / עליות / תחרות (ללא קלות)</div>
+            </div>
             <div class="cr_last_fb_bar_wrap">
                 <div class="cr_last_fb_bar_track">
                     <div id="crLastFbBarFill" class="cr_last_fb_bar_fill" style="width:0%;"></div>
@@ -785,7 +1003,7 @@ if (!$isCoach && !$isAdmin) {
                 <div id="crLastFbProgressTxt" class="cr_last_fb_counts">טוען סטטוס משובים...</div>
             </div>
         </div>
-        <div class="cr_last_fb_pills" id="crLastWorkoutFbGroup" role="group" aria-label="סינון אימון אחרון">
+        <div class="cr_last_fb_pills" id="crLastWorkoutFbGroup" role="group" aria-label="סינון אימון איכות אחרון">
             <button type="button" class="cr_lfb_pill is-all active" data-lfb="all" onclick="setLastWorkoutFbFilter('all');">
                 <span>הכל</span>
                 <span id="crLfbAllCnt" class="cr_lfb_count_badge">0</span>
@@ -798,7 +1016,7 @@ if (!$isCoach && !$isAdmin) {
                 <span>✅ קיבלו הערה לאימון האחרון</span>
                 <span id="crLfbDoneCnt" class="cr_lfb_count_badge">0</span>
             </button>
-            <button type="button" class="cr_lfb_pill is-done" data-lfb="mine" onclick="setLastWorkoutFbFilter('mine');" title="מתאמנים שאתה ספציפית כתבת להם הערה על האימון האחרון">
+            <button type="button" class="cr_lfb_pill is-done" data-lfb="mine" onclick="setLastWorkoutFbFilter('mine');" title="מתאמנים שאתה ספציפית כתבת להם הערה על אימון האיכות האחרון">
                 <span>👤 הערה ממני</span>
                 <span id="crLfbMineCnt" class="cr_lfb_count_badge">0</span>
             </button>
@@ -810,6 +1028,14 @@ if (!$isCoach && !$isAdmin) {
         <div class="cr_toolbar">
             <div class="cr_filter_pills" id="crFilterGroup" role="tablist">
                 <button type="button" class="cr_filter_pill active" data-filter="all">כל המתאמנים הפעילים</button>
+                <button type="button" class="cr_filter_pill" data-filter="target_race">
+                    <span>🎯 מרוץ מטרה</span>
+                    <span id="crCntTargetRace" class="cr_pill_cnt">0</span>
+                </button>
+                <button type="button" class="cr_filter_pill" data-filter="upcoming_races">
+                    <span>🏁 מרוצים/תחרויות קרובים</span>
+                    <span id="crCntUpcomingRaces" class="cr_pill_cnt">0</span>
+                </button>
                 <button type="button" class="cr_filter_pill" data-filter="attention">דורשים תשומת לב ⚡</button>
                 <button type="button" class="cr_filter_pill" data-filter="inactive">לא כתבו מעל שבוע ⚠️</button>
                 <button type="button" class="cr_filter_pill" data-filter="feedback">ללא הערת מאמן 21+ יום 💬</button>
@@ -817,10 +1043,13 @@ if (!$isCoach && !$isAdmin) {
             </div>
 
             <div class="cr_search_wrap">
+                <button type="button" class="cr_act_btn cr_act_btn_primary" onclick="openRacePlanModal(0, 'target', 0);" title="הוספת מרוץ מטרה או תחרות קרובה ותוכנית מרוץ לכל מתאמן בקבוצה">
+                    ➕ הוסף מרוץ / תוכנית למתאמן
+                </button>
                 <input type="text" id="crSearchInput" class="cr_search_input" placeholder="חיפוש מתאמן לפי שם...">
                 <label style="font-size:13px; font-weight:700; color:#64748b; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
                     <input type="checkbox" id="crShowDormantChk">
-                    הצג גם רשומים לא פעילים (120+ יום)
+                    הצג גם לא פעילים (120+ יום)
                 </label>
             </div>
         </div>
@@ -831,39 +1060,189 @@ if (!$isCoach && !$isAdmin) {
                     <tr>
                         <th data-sort="name">מתאמן ⇅</th>
                         <th data-sort="priority">סטטוס במכ״ם ⇅</th>
+                        <th data-sort="target_race">מרוץ מטרה ותוכנית ⇅</th>
+                        <th data-sort="upcoming_races">מרוצים/תחרויות קרובים ⇅</th>
                         <th data-sort="km">ק״מ השבוע מול יעד ⇅</th>
                         <th data-sort="workouts">אימונים השבוע ⇅</th>
                         <th data-sort="last_workout">אימון אחרון ביומן ⇅</th>
-                        <th data-sort="last_coach">הערת מאמן אחרונה ⇅</th>
+                        <th data-sort="last_coach">משוב איכות והערות ⇅</th>
                         <th data-sort="fatigue">בדיקת עומס / RPE ⇅</th>
                         <th>פעולות מהירות</th>
                     </tr>
                 </thead>
                 <tbody id="crTableBody">
-                    <tr><td colspan="8" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>
+                    <tr><td colspan="10" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>
                 </tbody>
             </table>
         </div>
     </section>
 
-    <!-- מודאל שליחת הערת מאמן מהירה על האימון האחרון של המתאמן -->
+    <!-- מודאל 1: שליחת הערת מאמן מהירה על אימון האיכות האחרון של המתאמן -->
     <div id="crCommentModal" class="cr_modal_backdrop" onclick="if(event.target===this) closeQuickCoachModal();">
         <div class="cr_modal_box">
             <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:12px;">
                 <h3 id="crModalTitle" style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">כתיבת משוב מאמן מהיר</h3>
                 <button type="button" onclick="closeQuickCoachModal();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
             </div>
-            <p id="crModalSub" style="font-size:13.5px; color:#475569; margin:0 0 8px;"></p>
+            <div id="crModalSub" style="font-size:13.5px; font-weight:700; color:#3b0764; margin:0 0 6px;"></div>
+            <div id="crModalRunnerNotes" style="display:none; font-size:12.5px; color:#475569; background:#faf5ff; border:1px solid #e9d5ff; border-radius:10px; padding:7px 10px; margin-bottom:10px;"></div>
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
-                <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('עבודה מצוינת! קצב יציב ושליטה יפה לאורך כל האימון 💪');">👏 פרגון על ביצוע</button>
+                <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('אימון איכות מצוין! קצבים מדויקים ושליטה יפה לאורך כל הסטים 💪');">👏 פרגון על אימון איכות</button>
+                <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('ארוכה חזקה וטובה מאוד! תקפיד/י על התאוששות, תזונה וריצה קלה רגועה מחר.');">🏃 פרגון על ריצה ארוכה</button>
                 <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('שמתי לב לדירוג מאמץ גבוה יחסית — איך הרגליים מרגישות? תקפיד/י על התאוששות ושינה טובה.');">🩺 בדיקת עומס/עייפות</button>
-                <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('היי! ראיתי שלא עודכנו אימונים השבוע, הכל בסדר? תעדכן/י אותי איך את/ה מרגיש/ה.');">👋 בדיקת שלום (לא עדכן)</button>
-                <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('שבוע מצוין של התמדה ונפח! שים/י לב לשמור את הריצות הקלות באמת קלות לקראת סוף השבוע.');">🎯 דגש להמשך השבוע</button>
+                <button type="button" class="cr_act_btn" style="font-size:12px; padding:3px 10px;" onclick="insertQuickCoachTemplate('עבודה יפה מאוד! שים/י לב לפתוח מבוקר יותר בסט הראשון כדי לסיים בנגטיב ספליט.');">🎯 דגש מקצועי לקצבים</button>
             </div>
-            <textarea id="crModalTextarea" rows="4" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #d8b4fe; border-radius:12px; font-family:'Assistant',sans-serif; font-size:15px;" placeholder="כתוב מילת עידוד, דגש מקצועי או בדיקת שלום על האימון האחרון..."></textarea>
+            <textarea id="crModalTextarea" rows="4" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #d8b4fe; border-radius:12px; font-family:'Assistant',sans-serif; font-size:15px;" placeholder="כתוב מילת עידוד או דגש מקצועי על אימון האיכות האחרון..."></textarea>
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
                 <button type="button" class="cr_act_btn" onclick="closeQuickCoachModal();">ביטול</button>
                 <button type="button" id="crModalSendBtn" class="rl_save_pill_btn" onclick="submitQuickCoachComment();">שלח הערת מאמן ✓</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- מודאל 2: ניהול מרוץ מטרה, תחרויות קרובות ותוכנית/דגשי מרוץ (מסונכרן ישירות לדשבורד האישי של המתאמן!) -->
+    <div id="crRacePlanModal" class="cr_modal_backdrop" onclick="if(event.target===this) closeRacePlanModal();">
+        <div class="cr_modal_box cr_modal_box_wide">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">🎯 הגדרת מרוץ, הערות ותוכנית מרוץ למתאמן</h3>
+                    <div style="font-size:12.5px; color:#64748b; font-weight:600;">כל עדכון כאן נשמר ומופיע אוטומטית בדשבורד האישי של המתאמן</div>
+                </div>
+                <button type="button" onclick="closeRacePlanModal();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
+            </div>
+
+            <!-- בחירת מתאמן -->
+            <div class="cr_field_group" style="margin-bottom:12px;">
+                <label for="crRaceRunnerSelect">מתאמן:</label>
+                <select id="crRaceRunnerSelect" class="cr_field_input" onchange="onRaceModalRunnerChanged();"></select>
+            </div>
+
+            <!-- טאבים: מרוץ מטרה מרכזי מול מרוצים ותחרויות קרובים -->
+            <div class="cr_modal_tabs" role="tablist">
+                <button type="button" id="crTabTargetBtn" class="cr_modal_tab active" onclick="switchRaceModalTab('target');">🎯 מרוץ מטרה ותוכנית מרוץ</button>
+                <button type="button" id="crTabSecBtn" class="cr_modal_tab" onclick="switchRaceModalTab('secondary');">🏁 מרוצים ותחרויות קרובים</button>
+            </div>
+
+            <!-- פאנל 1: מרוץ מטרה + תוכנית מרוץ מהמאמן -->
+            <div id="crPanelTargetRace">
+                <div class="cr_form_grid">
+                    <div class="cr_field_group">
+                        <label for="crTargetOfficialSelect">בחירה מלוח מרוצים (אופציונלי):</label>
+                        <select id="crTargetOfficialSelect" class="cr_field_input">
+                            <option value="">-- בחר מרוץ או הקלד חופשי --</option>
+                        </select>
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crTargetRaceName">שם מרוץ המטרה *:</label>
+                        <input type="text" id="crTargetRaceName" class="cr_field_input" placeholder="למשל: מרתון טבריה / מרתון סביליה">
+                    </div>
+                </div>
+
+                <div class="cr_form_grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div class="cr_field_group">
+                        <label for="crTargetRaceDist">מרחק:</label>
+                        <select id="crTargetRaceDist" class="cr_field_input">
+                            <option value="42.195">מרתון (42.2)</option>
+                            <option value="21.097">חצי מרתון (21.1)</option>
+                            <option value="15">15 ק״מ</option>
+                            <option value="10">10 ק״מ</option>
+                            <option value="5">5 ק״מ</option>
+                        </select>
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crTargetRaceDate">תאריך מרוץ:</label>
+                        <input type="date" id="crTargetRaceDate" class="cr_field_input">
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crTargetPace">קצב מטרה:</label>
+                        <input type="text" id="crTargetPace" class="cr_field_input" maxlength="5" placeholder="4:15" dir="ltr">
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crTargetTime">זמן מטרה:</label>
+                        <input type="text" id="crTargetTime" class="cr_field_input" maxlength="8" placeholder="02:59:20" dir="ltr">
+                    </div>
+                </div>
+
+                <div class="cr_field_group" style="margin-top:8px;">
+                    <label for="crCoachRacePlanTxt">📝 תוכנית מרוץ ודגשים מהמאמן (יופיע בדשבורד של המתאמן):</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin:2px 0 6px;">
+                        <button type="button" class="cr_act_btn" style="font-size:11.5px; padding:2px 9px;" onclick="insertRacePlanTemplate('#crCoachRacePlanTxt', 'פתיחה מבוקרת ב-5 ק״מ הראשונים (2–3 שניות לאט מקצב מטרה), כניסה לקצב שיוט יציב עד ק״מ 32 והגברה מדורגת בסיום.');">+ תבנית חלוקת קצב</button>
+                        <button type="button" class="cr_act_btn" style="font-size:11.5px; padding:2px 9px;" onclick="insertRacePlanTemplate('#crCoachRacePlanTxt', 'תזונה ושתייה: ג׳ל כל 30–35 דקות עם מים (החל מדקה 30), הקפדה על מלחים וארוחת בוקר מתורגלת 3 שעות לפני הזינוק.');">+ תבנית ג׳לים ותזונה</button>
+                    </div>
+                    <textarea id="crCoachRacePlanTxt" rows="4" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #d8b4fe; border-radius:12px; font-family:'Assistant',sans-serif; font-size:14.5px;" placeholder="כתוב כאן את תוכנית המרוץ, חלוקת הקצבים, תדלוק ג׳לים ודגשים אישיים למתאמן..."></textarea>
+                </div>
+
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:14px;">
+                    <button type="button" id="crClearTargetRaceBtn" class="cr_act_btn" style="color:#be123c !important; border-color:#fecdd3; display:none;" onclick="clearRunnerTargetRace();">נקה מרוץ מטרה</button>
+                    <div style="display:flex; gap:8px; margin-right:auto;">
+                        <button type="button" class="cr_act_btn" onclick="closeRacePlanModal();">סגור</button>
+                        <button type="button" id="crSaveTargetRaceBtn" class="rl_save_pill_btn" onclick="submitTargetRaceAndPlan();">שמור מרוץ מטרה ותוכנית ✓</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- פאנל 2: מרוצים ותחרויות קרובים (מרוצי ביניים / הכנה + דגשי מאמן לכל מרוץ) -->
+            <div id="crPanelSecRaces" style="display:none;">
+                <div id="crExistingSecRacesWrap" style="display:none;">
+                    <div style="font-size:12.5px; font-weight:800; color:#4c1d95; margin-bottom:5px;">מרוצים קרובים ששמורים כעת למתאמן (לחץ לעריכת דגשי מאמן):</div>
+                    <div id="crExistingSecRacesList" class="cr_existing_sec_list"></div>
+                </div>
+
+                <div style="background:#faf8ff; border:1px solid #e9d5ff; border-radius:14px; padding:12px 14px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                        <strong id="crSecFormHeading" style="font-family:'Rubik',sans-serif; font-size:14px; color:#2e1065;">➕ הוספת תחרות / מרוץ קרוב למתאמן</strong>
+                        <button type="button" id="crSecResetNewBtn" class="cr_mini_link_btn" style="display:none;" onclick="resetSecRaceFormToNew();">+ מעבר להוספת מרוץ חדש</button>
+                    </div>
+                    <input type="hidden" id="crSecEditId" value="0">
+
+                    <div class="cr_form_grid">
+                        <div class="cr_field_group">
+                            <label for="crSecOfficialSelect">בחירה מלוח מרוצים (אופציונלי):</label>
+                            <select id="crSecOfficialSelect" class="cr_field_input">
+                                <option value="">-- בחר מרוץ או הקלד חופשי --</option>
+                            </select>
+                        </div>
+                        <div class="cr_field_group">
+                            <label for="crSecRaceName">שם המרוץ / התחרות *:</label>
+                            <input type="text" id="crSecRaceName" class="cr_field_input" placeholder="למשל: חצי מרתון ירושלים / מרוץ הרצליה">
+                        </div>
+                    </div>
+
+                    <div class="cr_form_grid" style="grid-template-columns: repeat(4, 1fr);">
+                        <div class="cr_field_group">
+                            <label for="crSecRaceDist">מרחק:</label>
+                            <select id="crSecRaceDist" class="cr_field_input">
+                                <option value="21.097">חצי מרתון (21.1)</option>
+                                <option value="15">15 ק״מ</option>
+                                <option value="10">10 ק״מ</option>
+                                <option value="5">5 ק״מ</option>
+                                <option value="42.195">מרתון (42.2)</option>
+                            </select>
+                        </div>
+                        <div class="cr_field_group">
+                            <label for="crSecRaceDate">תאריך:</label>
+                            <input type="date" id="crSecRaceDate" class="cr_field_input">
+                        </div>
+                        <div class="cr_field_group">
+                            <label for="crSecTargetPace">קצב יעד:</label>
+                            <input type="text" id="crSecTargetPace" class="cr_field_input" maxlength="5" placeholder="4:05" dir="ltr">
+                        </div>
+                        <div class="cr_field_group">
+                            <label for="crSecTargetTime">זמן יעד:</label>
+                            <input type="text" id="crSecTargetTime" class="cr_field_input" maxlength="8" placeholder="01:26:09" dir="ltr">
+                        </div>
+                    </div>
+
+                    <div class="cr_field_group" style="margin-top:6px;">
+                        <label for="crSecCoachNotesTxt">📝 דגשים והערות מאמן לתחרות זו (יופיע בדשבורד של המתאמן):</label>
+                        <textarea id="crSecCoachNotesTxt" rows="3" style="width:100%; box-sizing:border-box; padding:9px 11px; border:1.5px solid #d8b4fe; border-radius:11px; font-family:'Assistant',sans-serif; font-size:14px; background:#ffffff;" placeholder="למשל: מרוץ הכנה כחלק מבלוק המרתון — לרוץ בקצב מרתון מבוקר בלי לסחוט עד הסוף..."></textarea>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+                        <button type="button" class="cr_act_btn" onclick="closeRacePlanModal();">סגור</button>
+                        <button type="button" id="crSaveSecRaceBtn" class="rl_save_pill_btn" onclick="submitSecondaryRaceAndNotes();">שמור תחרות והערת מאמן ✓</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -873,14 +1252,16 @@ if (!$isCoach && !$isAdmin) {
 var gRadarState = {
     weekOffset: 0,
     filter: 'all',
-    lastWorkoutFb: 'all', // 'all' | 'uncommented' | 'commented' | 'mine'
+    lastWorkoutFb: 'all', // 'all' | 'uncommented' | 'commented' | 'mine' (עבור אימון האיכות האחרון בלבד!)
     search: '',
     showDormant: false,
     sortBy: 'priority',
     sortAsc: true,
     runners: [],
+    racesList: [],
     modalEventId: 0,
-    modalRunnerId: 0
+    modalRunnerId: 0,
+    raceModalTab: 'target'
 };
 
 function fmtHebShortDate(iso) {
@@ -890,12 +1271,39 @@ function fmtHebShortDate(iso) {
     return p[2] + '/' + p[1] + '/' + p[0].slice(2);
 }
 
+function fmtDistShort(dist) {
+    var n = Number(dist || 0);
+    if (Math.abs(n - 42.195) < 0.25) return '42.2 ק״מ';
+    if (Math.abs(n - 21.097) < 0.25) return '21.1 ק״מ';
+    return (Math.round(n * 10) / 10) + ' ק״מ';
+}
+
+function fmtDaysUntilBadge(days) {
+    if (days === null || typeof days === 'undefined') return null;
+    var d = parseInt(days, 10);
+    if (isNaN(d)) return null;
+    if (d === 0) return { text: 'היום! 🔥', cls: 'is-soon' };
+    if (d === 1) return { text: 'מחר! 🔥', cls: 'is-soon' };
+    if (d > 1) return { text: 'עוד ' + d + ' ימים', cls: (d <= 14 ? 'is-soon' : '') };
+    return { text: 'לפני ' + Math.abs(d) + ' ימים', cls: 'is-past' };
+}
+
 function escH(s) {
     return $('<div>').text(String(s || '')).html();
 }
 
+function findRunnerById(rid) {
+    rid = parseInt(rid, 10);
+    for (var i = 0; i < gRadarState.runners.length; i++) {
+        if (parseInt(gRadarState.runners[i].runner_id, 10) === rid) {
+            return gRadarState.runners[i];
+        }
+    }
+    return null;
+}
+
 function loadCoachRadar() {
-    $('#crTableBody').html('<tr><td colspan="8" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>');
+    $('#crTableBody').html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>');
     $.ajax({
         url: 'php/coach_radar_api.php',
         dataType: 'json',
@@ -907,11 +1315,13 @@ function loadCoachRadar() {
         success: function (res) {
             if (!res || !res.status || res.status.ecode !== 1 || !res.data) {
                 var msg = (res && res.status && res.status.emessage) ? res.status.emessage : 'שגיאה בטעינת נתוני המכ״ם';
-                $('#crTableBody').html('<tr><td colspan="8" style="text-align:center; padding:26px; color:#b91c1c;">' + escH(msg) + '</td></tr>');
+                $('#crTableBody').html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#b91c1c;">' + escH(msg) + '</td></tr>');
                 return;
             }
             var d = res.data;
             gRadarState.runners = d.runners || [];
+            gRadarState.racesList = d.races_list || [];
+            populateOfficialRaceDropdowns();
 
             $('#crWeekLabel').text(d.week.label_heb || '');
             $('#crNextWeekBtn').prop('disabled', gRadarState.weekOffset >= 0);
@@ -923,15 +1333,18 @@ function loadCoachRadar() {
             $('#crKpiNoFeedback').text(d.summary.no_feedback_21d || 0);
             $('#crKpiFatigue').text(d.summary.fatigue_alerts || 0);
 
+            $('#crCntTargetRace').text(d.summary.with_target_race || 0);
+            $('#crCntUpcomingRaces').text(d.summary.with_upcoming_races || 0);
+
             var doneCnt = Number(d.summary.last_workout_commented || 0);
             var pendCnt = Number(d.summary.last_workout_uncommented || 0);
             var mineCnt = Number(d.summary.last_workout_my_commented || 0);
-            var totWithEv = doneCnt + pendCnt;
-            var pctDone = totWithEv > 0 ? Math.round((doneCnt / totWithEv) * 100) : 0;
+            var totWithQualEv = doneCnt + pendCnt;
+            var pctDone = totWithQualEv > 0 ? Math.round((doneCnt / totWithQualEv) * 100) : 0;
 
             $('#crLastFbBarFill').css('width', pctDone + '%');
-            $('#crLastFbProgressTxt').text(doneCnt + ' מתוך ' + totWithEv + ' קיבלו משוב לאימון האחרון (' + pctDone + '%) • ' + pendCnt + ' ממתינים');
-            $('#crLfbAllCnt').text(totWithEv);
+            $('#crLastFbProgressTxt').text(doneCnt + ' מתוך ' + totWithQualEv + ' קיבלו משוב לאימון האיכות האחרון (' + pctDone + '%) • ' + pendCnt + ' ממתינים');
+            $('#crLfbAllCnt').text(totWithQualEv);
             $('#crLfbPendingCnt').text(pendCnt);
             $('#crLfbDoneCnt').text(doneCnt);
             $('#crLfbMineCnt').text(mineCnt);
@@ -940,8 +1353,22 @@ function loadCoachRadar() {
             renderRadarTable();
         },
         error: function (xhr) {
-            $('#crTableBody').html('<tr><td colspan="8" style="text-align:center; padding:26px; color:#b91c1c;">שגיאת תקשורת בטעינת php/coach_radar_api.php (קוד ' + xhr.status + ')</td></tr>');
+            $('#crTableBody').html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#b91c1c;">שגיאת תקשורת בטעינת php/coach_radar_api.php (קוד ' + xhr.status + ')</td></tr>');
         }
+    });
+}
+
+function populateOfficialRaceDropdowns() {
+    var $sel1 = $('#crTargetOfficialSelect');
+    var $sel2 = $('#crSecOfficialSelect');
+    $sel1.find('option:not(:first)').remove();
+    $sel2.find('option:not(:first)').remove();
+
+    $.each(gRadarState.racesList, function (_, r) {
+        var lbl = r.race_name + (r.race_date ? (' (' + fmtHebShortDate(r.race_date) + ')') : '');
+        var $opt = $('<option></option>').val(r.id).attr('data-name', r.race_name).attr('data-date', r.race_date || '').text(lbl);
+        $sel1.append($opt);
+        $sel2.append($opt.clone());
     });
 }
 
@@ -980,6 +1407,17 @@ function setRadarFilter(f) {
     $('#crFilterGroup .cr_filter_pill').each(function () {
         $(this).toggleClass('active', $(this).attr('data-filter') === f);
     });
+    // כשבוחרים אחד מפילטרי המרוצים, נמיין אוטומטית לפי המרוץ הקרוב ביותר לנוחות המאמן
+    if (f === 'target_race') {
+        gRadarState.sortBy = 'target_race';
+        gRadarState.sortAsc = true;
+    } else if (f === 'upcoming_races') {
+        gRadarState.sortBy = 'upcoming_races';
+        gRadarState.sortAsc = true;
+    } else if (gRadarState.sortBy === 'target_race' || gRadarState.sortBy === 'upcoming_races') {
+        gRadarState.sortBy = 'priority';
+        gRadarState.sortAsc = true;
+    }
     renderRadarTable();
 }
 
@@ -1000,26 +1438,30 @@ function renderRadarTable() {
         if (q && String(r.runner_name || '').toLowerCase().indexOf(q) === -1) {
             return false;
         }
-        if (gRadarState.filter === 'inactive') {
-            return r.inactive_over_7d;
-        }
-        if (gRadarState.filter === 'feedback') {
-            return r.needs_coach_attention;
-        }
-        if (gRadarState.filter === 'fatigue') {
-            return r.fatigue_flag;
-        }
-        if (gRadarState.filter === 'attention') {
+        // בשני פילטרי המרוצים — מוצגים רק מתאמנים שיש להם מרוץ מוגדר
+        if (gRadarState.filter === 'target_race') {
+            if (!r.has_target_race) return false;
+        } else if (gRadarState.filter === 'upcoming_races') {
+            if (!r.has_upcoming_races) return false;
+        } else if (gRadarState.filter === 'inactive') {
+            if (!r.inactive_over_7d) return false;
+        } else if (gRadarState.filter === 'feedback') {
+            if (!r.needs_coach_attention) return false;
+        } else if (gRadarState.filter === 'fatigue') {
+            if (!r.fatigue_flag) return false;
+        } else if (gRadarState.filter === 'attention') {
             if (!(r.fatigue_flag || r.inactive_over_7d || r.needs_coach_attention)) return false;
         }
+
+        // סינון משוב על אימון האיכות האחרון בלבד
         if (gRadarState.lastWorkoutFb === 'uncommented') {
-            return r.last_event_id > 0 && !r.last_workout_commented;
+            return r.last_quality_event_id > 0 && !r.last_workout_commented;
         }
         if (gRadarState.lastWorkoutFb === 'commented') {
-            return r.last_event_id > 0 && !!r.last_workout_commented;
+            return r.last_quality_event_id > 0 && !!r.last_workout_commented;
         }
         if (gRadarState.lastWorkoutFb === 'mine') {
-            return r.last_event_id > 0 && !!r.last_workout_my_comment;
+            return r.last_quality_event_id > 0 && !!r.last_workout_my_comment;
         }
         return true;
     });
@@ -1032,7 +1474,13 @@ function renderRadarTable() {
         if (sKey === 'name') {
             return String(a.runner_name).localeCompare(String(b.runner_name), 'he') * dir;
         }
-        if (sKey === 'km') {
+        if (sKey === 'target_race') {
+            va = a.has_target_race ? (a.target_race_days !== null ? a.target_race_days : 9999) : 99999;
+            vb = b.has_target_race ? (b.target_race_days !== null ? b.target_race_days : 9999) : 99999;
+        } else if (sKey === 'upcoming_races') {
+            va = a.has_upcoming_races ? a.nearest_race_days : 99999;
+            vb = b.has_upcoming_races ? b.nearest_race_days : 99999;
+        } else if (sKey === 'km') {
             va = a.week_km; vb = b.week_km;
         } else if (sKey === 'workouts') {
             va = a.workout_count; vb = b.workout_count;
@@ -1046,39 +1494,126 @@ function renderRadarTable() {
             va = (a.fatigue_flag ? 100 : 0) + (a.avg_rpe_week || 0);
             vb = (b.fatigue_flag ? 100 : 0) + (b.avg_rpe_week || 0);
         } else {
-            // priority
             if (a.priority_rank !== b.priority_rank) {
                 return (a.priority_rank - b.priority_rank) * dir;
             }
             return (b.week_km - a.week_km);
         }
-        if (va === vb) return 0;
+        if (va === vb) return String(a.runner_name).localeCompare(String(b.runner_name), 'he');
         return (va > vb ? 1 : -1) * dir;
     });
 
     var $tb = $('#crTableBody').empty();
     if (!filtered.length) {
-        $tb.html('<tr><td colspan="8" style="text-align:center; padding:26px; color:#64748b;">אין מתאמנים התואמים לסינון הנוכחי.</td></tr>');
+        var emptyHint = (gRadarState.filter === 'target_race' || gRadarState.filter === 'upcoming_races')
+            ? 'אין כרגע מתאמנים עם מרוצים מוגדרים בפילטר זה. ניתן ללחוץ על "➕ הוסף מרוץ / תוכנית למתאמן" למעלה כדי להוסיף מרוץ ותוכנית לכל מתאמן.'
+            : 'אין מתאמנים התואמים לסינון הנוכחי.';
+        $tb.html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#64748b; font-weight:700;">' + escH(emptyHint) + '</td></tr>');
         return;
     }
 
     $.each(filtered, function (_, r) {
         var $tr = $('<tr></tr>').addClass('row-tone-' + r.status_tone);
 
-        // 1. שם המתאמן + מרוץ מטרה
+        // 1. שם המתאמן
         var $nameCell = $('<div class="cr_runner_cell"></div>');
         $nameCell.append($('<span class="cr_runner_name"></span>').text(r.runner_name));
-        if (r.target_race_name) {
-            $nameCell.append($('<span class="cr_runner_race"></span>').text('🎯 ' + r.target_race_name));
-        }
         $tr.append($('<td></td>').append($nameCell));
 
-        // 2. תגית סטטוס מרכזית
+        // 2. סטטוס במכ"ם
         var badgeCls = 'cr_badge_' + r.status_tone;
         var badgeIcon = r.status_tone === 'fatigue' ? '🚨 ' : (r.status_tone === 'inactive' ? '⚠️ ' : (r.status_tone === 'feedback' ? '💬 ' : (r.status_tone === 'ok' ? '✓ ' : '')));
         $tr.append($('<td></td>').html('<span class="cr_badge ' + badgeCls + '">' + badgeIcon + escH(r.status_badge) + '</span>'));
 
-        // 3. ק"מ השבוע מול יעד
+        // 3. עמודת מרוץ מטרה ותוכנית מרוץ מהמאמן
+        var $targetTd = $('<td class="cr_race_col"></td>');
+        var $tBox = $('<div class="cr_race_box"></div>');
+        if (r.has_target_race) {
+            var $tHead = $('<div class="cr_race_title_line"></div>');
+            $tHead.append($('<span class="cr_race_name"></span>').text('🎯 ' + r.target_race_name));
+            var cdInfo = fmtDaysUntilBadge(r.target_race_days);
+            if (cdInfo) {
+                $tHead.append($('<span class="cr_race_cd_badge"></span>').addClass(cdInfo.cls).text(cdInfo.text));
+            }
+            $tBox.append($tHead);
+
+            var metaParts = [];
+            if (r.target_race_date) metaParts.push(fmtHebShortDate(r.target_race_date));
+            if (r.target_race_distance > 0) metaParts.push(fmtDistShort(r.target_race_distance));
+            if (r.target_pace_str) metaParts.push(r.target_pace_str + '/ק״מ' + (r.target_time_str ? (' (' + r.target_time_str + ')') : ''));
+            if (metaParts.length) {
+                $tBox.append($('<div class="cr_race_meta_line"></div>').text(metaParts.join(' • ')));
+            }
+
+            if (r.coach_race_plan) {
+                $tBox.append($('<div class="cr_plan_snippet"></div>').attr('title', r.coach_race_plan).text('📋 ' + r.coach_race_plan));
+            }
+
+            var planBtnTxt = r.coach_race_plan ? '📝 ערוך תוכנית / הערה' : '✍️ הוסף תוכנית מרוץ';
+            var $planBtn = $('<button type="button" class="cr_mini_link_btn"></button>')
+                .toggleClass('has-plan', !!r.coach_race_plan)
+                .text(planBtnTxt);
+            $planBtn.on('click', function () {
+                openRacePlanModal(r.runner_id, 'target', 0);
+            });
+            $tBox.append($planBtn);
+        } else {
+            var $addTargetBtn = $('<button type="button" class="cr_mini_link_btn">+ הוסף מרוץ מטרה</button>');
+            $addTargetBtn.on('click', function () {
+                openRacePlanModal(r.runner_id, 'target', 0);
+            });
+            $tBox.append($addTargetBtn);
+        }
+        $targetTd.append($tBox);
+        $tr.append($targetTd);
+
+        // 4. עמודת מרוצים / תחרויות קרובים
+        var $upTd = $('<td class="cr_race_col"></td>');
+        var $uBox = $('<div class="cr_race_box"></div>');
+        var secList = r.upcoming_secondary_races || [];
+
+        if (secList.length) {
+            $.each(secList, function (_, sr) {
+                var $srCard = $('<div class="cr_sec_race_item" title="לחץ לעריכת התחרות או הוספת דגשי מאמן"></div>');
+                var $srTop = $('<div class="cr_race_title_line"></div>');
+                $srTop.append($('<strong style="font-size:12.5px; color:#2e1065;"></strong>').text('🏁 ' + sr.race_name));
+                var srCd = fmtDaysUntilBadge(sr.days_until);
+                if (srCd) {
+                    $srTop.append($('<span class="cr_race_cd_badge"></span>').addClass(srCd.cls).text(srCd.text));
+                }
+                $srCard.append($srTop);
+
+                var srMeta = [fmtDistShort(sr.race_distance)];
+                if (sr.race_date) srMeta.push(fmtHebShortDate(sr.race_date));
+                if (sr.target_pace_str) srMeta.push(sr.target_pace_str + '/ק״מ');
+                $srCard.append($('<div style="font-size:11.5px; color:#475569; font-weight:600;"></div>').text(srMeta.join(' • ')));
+
+                if (sr.coach_notes) {
+                    $srCard.append($('<div style="font-size:11px; color:#065f46; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>').text('💬 ' + sr.coach_notes));
+                } else {
+                    $srCard.append($('<div style="font-size:11px; color:#7c3aed; font-weight:700;">+ הוסף דגשי מאמן</div>'));
+                }
+                $srCard.on('click', function () {
+                    openRacePlanModal(r.runner_id, 'secondary', sr.id);
+                });
+                $uBox.append($srCard);
+            });
+        } else if (r.target_race_is_upcoming) {
+            var tCd = fmtDaysUntilBadge(r.target_race_days);
+            var $refLine = $('<div style="font-size:12px; color:#4c1d95; font-weight:700;"></div>')
+                .text('🎯 מרוץ מטרה: ' + r.target_race_name + (tCd ? (' (' + tCd.text + ')') : ''));
+            $uBox.append($refLine);
+        }
+
+        var $addSecBtn = $('<button type="button" class="cr_mini_link_btn">+ הוסף תחרות קרובה</button>');
+        $addSecBtn.on('click', function () {
+            openRacePlanModal(r.runner_id, 'secondary', 0);
+        });
+        $uBox.append($addSecBtn);
+        $upTd.append($uBox);
+        $tr.append($upTd);
+
+        // 5. ק"מ השבוע מול יעד
         var goalTxt = r.goal_km > 0 ? (' / ' + r.goal_km + ' ק״מ' + (r.goal_is_estimated ? '*' : '')) : '';
         var pctTxt = r.goal_km > 0 ? (r.goal_pct + '%') : '';
         var barWidth = r.goal_km > 0 ? Math.min(100, r.goal_pct) : (r.week_km > 0 ? 60 : 0);
@@ -1093,14 +1628,14 @@ function renderRadarTable() {
             '</div>';
         $tr.append($('<td></td>').html(kmHtml));
 
-        // 4. מספר אימונים השבוע
+        // 6. אימונים השבוע
         var wkTxt = '<strong>' + r.workout_count + '</strong> אימונים';
         if (r.quality_count > 0) {
             wkTxt += ' <span style="font-size:12px; color:#be185d; font-weight:700;">(' + r.quality_count + ' איכות)</span>';
         }
         $tr.append($('<td></td>').html(wkTxt));
 
-        // 5. אימון אחרון ביומן (והתרעת 7+ ימים)
+        // 7. אימון אחרון ביומן (כללי, למעקב פעילות)
         var lwHtml = '';
         if (r.last_workout_date) {
             var dAgo = r.days_since_workout;
@@ -1113,21 +1648,27 @@ function renderRadarTable() {
         }
         $tr.append($('<td></td>').html(lwHtml));
 
-        // 6. הערת מאמן אחרונה + חיווי מפורש על האימון האחרון
+        // 8. משוב על אימון האיכות האחרון + היסטוריית הערת מאמן אחרונה
         var lcHtml = '<div class="cr_feedback_meta">';
-        if (r.last_event_id > 0) {
+        if (r.last_quality_event_id > 0) {
+            var qShort = (r.last_quality_type || 'איכות') + ' (' + fmtHebShortDate(r.last_quality_date).slice(0, 5) + ')';
             if (r.last_workout_commented) {
-                var byLbl = r.last_workout_my_comment ? 'הגבת לאימון האחרון ✓' : ('הגיב לאימון האחרון: ' + (r.last_workout_coach_name || 'מאמן') + ' ✓');
+                var byLbl = r.last_workout_my_comment
+                    ? ('✓ הגבת ל' + qShort)
+                    : ('✓ ' + (r.last_workout_coach_name || 'מאמן') + ': ' + qShort);
                 lcHtml += '<span class="cr_last_ev_tag is-done">' + escH(byLbl) + '</span>';
             } else {
-                lcHtml += '<span class="cr_last_ev_tag is-pending">⏳ טרם הגבת לאימון האחרון</span>';
+                lcHtml += '<span class="cr_last_ev_tag is-pending">⏳ טרם הגבת: ' + escH(qShort) + '</span>';
             }
+        } else {
+            lcHtml += '<span style="font-size:11.5px; color:#94a3b8; font-weight:600;">ללא אימון איכות אחרון</span>';
         }
+
         if (r.last_coach_date) {
             var cAgo = r.days_since_coach;
             var cAgoTxt = (cAgo === 0) ? 'היום' : ((cAgo === 1) ? 'אתמול' : ('לפני ' + cAgo + ' ימים'));
             var cStyle = r.needs_coach_attention ? 'color:#7c3aed; font-weight:800;' : 'color:#334155; font-weight:700;';
-            lcHtml += '<span style="font-size:12.5px; ' + cStyle + '">אחרונה: ' + escH(cAgoTxt) + ' (' + fmtHebShortDate(r.last_coach_date) + ')</span>';
+            lcHtml += '<span style="font-size:12px; ' + cStyle + '">אחרונה: ' + escH(cAgoTxt) + ' (' + fmtHebShortDate(r.last_coach_date) + ')</span>';
             var snipToShow = r.last_workout_coach_snippet || r.last_coach_snippet;
             if (snipToShow) {
                 lcHtml += '<span class="cr_feedback_snippet" title="' + escH(snipToShow) + '">"' + escH(snipToShow) + '"</span>';
@@ -1138,7 +1679,7 @@ function renderRadarTable() {
         lcHtml += '</div>';
         $tr.append($('<td></td>').html(lcHtml));
 
-        // 7. עייפות חריגה / RPE
+        // 9. בדיקת עומס / RPE
         var fatHtml = '';
         if (r.fatigue_flag) {
             fatHtml = '<span class="cr_badge cr_badge_fatigue">🚨 עייפות חריגה</span>' +
@@ -1150,18 +1691,24 @@ function renderRadarTable() {
         }
         $tr.append($('<td></td>').html(fatHtml));
 
-        // 8. פעולות מהירות למאמן
+        // 10. פעולות מהירות למאמן
         var $actTd = $('<td></td>');
         var $actWrap = $('<div class="cr_actions_cell"></div>');
 
-        if (r.last_event_id > 0) {
-            var btnLbl = r.last_workout_commented ? '💬 הוסף הערה' : '✍️ הגב לאימון';
+        if (r.last_quality_event_id > 0) {
+            var btnLbl = r.last_workout_commented ? '💬 הוסף הערה' : '✍️ הגב לאיכות';
             var btnCls = r.last_workout_commented ? 'cr_act_btn' : 'cr_act_btn cr_act_btn_primary';
-            var $msgBtn = $('<button type="button" class="' + btnCls + '" title="כתיבת הערת מאמן על האימון האחרון">' + btnLbl + '</button>');
+            var $msgBtn = $('<button type="button" class="' + btnCls + '" title="כתיבת הערת מאמן על אימון האיכות האחרון">' + btnLbl + '</button>');
             $msgBtn.on('click', function () {
-                openQuickCoachModal(r);
+                openQuickCoachModal(r, true);
             });
             $actWrap.append($msgBtn);
+        } else if (r.last_general_event_id > 0) {
+            var $genBtn = $('<button type="button" class="cr_act_btn" title="למתאמן אין אימון איכות אחרון — הוסף הערה לאימון האחרון שלו">💬 הערה</button>');
+            $genBtn.on('click', function () {
+                openQuickCoachModal(r, false);
+            });
+            $actWrap.append($genBtn);
         }
 
         $actWrap.append(
@@ -1174,12 +1721,31 @@ function renderRadarTable() {
     });
 }
 
-function openQuickCoachModal(runnerObj) {
-    gRadarState.modalEventId = runnerObj.last_event_id;
+// === מודאל 1: תגובת מאמן מהירה על אימון האיכות האחרון ===
+function openQuickCoachModal(runnerObj, isQualityWorkout) {
+    var evId = isQualityWorkout ? runnerObj.last_quality_event_id : runnerObj.last_general_event_id;
+    gRadarState.modalEventId = evId;
     gRadarState.modalRunnerId = runnerObj.runner_id;
     $('#crModalTitle').text('💬 משוב מאמן ל' + runnerObj.runner_name);
-    var dtInfo = runnerObj.last_workout_date ? ('הערה תוצמד לאימון האחרון מתאריך ' + fmtHebShortDate(runnerObj.last_workout_date)) : '';
-    $('#crModalSub').text(dtInfo);
+
+    if (isQualityWorkout && runnerObj.last_quality_event_id > 0) {
+        var qParts = [runnerObj.last_quality_type || 'אימון איכות'];
+        if (runnerObj.last_quality_km > 0) qParts.push(runnerObj.last_quality_km + ' ק״מ');
+        if (runnerObj.last_quality_pace) qParts.push('קצב ' + runnerObj.last_quality_pace + '/ק״מ');
+        if (runnerObj.last_quality_date) qParts.push(fmtHebShortDate(runnerObj.last_quality_date));
+        $('#crModalSub').text('אימון איכות אחרון: ' + qParts.join(' • '));
+
+        if (runnerObj.last_quality_notes) {
+            $('#crModalRunnerNotes').text('תיאור המתאמן באימון: "' + runnerObj.last_quality_notes + '"').show();
+        } else {
+            $('#crModalRunnerNotes').hide();
+        }
+    } else {
+        var dtInfo = runnerObj.last_workout_date ? ('ההערה תוצמד לאימון האחרון מתאריך ' + fmtHebShortDate(runnerObj.last_workout_date)) : '';
+        $('#crModalSub').text(dtInfo);
+        $('#crModalRunnerNotes').hide();
+    }
+
     $('#crModalTextarea').val('');
     $('#crCommentModal').css('display', 'flex');
     setTimeout(function () { $('#crModalTextarea').focus(); }, 60);
@@ -1227,6 +1793,307 @@ function submitQuickCoachComment() {
     });
 }
 
+// === חישוב וסנכרון דו-כיווני קצב <-> זמן מטרה במודאל המרוצים ===
+function crParsePaceToSec(str) {
+    var m = $.trim(str || '').match(/^(\d{1,2}):([0-5]\d)$/);
+    if (!m) return 0;
+    var s = (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+    return (s >= 130 && s <= 780) ? s : 0;
+}
+
+function crFormatSecToPace(sec) {
+    sec = Math.round(sec);
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function crFormatSecToTime(totalSec) {
+    totalSec = Math.round(totalSec);
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    if (h > 0) {
+        return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function crParseTimeToSec(str, distKm) {
+    var clean = $.trim(str || '');
+    var m3 = clean.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
+    if (m3) {
+        return (parseInt(m3[1], 10) * 3600) + (parseInt(m3[2], 10) * 60) + parseInt(m3[3], 10);
+    }
+    var m2 = clean.match(/^(\d{1,3}):([0-5]\d)$/);
+    if (m2) {
+        var a = parseInt(m2[1], 10), b = parseInt(m2[2], 10);
+        return (distKm > 15 && a <= 9) ? ((a * 3600) + (b * 60)) : ((a * 60) + b);
+    }
+    return 0;
+}
+
+function bindModalPaceTimeSync(paceSel, timeSel, distSel) {
+    $(paceSel).on('input change', function () {
+        var dist = parseFloat($(distSel).val()) || 42.195;
+        var pSec = crParsePaceToSec($(paceSel).val());
+        if (pSec > 0) $(timeSel).val(crFormatSecToTime(pSec * dist));
+    });
+    $(timeSel).on('input change', function () {
+        var dist = parseFloat($(distSel).val()) || 42.195;
+        var tSec = crParseTimeToSec($(timeSel).val(), dist);
+        if (tSec > 0 && dist > 0) {
+            var pSec = tSec / dist;
+            if (pSec >= 130 && pSec <= 780) $(paceSel).val(crFormatSecToPace(pSec));
+        }
+    });
+    $(distSel).on('change', function () {
+        var dist = parseFloat($(distSel).val()) || 42.195;
+        var pSec = crParsePaceToSec($(paceSel).val());
+        if (pSec > 0) $(timeSel).val(crFormatSecToTime(pSec * dist));
+    });
+}
+
+// === מודאל 2: ניהול מרוץ מטרה, מרוצים קרובים ותוכנית מרוץ ===
+function openRacePlanModal(runnerId, initialTab, editSecRaceId) {
+    var $rSel = $('#crRaceRunnerSelect').empty();
+    var sortedRunners = gRadarState.runners.slice().sort(function (a, b) {
+        return String(a.runner_name).localeCompare(String(b.runner_name), 'he');
+    });
+    $.each(sortedRunners, function (_, r) {
+        if (r.is_dormant_archive && !gRadarState.showDormant && Number(r.runner_id) !== Number(runnerId)) {
+            return;
+        }
+        $rSel.append($('<option></option>').val(r.runner_id).text(r.runner_name));
+    });
+
+    if (runnerId > 0 && $rSel.find('option[value="' + runnerId + '"]').length) {
+        $rSel.val(String(runnerId));
+    }
+
+    switchRaceModalTab(initialTab === 'secondary' ? 'secondary' : 'target');
+    populateRaceModalForSelectedRunner(editSecRaceId || 0);
+    $('#crRacePlanModal').css('display', 'flex');
+}
+
+function closeRacePlanModal() {
+    $('#crRacePlanModal').hide();
+}
+
+function switchRaceModalTab(tabName) {
+    gRadarState.raceModalTab = tabName;
+    $('#crTabTargetBtn').toggleClass('active', tabName === 'target');
+    $('#crTabSecBtn').toggleClass('active', tabName === 'secondary');
+    $('#crPanelTargetRace').toggle(tabName === 'target');
+    $('#crPanelSecRaces').toggle(tabName === 'secondary');
+}
+
+function onRaceModalRunnerChanged() {
+    populateRaceModalForSelectedRunner(0);
+}
+
+function populateRaceModalForSelectedRunner(editSecRaceId) {
+    var rid = parseInt($('#crRaceRunnerSelect').val(), 10) || 0;
+    var r = findRunnerById(rid);
+    if (!r) return;
+
+    // מילוי לשונית 1: מרוץ מטרה ותוכנית מרוץ
+    $('#crTargetOfficialSelect').val(r.target_race_id ? String(r.target_race_id) : '');
+    $('#crTargetRaceName').val(r.target_race_name || '');
+    $('#crTargetRaceDate').val(r.target_race_date || '');
+    $('#crTargetRaceDist').val(String(r.target_race_distance || 42.195));
+    $('#crTargetPace').val(r.target_pace_str || '');
+    $('#crTargetTime').val(r.target_time_str || '');
+    $('#crCoachRacePlanTxt').val(r.coach_race_plan || '');
+    $('#crClearTargetRaceBtn').toggle(!!r.has_target_race);
+
+    // מילוי לשונית 2: רשימת מרוצים קרובים קיימים + טופס הוספה/עריכה
+    var secAll = r.all_secondary_races || [];
+    var $secList = $('#crExistingSecRacesList').empty();
+    if (secAll.length) {
+        $('#crExistingSecRacesWrap').show();
+        $.each(secAll, function (_, sr) {
+            var $row = $('<div class="cr_existing_sec_row"></div>');
+            var infoTxt = sr.race_name + ' • ' + fmtDistShort(sr.race_distance) +
+                (sr.race_date ? (' • ' + fmtHebShortDate(sr.race_date)) : '') +
+                (sr.target_pace_str ? (' • ' + sr.target_pace_str + '/ק״מ') : '');
+            var $left = $('<div></div>');
+            $left.append($('<strong></strong>').text(infoTxt));
+            if (sr.coach_notes) {
+                $left.append($('<div style="font-size:11.5px; color:#065f46; font-weight:700;"></div>').text('דגשי מאמן: ' + sr.coach_notes));
+            }
+            var $btns = $('<div style="display:flex; gap:5px; flex-shrink:0;"></div>');
+            var $edBtn = $('<button type="button" class="cr_act_btn" style="padding:3px 9px; font-size:12px;">עריכה</button>');
+            $edBtn.on('click', function () { loadSecRaceIntoForm(sr); });
+            var $dlBtn = $('<button type="button" class="cr_act_btn" style="padding:3px 9px; font-size:12px; color:#be123c !important; border-color:#fecdd3;">✕</button>');
+            $dlBtn.on('click', function () { deleteSecRaceFromModal(sr.id, sr.race_name); });
+            $btns.append($edBtn).append($dlBtn);
+            $row.append($left).append($btns);
+            $secList.append($row);
+        });
+    } else {
+        $('#crExistingSecRacesWrap').hide();
+    }
+
+    if (editSecRaceId > 0) {
+        var foundSr = null;
+        $.each(secAll, function (_, sr) {
+            if (Number(sr.id) === Number(editSecRaceId)) foundSr = sr;
+        });
+        if (foundSr) {
+            loadSecRaceIntoForm(foundSr);
+            return;
+        }
+    }
+    resetSecRaceFormToNew();
+}
+
+function loadSecRaceIntoForm(sr) {
+    $('#crSecEditId').val(sr.id);
+    $('#crSecFormHeading').text('✏️ עריכת תחרות ודגשי מאמן: ' + sr.race_name);
+    $('#crSecResetNewBtn').show();
+    $('#crSecOfficialSelect').val('');
+    $('#crSecRaceName').val(sr.race_name || '');
+    $('#crSecRaceDist').val(String(sr.race_distance || 21.097));
+    $('#crSecRaceDate').val(sr.race_date || '');
+    $('#crSecTargetPace').val(sr.target_pace_str || '');
+    $('#crSecTargetTime').val(sr.target_time_str || '');
+    $('#crSecCoachNotesTxt').val(sr.coach_notes || '');
+    $('#crSecCoachNotesTxt').focus();
+}
+
+function resetSecRaceFormToNew() {
+    $('#crSecEditId').val('0');
+    $('#crSecFormHeading').text('➕ הוספת תחרות / מרוץ קרוב למתאמן');
+    $('#crSecResetNewBtn').hide();
+    $('#crSecOfficialSelect').val('');
+    $('#crSecRaceName, #crSecRaceDate, #crSecTargetPace, #crSecTargetTime, #crSecCoachNotesTxt').val('');
+    $('#crSecRaceDist').val('21.097');
+}
+
+function insertRacePlanTemplate(textareaSel, tpl) {
+    var $ta = $(textareaSel);
+    var cur = $.trim($ta.val());
+    $ta.val(cur ? (cur + '\n' + tpl) : tpl).focus();
+}
+
+function submitTargetRaceAndPlan() {
+    var rid = parseInt($('#crRaceRunnerSelect').val(), 10) || 0;
+    var rName = $.trim($('#crTargetRaceName').val());
+    if (!rid || !rName) {
+        alert('נא לבחור או להקליד את שם מרוץ המטרה.');
+        return;
+    }
+    var paceVal = $.trim($('#crTargetPace').val());
+    if (!paceVal && $.trim($('#crTargetTime').val())) {
+        $('#crTargetTime').trigger('change');
+        paceVal = $.trim($('#crTargetPace').val());
+    }
+    if (paceVal && !/^\d{1,2}:[0-5]\d$/.test(paceVal)) {
+        alert('פורמט קצב המטרה אינו תקין (יש להזין למשל 4:15 או להשאיר ריק).');
+        return;
+    }
+
+    $('#crSaveTargetRaceBtn').prop('disabled', true).text('שומר...');
+    $.ajax({
+        url: 'php/coach_radar_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_target_race_plan',
+            runner_id: rid,
+            target_race_id: $('#crTargetOfficialSelect').val(),
+            target_race_name: rName,
+            target_race_date: $('#crTargetRaceDate').val(),
+            target_race_distance: $('#crTargetRaceDist').val(),
+            target_pace: paceVal,
+            coach_race_plan: $('#crCoachRacePlanTxt').val()
+        },
+        success: function (res) {
+            $('#crSaveTargetRaceBtn').prop('disabled', false).text('שמור מרוץ מטרה ותוכנית ✓');
+            if (!res || !res.status || res.status.ecode !== 1) {
+                alert('השמירה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            closeRacePlanModal();
+            loadCoachRadar();
+        },
+        error: function () {
+            $('#crSaveTargetRaceBtn').prop('disabled', false).text('שמור מרוץ מטרה ותוכנית ✓');
+            alert('שגיאת תקשורת בשמירת מרוץ המטרה.');
+        }
+    });
+}
+
+function clearRunnerTargetRace() {
+    var rid = parseInt($('#crRaceRunnerSelect').val(), 10) || 0;
+    if (!rid || !confirm('לנקות את מרוץ המטרה ותוכנית המרוץ של מתאמן זה?')) return;
+    $.post('php/coach_radar_api.php', { action: 'clear_target_race', runner_id: rid }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            closeRacePlanModal();
+            loadCoachRadar();
+        }
+    }, 'json');
+}
+
+function submitSecondaryRaceAndNotes() {
+    var rid = parseInt($('#crRaceRunnerSelect').val(), 10) || 0;
+    var rName = $.trim($('#crSecRaceName').val());
+    if (!rid || !rName) {
+        alert('נא לבחור או להקליד את שם התחרות.');
+        return;
+    }
+    var paceVal = $.trim($('#crSecTargetPace').val());
+    if (!paceVal && $.trim($('#crSecTargetTime').val())) {
+        $('#crSecTargetTime').trigger('change');
+        paceVal = $.trim($('#crSecTargetPace').val());
+    }
+    if (paceVal && !/^\d{1,2}:[0-5]\d$/.test(paceVal)) {
+        alert('פורמט קצב היעד אינו תקין (יש להזין למשל 4:05 או להשאיר ריק).');
+        return;
+    }
+
+    $('#crSaveSecRaceBtn').prop('disabled', true).text('שומר...');
+    $.ajax({
+        url: 'php/coach_radar_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_secondary_race',
+            sec_race_id: $('#crSecEditId').val(),
+            runner_id: rid,
+            race_name: rName,
+            race_date: $('#crSecRaceDate').val(),
+            race_distance: $('#crSecRaceDist').val(),
+            target_pace: paceVal,
+            coach_notes: $('#crSecCoachNotesTxt').val()
+        },
+        success: function (res) {
+            $('#crSaveSecRaceBtn').prop('disabled', false).text('שמור תחרות והערת מאמן ✓');
+            if (!res || !res.status || res.status.ecode !== 1) {
+                alert('השמירה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            closeRacePlanModal();
+            loadCoachRadar();
+        },
+        error: function () {
+            $('#crSaveSecRaceBtn').prop('disabled', false).text('שמור תחרות והערת מאמן ✓');
+            alert('שגיאת תקשורת בשמירת התחרות.');
+        }
+    });
+}
+
+function deleteSecRaceFromModal(secId, raceName) {
+    if (!confirm('להסיר את "' + raceName + '" מרשימת המרוצים של המתאמן?')) return;
+    $.post('php/coach_radar_api.php', { action: 'delete_secondary_race', sec_race_id: secId }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            closeRacePlanModal();
+            loadCoachRadar();
+        }
+    }, 'json');
+}
+
 $(document).ready(function () {
     loadCoachRadar();
 
@@ -1267,10 +2134,29 @@ $(document).ready(function () {
             gRadarState.sortAsc = !gRadarState.sortAsc;
         } else {
             gRadarState.sortBy = key;
-            gRadarState.sortAsc = (key === 'name' || key === 'priority');
+            gRadarState.sortAsc = (key === 'name' || key === 'priority' || key === 'target_race' || key === 'upcoming_races');
         }
         renderRadarTable();
     });
+
+    $('#crTargetOfficialSelect').on('change', function () {
+        var $opt = $(this).find('option:selected');
+        var nm = $opt.attr('data-name') || '';
+        var dt = $opt.attr('data-date') || '';
+        if (nm) $('#crTargetRaceName').val(nm);
+        if (dt) $('#crTargetRaceDate').val(dt);
+    });
+
+    $('#crSecOfficialSelect').on('change', function () {
+        var $opt = $(this).find('option:selected');
+        var nm = $opt.attr('data-name') || '';
+        var dt = $opt.attr('data-date') || '';
+        if (nm) $('#crSecRaceName').val(nm);
+        if (dt) $('#crSecRaceDate').val(dt);
+    });
+
+    bindModalPaceTimeSync('#crTargetPace', '#crTargetTime', '#crTargetRaceDist');
+    bindModalPaceTimeSync('#crSecTargetPace', '#crSecTargetTime', '#crSecRaceDist');
 });
 </script>
 </body>
