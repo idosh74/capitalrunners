@@ -918,6 +918,212 @@ if (!$isCoach && !$isAdmin) {
     color: #be123c;
     border: 1px solid #fecdd3;
 }
+
+/* === קבוצות מתאמנים מותאמות למאמן === */
+.cr_groups_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
+    border: 1px solid #e9d5ff;
+}
+
+.cr_groups_pills_wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.cr_groups_label {
+    font-family: "Rubik", sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: #3b0764;
+    margin-left: 4px;
+    white-space: nowrap;
+}
+
+.cr_group_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1.5px solid #d8b4fe;
+    background: #ffffff;
+    color: #3b0764;
+    font-family: "Assistant", sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.cr_group_pill:hover {
+    background: #f3e8ff;
+    transform: translateY(-1px);
+}
+.cr_group_pill.active {
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 4px 12px rgba(76, 29, 149, 0.24);
+}
+.cr_group_dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.cr_group_pill.active .cr_group_dot {
+    background: #ffffff !important;
+}
+
+/* סרגל פעולה צף בעת סימון מספר מתאמנים בטבלה */
+.cr_bulk_bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #be185d 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(91, 33, 182, 0.25);
+}
+.cr_bulk_bar.is-open {
+    display: flex;
+}
+.cr_bulk_left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Rubik", sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+}
+.cr_bulk_controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.cr_bulk_input, .cr_bulk_select {
+    height: 34px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: #ffffff;
+    color: #1e1035;
+    font-family: "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    box-sizing: border-box;
+}
+.cr_bulk_input {
+    min-width: 195px;
+}
+.cr_color_dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 4px 8px;
+    border-radius: 999px;
+}
+.cr_color_choice {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+}
+.cr_color_choice.is-picked {
+    border-color: #ffffff;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+.cr_chk_th, .cr_chk_td {
+    width: 34px;
+    text-align: center !important;
+    padding-left: 6px !important;
+    padding-right: 10px !important;
+}
+.cr_row_chk, #crSelectAllChk {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #6d28d9;
+}
+.cr_table tbody tr.is-row-checked {
+    background: #f3e8ff !important;
+}
+
+.cr_runner_groups_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 3px;
+}
+.cr_runner_grp_tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #f3e8ff;
+    color: #4c1d95;
+    border: 1px solid #d8b4fe;
+    cursor: pointer;
+}
+.cr_runner_grp_tag:hover {
+    opacity: 0.85;
+}
+
+.cr_grp_members_checklist {
+    max-height: 235px;
+    overflow-y: auto;
+    border: 1px solid #e9d5ff;
+    border-radius: 12px;
+    padding: 8px 10px;
+    background: #faf8ff;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+@media screen and (max-width: 520px) {
+    .cr_grp_members_checklist {
+        grid-template-columns: 1fr;
+    }
+}
+.cr_grp_member_item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #f3e8ff;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e1035;
+    cursor: pointer;
+}
+.cr_grp_member_item:hover {
+    background: #f3e8ff;
+}
+
 </style>
 </head>
 <body>
@@ -1025,6 +1231,45 @@ if (!$isCoach && !$isAdmin) {
 
     <!-- טבלת המכ"ם הראשית -->
     <section class="rl_dash_card">
+        <!-- סרגל סינון וניהול קבוצות מאמן מותאמות אישית -->
+        <div class="cr_groups_bar" aria-label="סינון לפי קבוצות מאמן">
+            <div class="cr_groups_pills_wrap">
+                <span class="cr_groups_label">👥 קבוצות מאמן:</span>
+                <div id="crCoachGroupsPills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <button type="button" id="crEditActiveGroupBtn" class="cr_act_btn" style="display:none;" onclick="openGroupsModalForCurrent();">✏️ ערוך קבוצה מסוננת</button>
+                <button type="button" class="cr_act_btn" onclick="openCoachGroupsModal(0);">⚙️ יצירה / ניהול קבוצות</button>
+            </div>
+        </div>
+
+        <!-- סרגל פעולה מהיר שמופיע אוטומטית ברגע שמסמנים מתאמנים בטבלה -->
+        <div id="crBulkSelectionBar" class="cr_bulk_bar" role="region" aria-label="שיוך מתאמנים מסומנים לקבוצה">
+            <div class="cr_bulk_left">
+                <span>☑️ נבחרו <span id="crSelectedRunnersCnt">0</span> מתאמנים</span>
+                <button type="button" class="cr_act_btn" style="padding:3px 10px; font-size:12px;" onclick="clearSelectedRunners();">נקה סימון</button>
+            </div>
+            <div class="cr_bulk_controls">
+                <input type="text" id="crQuickGroupNameInput" class="cr_bulk_input" placeholder="שם לקבוצה חדשה (למשל: דבוקת סביליה)...">
+                <div class="cr_color_dots" id="crQuickColorPicker" title="צבע תגית הקבוצה">
+                    <button type="button" class="cr_color_choice is-picked" data-col="#6d28d9" style="background:#6d28d9;"></button>
+                    <button type="button" class="cr_color_choice" data-col="#d91b82" style="background:#d91b82;"></button>
+                    <button type="button" class="cr_color_choice" data-col="#0284c7" style="background:#0284c7;"></button>
+                    <button type="button" class="cr_color_choice" data-col="#059669" style="background:#059669;"></button>
+                    <button type="button" class="cr_color_choice" data-col="#d97706" style="background:#d97706;"></button>
+                </div>
+                <button type="button" id="crBtnCreateFromSelected" class="rl_save_pill_btn" style="background:#ffffff; color:#3b0764 !important; font-weight:800;" onclick="createGroupFromSelectedRunners();">➕ צור קבוצה מהמסומנים ✓</button>
+
+                <span id="crAppendExistingWrap" style="display:none; align-items:center; gap:6px;">
+                    <span style="font-size:12.5px; opacity:0.85;">או צרף ל:</span>
+                    <select id="crAppendGroupSelect" class="cr_bulk_select"></select>
+                    <button type="button" class="cr_act_btn" onclick="appendSelectedToExistingGroup();">צרף +</button>
+                </span>
+
+                <button type="button" id="crRemoveFromCurrentGrpBtn" class="cr_act_btn" style="display:none; background:#fff1f2; color:#be123c !important; border-color:#fda4af;" onclick="removeSelectedFromActiveGroup();">הסר מהקבוצה הנוכחית ✕</button>
+            </div>
+        </div>
+
         <div class="cr_toolbar">
             <div class="cr_filter_pills" id="crFilterGroup" role="tablist">
                 <button type="button" class="cr_filter_pill active" data-filter="all">כל המתאמנים הפעילים</button>
@@ -1058,6 +1303,7 @@ if (!$isCoach && !$isAdmin) {
             <table class="cr_table">
                 <thead>
                     <tr>
+                        <th class="cr_chk_th" title="סמן / בטל סימון לכל המתאמנים המוצגים"><input type="checkbox" id="crSelectAllChk" aria-label="בחר את כל המוצגים"></th>
                         <th data-sort="name">מתאמן ⇅</th>
                         <th data-sort="priority">סטטוס במכ״ם ⇅</th>
                         <th data-sort="target_race">מרוץ מטרה ותוכנית ⇅</th>
@@ -1071,7 +1317,7 @@ if (!$isCoach && !$isAdmin) {
                     </tr>
                 </thead>
                 <tbody id="crTableBody">
-                    <tr><td colspan="10" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>
+                    <tr><td colspan="11" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -1246,12 +1492,70 @@ if (!$isCoach && !$isAdmin) {
             </div>
         </div>
     </div>
+
+    <!-- מודאל 3: יצירה, עריכה וניהול קבוצות מתאמנים מותאמות של המאמן -->
+    <div id="crGroupsModal" class="cr_modal_backdrop" onclick="if(event.target===this) closeCoachGroupsModal();">
+        <div class="cr_modal_box cr_modal_box_wide">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">👥 ניהול קבוצות מתאמנים במכ״ם</h3>
+                    <div style="font-size:12.5px; color:#64748b; font-weight:600;">צור דבוקות אימון או קבוצות מרוץ, סמן מתאמנים ופלטר את המכ״ם בלחיצה אחת</div>
+                </div>
+                <button type="button" onclick="closeCoachGroupsModal();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
+            </div>
+
+            <div class="cr_form_grid" style="align-items:end;">
+                <div class="cr_field_group">
+                    <label for="crModalGroupSelect">בחר קבוצה לעריכה או צור חדשה:</label>
+                    <select id="crModalGroupSelect" class="cr_field_input" onchange="onModalGroupSelectChanged();">
+                        <option value="0">➕ יצירת קבוצה חדשה...</option>
+                    </select>
+                </div>
+                <div class="cr_field_group">
+                    <label for="crModalGroupName">שם הקבוצה *:</label>
+                    <input type="text" id="crModalGroupName" class="cr_field_input" placeholder="למשל: דבוקת סביליה / קבוצה א׳ / חצי מרתון">
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:8px 0 10px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:12.5px; font-weight:800; color:#3b0764;">צבע הקבוצה:</span>
+                    <div id="crModalColorPicker" style="display:inline-flex; gap:6px;">
+                        <button type="button" class="cr_color_choice is-picked" data-col="#6d28d9" style="background:#6d28d9; border-color:#1e1035;"></button>
+                        <button type="button" class="cr_color_choice" data-col="#d91b82" style="background:#d91b82;"></button>
+                        <button type="button" class="cr_color_choice" data-col="#0284c7" style="background:#0284c7;"></button>
+                        <button type="button" class="cr_color_choice" data-col="#059669" style="background:#059669;"></button>
+                        <button type="button" class="cr_color_choice" data-col="#d97706" style="background:#d97706;"></button>
+                    </div>
+                </div>
+                <div style="font-size:12.5px; font-weight:800; color:#5b21b6;">
+                    מסומנים בקבוצה: <span id="crModalGrpCheckedCount">0</span> מתאמנים
+                </div>
+            </div>
+
+            <div class="cr_field_group" style="margin-bottom:8px;">
+                <input type="text" id="crModalRunnerFilterInput" class="cr_field_input" placeholder="סינון מהיר של רשימת המתאמנים לפי שם..." oninput="filterModalGroupMembersList();">
+            </div>
+
+            <div id="crModalMembersChecklist" class="cr_grp_members_checklist"></div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:14px;">
+                <button type="button" id="crDeleteCoachGroupBtn" class="cr_act_btn" style="color:#be123c !important; border-color:#fecdd3; display:none;" onclick="deleteCurrentModalCoachGroup();">🗑️ מחק קבוצה זו</button>
+                <div style="display:flex; gap:8px; margin-right:auto;">
+                    <button type="button" class="cr_act_btn" onclick="closeCoachGroupsModal();">ביטול</button>
+                    <button type="button" id="crSaveModalGroupBtn" class="rl_save_pill_btn" onclick="saveCoachGroupFromModal();">שמור קבוצה ✓</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </main>
 
 <script type="text/javascript">
 var gRadarState = {
     weekOffset: 0,
     filter: 'all',
+    groupIdFilter: 0, // 0 = כל הקבוצות, >0 = מזהה קבוצת מאמן מותאמת
     lastWorkoutFb: 'all', // 'all' | 'uncommented' | 'commented' | 'mine' (עבור אימון האיכות האחרון בלבד!)
     search: '',
     showDormant: false,
@@ -1259,6 +1563,11 @@ var gRadarState = {
     sortAsc: true,
     runners: [],
     racesList: [],
+    coachGroups: [],
+    selectedRunners: {}, // map of runner_id -> true
+    quickGroupColor: '#6d28d9',
+    modalGroupColor: '#6d28d9',
+    lastRenderedIds: [],
     modalEventId: 0,
     modalRunnerId: 0,
     raceModalTab: 'target'
@@ -1303,7 +1612,7 @@ function findRunnerById(rid) {
 }
 
 function loadCoachRadar() {
-    $('#crTableBody').html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>');
+    $('#crTableBody').html('<tr><td colspan="11" style="text-align:center; padding:26px; color:#64748b;">טוען נתוני מכ״ם קבוצה...</td></tr>');
     $.ajax({
         url: 'php/coach_radar_api.php',
         dataType: 'json',
@@ -1315,12 +1624,15 @@ function loadCoachRadar() {
         success: function (res) {
             if (!res || !res.status || res.status.ecode !== 1 || !res.data) {
                 var msg = (res && res.status && res.status.emessage) ? res.status.emessage : 'שגיאה בטעינת נתוני המכ״ם';
-                $('#crTableBody').html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#b91c1c;">' + escH(msg) + '</td></tr>');
+                $('#crTableBody').html('<tr><td colspan="11" style="text-align:center; padding:26px; color:#b91c1c;">' + escH(msg) + '</td></tr>');
                 return;
             }
             var d = res.data;
             gRadarState.runners = d.runners || [];
             gRadarState.racesList = d.races_list || [];
+            gRadarState.coachGroups = d.coach_groups || [];
+            syncRunnerGroupsFromList();
+            renderCoachGroupsBar();
             populateOfficialRaceDropdowns();
 
             $('#crWeekLabel').text(d.week.label_heb || '');
@@ -1353,7 +1665,7 @@ function loadCoachRadar() {
             renderRadarTable();
         },
         error: function (xhr) {
-            $('#crTableBody').html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#b91c1c;">שגיאת תקשורת בטעינת php/coach_radar_api.php (קוד ' + xhr.status + ')</td></tr>');
+            $('#crTableBody').html('<tr><td colspan="11" style="text-align:center; padding:26px; color:#b91c1c;">שגיאת תקשורת בטעינת php/coach_radar_api.php (קוד ' + xhr.status + ')</td></tr>');
         }
     });
 }
@@ -1438,6 +1750,12 @@ function renderRadarTable() {
         if (q && String(r.runner_name || '').toLowerCase().indexOf(q) === -1) {
             return false;
         }
+        if (gRadarState.groupIdFilter > 0) {
+            var gids = r.group_ids || [];
+            if ($.inArray(gRadarState.groupIdFilter, gids) === -1) {
+                return false;
+            }
+        }
         // בשני פילטרי המרוצים — מוצגים רק מתאמנים שיש להם מרוץ מוגדר
         if (gRadarState.filter === 'target_race') {
             if (!r.has_target_race) return false;
@@ -1503,21 +1821,58 @@ function renderRadarTable() {
         return (va > vb ? 1 : -1) * dir;
     });
 
+    gRadarState.lastRenderedIds = $.map(filtered, function (item) { return Number(item.runner_id); });
+    syncHeaderSelectAllCheckbox();
+
     var $tb = $('#crTableBody').empty();
     if (!filtered.length) {
         var emptyHint = (gRadarState.filter === 'target_race' || gRadarState.filter === 'upcoming_races')
             ? 'אין כרגע מתאמנים עם מרוצים מוגדרים בפילטר זה. ניתן ללחוץ על "➕ הוסף מרוץ / תוכנית למתאמן" למעלה כדי להוסיף מרוץ ותוכנית לכל מתאמן.'
             : 'אין מתאמנים התואמים לסינון הנוכחי.';
-        $tb.html('<tr><td colspan="10" style="text-align:center; padding:26px; color:#64748b; font-weight:700;">' + escH(emptyHint) + '</td></tr>');
+        $tb.html('<tr><td colspan="11" style="text-align:center; padding:26px; color:#64748b; font-weight:700;">' + escH(emptyHint) + '</td></tr>');
         return;
     }
 
-    $.each(filtered, function (_, r) {
-        var $tr = $('<tr></tr>').addClass('row-tone-' + r.status_tone);
+    var groupsById = {};
+    $.each(gRadarState.coachGroups, function (_, g) {
+        groupsById[Number(g.id)] = g;
+    });
 
-        // 1. שם המתאמן
+    $.each(filtered, function (_, r) {
+        var ridNum = Number(r.runner_id);
+        var isChecked = !!gRadarState.selectedRunners[ridNum];
+        var $tr = $('<tr></tr>').addClass('row-tone-' + r.status_tone).toggleClass('is-row-checked', isChecked);
+
+        // 0. תיבת סימון מתאמן ליצירת / שיוך לקבוצה
+        var $chk = $('<input type="checkbox" class="cr_row_chk">')
+            .prop('checked', isChecked)
+            .attr('aria-label', 'בחר את ' + r.runner_name);
+        $chk.on('change', function () {
+            toggleRunnerSelection(ridNum, $(this).is(':checked'));
+            $tr.toggleClass('is-row-checked', $(this).is(':checked'));
+        });
+        $tr.append($('<td class="cr_chk_td"></td>').append($chk));
+
+        // 1. שם המתאמן + תגיות קבוצות המשויכות אליו
         var $nameCell = $('<div class="cr_runner_cell"></div>');
         $nameCell.append($('<span class="cr_runner_name"></span>').text(r.runner_name));
+        if (r.group_ids && r.group_ids.length) {
+            var $gTags = $('<div class="cr_runner_groups_row"></div>');
+            $.each(r.group_ids, function (_, gid) {
+                var gObj = groupsById[Number(gid)];
+                if (!gObj) return;
+                var $tag = $('<span class="cr_runner_grp_tag" title="לחץ לסינון לפי קבוצה זו"></span>')
+                    .css({ borderColor: gObj.group_color, color: gObj.group_color });
+                $tag.append($('<span class="cr_group_dot"></span>').css('background', gObj.group_color));
+                $tag.append($('<span></span>').text(gObj.group_name));
+                $tag.on('click', function (ev) {
+                    ev.stopPropagation();
+                    setCoachGroupFilter(Number(gObj.id));
+                });
+                $gTags.append($tag);
+            });
+            $nameCell.append($gTags);
+        }
         $tr.append($('<td></td>').append($nameCell));
 
         // 2. סטטוס במכ"ם
@@ -2094,8 +2449,435 @@ function deleteSecRaceFromModal(secId, raceName) {
     }, 'json');
 }
 
+
+// === לוגיקת קבוצות מתאמנים מותאמות למאמן ===
+function syncRunnerGroupsFromList() {
+    var byRunner = {};
+    $.each(gRadarState.coachGroups, function (_, g) {
+        var gid = Number(g.id);
+        $.each(g.runner_ids || [], function (__, rid) {
+            rid = Number(rid);
+            if (!byRunner[rid]) byRunner[rid] = [];
+            if ($.inArray(gid, byRunner[rid]) === -1) {
+                byRunner[rid].push(gid);
+            }
+        });
+    });
+    $.each(gRadarState.runners, function (_, r) {
+        r.group_ids = byRunner[Number(r.runner_id)] || [];
+    });
+    // אם הקבוצה המסוננת כרגע נמחקה — נחזור ל"כל הקבוצות"
+    if (gRadarState.groupIdFilter > 0) {
+        var exists = false;
+        $.each(gRadarState.coachGroups, function (_, g) {
+            if (Number(g.id) === gRadarState.groupIdFilter) exists = true;
+        });
+        if (!exists) gRadarState.groupIdFilter = 0;
+    }
+}
+
+function renderCoachGroupsBar() {
+    var $wrap = $('#crCoachGroupsPills').empty();
+    var activeGid = gRadarState.groupIdFilter;
+
+    var $allBtn = $('<button type="button" class="cr_group_pill"></button>')
+        .toggleClass('active', activeGid === 0)
+        .css(activeGid === 0 ? { background: '#4c1d95' } : {})
+        .text('כל הקבוצות');
+    $allBtn.on('click', function () { setCoachGroupFilter(0); });
+    $wrap.append($allBtn);
+
+    if (!gRadarState.coachGroups.length) {
+        $wrap.append('<span style="font-size:12.5px; color:#64748b; font-weight:600; padding:4px 6px;">סמן מתאמנים בתיבות הסימון בטבלה למטה כדי ליצור קבוצה ראשונה</span>');
+    } else {
+        $.each(gRadarState.coachGroups, function (_, g) {
+            var gid = Number(g.id);
+            var isAct = (activeGid === gid);
+            var cnt = (g.runner_ids || []).length;
+            var col = g.group_color || '#6d28d9';
+
+            var $pill = $('<button type="button" class="cr_group_pill"></button>')
+                .toggleClass('active', isAct);
+            if (isAct) {
+                $pill.css({ background: col, borderColor: col });
+            } else {
+                $pill.css({ borderColor: col, color: '#2e1065' });
+            }
+            $pill.append($('<span class="cr_group_dot"></span>').css('background', col));
+            $pill.append($('<span></span>').text(g.group_name));
+            $pill.append($('<span class="cr_pill_cnt"></span>').text(cnt));
+            $pill.on('click', function () {
+                setCoachGroupFilter(isAct ? 0 : gid);
+            });
+            $wrap.append($pill);
+        });
+    }
+
+    $('#crEditActiveGroupBtn').toggle(activeGid > 0);
+    updateBulkSelectionBar();
+}
+
+function setCoachGroupFilter(gid) {
+    gRadarState.groupIdFilter = Number(gid) || 0;
+    renderCoachGroupsBar();
+    renderRadarTable();
+}
+
+function getSelectedRunnerIdsArray() {
+    var out = [];
+    for (var k in gRadarState.selectedRunners) {
+        if (gRadarState.selectedRunners.hasOwnProperty(k) && gRadarState.selectedRunners[k]) {
+            out.push(Number(k));
+        }
+    }
+    return out;
+}
+
+function toggleRunnerSelection(runnerId, checked) {
+    if (checked) {
+        gRadarState.selectedRunners[Number(runnerId)] = true;
+    } else {
+        delete gRadarState.selectedRunners[Number(runnerId)];
+    }
+    syncHeaderSelectAllCheckbox();
+    updateBulkSelectionBar();
+}
+
+function syncHeaderSelectAllCheckbox() {
+    var vis = gRadarState.lastRenderedIds || [];
+    if (!vis.length) {
+        $('#crSelectAllChk').prop('checked', false).prop('indeterminate', false);
+        return;
+    }
+    var checkedVis = 0;
+    for (var i = 0; i < vis.length; i++) {
+        if (gRadarState.selectedRunners[vis[i]]) checkedVis++;
+    }
+    $('#crSelectAllChk')
+        .prop('checked', checkedVis === vis.length)
+        .prop('indeterminate', checkedVis > 0 && checkedVis < vis.length);
+}
+
+function clearSelectedRunners() {
+    gRadarState.selectedRunners = {};
+    renderRadarTable();
+    updateBulkSelectionBar();
+}
+
+function updateBulkSelectionBar() {
+    var selIds = getSelectedRunnerIdsArray();
+    var cnt = selIds.length;
+    $('#crSelectedRunnersCnt').text(cnt);
+    $('#crBulkSelectionBar').toggleClass('is-open', cnt > 0);
+
+    var $appWrap = $('#crAppendExistingWrap');
+    var $appSel = $('#crAppendGroupSelect').empty();
+    if (gRadarState.coachGroups.length > 0) {
+        $.each(gRadarState.coachGroups, function (_, g) {
+            $appSel.append($('<option></option>').val(g.id).text(g.group_name + ' (' + (g.runner_ids || []).length + ')'));
+        });
+        if (gRadarState.groupIdFilter > 0) {
+            $appSel.val(String(gRadarState.groupIdFilter));
+        }
+        $appWrap.css('display', 'inline-flex');
+    } else {
+        $appWrap.hide();
+    }
+
+    $('#crRemoveFromCurrentGrpBtn').toggle(cnt > 0 && gRadarState.groupIdFilter > 0);
+}
+
+function createGroupFromSelectedRunners() {
+    var selIds = getSelectedRunnerIdsArray();
+    if (!selIds.length) {
+        alert('נא לסמן לפחות מתאמן אחד בטבלה.');
+        return;
+    }
+    var name = $.trim($('#crQuickGroupNameInput').val());
+    if (!name) {
+        alert('נא להקליד שם לקבוצה החדשה (למשל: דבוקת סביליה או קבוצה א׳).');
+        $('#crQuickGroupNameInput').focus();
+        return;
+    }
+
+    $('#crBtnCreateFromSelected').prop('disabled', true).text('יוצר קבוצה...');
+    $.ajax({
+        url: 'php/coach_radar_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_coach_group',
+            group_id: 0,
+            mode: 'replace',
+            group_name: name,
+            group_color: gRadarState.quickGroupColor,
+            runner_ids: selIds.join(',')
+        },
+        success: function (res) {
+            $('#crBtnCreateFromSelected').prop('disabled', false).text('➕ צור קבוצה מהמסומנים ✓');
+            if (!res || !res.status || res.status.ecode !== 1) {
+                alert('יצירת הקבוצה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            $('#crQuickGroupNameInput').val('');
+            gRadarState.selectedRunners = {};
+            gRadarState.coachGroups = res.data.coach_groups || [];
+            gRadarState.groupIdFilter = Number(res.data.saved_group_id) || 0;
+            syncRunnerGroupsFromList();
+            renderCoachGroupsBar();
+            renderRadarTable();
+        },
+        error: function () {
+            $('#crBtnCreateFromSelected').prop('disabled', false).text('➕ צור קבוצה מהמסומנים ✓');
+            alert('שגיאת תקשורת בשמירת הקבוצה.');
+        }
+    });
+}
+
+function appendSelectedToExistingGroup() {
+    var selIds = getSelectedRunnerIdsArray();
+    var gid = parseInt($('#crAppendGroupSelect').val(), 10) || 0;
+    if (!selIds.length || !gid) return;
+
+    $.post('php/coach_radar_api.php', {
+        action: 'save_coach_group',
+        group_id: gid,
+        mode: 'append',
+        runner_ids: selIds.join(',')
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('הצירוף לקבוצה נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        gRadarState.selectedRunners = {};
+        gRadarState.coachGroups = res.data.coach_groups || [];
+        syncRunnerGroupsFromList();
+        renderCoachGroupsBar();
+        renderRadarTable();
+    }, 'json');
+}
+
+function removeSelectedFromActiveGroup() {
+    var selIds = getSelectedRunnerIdsArray();
+    var gid = gRadarState.groupIdFilter;
+    if (!selIds.length || !gid) return;
+
+    $.post('php/coach_radar_api.php', {
+        action: 'remove_from_coach_group',
+        group_id: gid,
+        runner_ids: selIds.join(',')
+    }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            gRadarState.selectedRunners = {};
+            gRadarState.coachGroups = res.data.coach_groups || [];
+            syncRunnerGroupsFromList();
+            renderCoachGroupsBar();
+            renderRadarTable();
+        }
+    }, 'json');
+}
+
+function openGroupsModalForCurrent() {
+    openCoachGroupsModal(gRadarState.groupIdFilter || 0);
+}
+
+function openCoachGroupsModal(editGroupId) {
+    var $sel = $('#crModalGroupSelect').empty();
+    $sel.append('<option value="0">➕ יצירת קבוצה חדשה...</option>');
+    $.each(gRadarState.coachGroups, function (_, g) {
+        $sel.append($('<option></option>').val(g.id).text('👥 ' + g.group_name + ' (' + (g.runner_ids || []).length + ')'));
+    });
+
+    if (editGroupId > 0 && $sel.find('option[value="' + editGroupId + '"]').length) {
+        $sel.val(String(editGroupId));
+    } else {
+        $sel.val('0');
+    }
+    $('#crModalRunnerFilterInput').val('');
+    onModalGroupSelectChanged();
+    $('#crGroupsModal').css('display', 'flex');
+}
+
+function closeCoachGroupsModal() {
+    $('#crGroupsModal').hide();
+}
+
+function setModalGroupColor(hex) {
+    gRadarState.modalGroupColor = hex || '#6d28d9';
+    $('#crModalColorPicker .cr_color_choice').each(function () {
+        var isM = ($(this).attr('data-col') === gRadarState.modalGroupColor);
+        $(this).toggleClass('is-picked', isM).css('border-color', isM ? '#1e1035' : 'transparent');
+    });
+}
+
+function onModalGroupSelectChanged() {
+    var gid = parseInt($('#crModalGroupSelect').val(), 10) || 0;
+    var precheckedMap = {};
+
+    if (gid > 0) {
+        var found = null;
+        $.each(gRadarState.coachGroups, function (_, g) {
+            if (Number(g.id) === gid) found = g;
+        });
+        if (found) {
+            $('#crModalGroupName').val(found.group_name || '');
+            setModalGroupColor(found.group_color || '#6d28d9');
+            $.each(found.runner_ids || [], function (_, rid) {
+                precheckedMap[Number(rid)] = true;
+            });
+        }
+        $('#crDeleteCoachGroupBtn').show();
+    } else {
+        $('#crModalGroupName').val('');
+        setModalGroupColor(gRadarState.quickGroupColor || '#6d28d9');
+        // אם כבר סומנו מתאמנים בטבלה, נסמן אותם מראש לנוחות המאמן!
+        $.each(getSelectedRunnerIdsArray(), function (_, rid) {
+            precheckedMap[Number(rid)] = true;
+        });
+        $('#crDeleteCoachGroupBtn').hide();
+    }
+
+    var $box = $('#crModalMembersChecklist').empty();
+    var sortedRunners = gRadarState.runners.slice().sort(function (a, b) {
+        return String(a.runner_name).localeCompare(String(b.runner_name), 'he');
+    });
+
+    $.each(sortedRunners, function (_, r) {
+        var rid = Number(r.runner_id);
+        if (r.is_dormant_archive && !gRadarState.showDormant && !precheckedMap[rid]) {
+            return;
+        }
+        var $lbl = $('<label class="cr_grp_member_item"></label>').attr('data-rname', String(r.runner_name || '').toLowerCase());
+        var $c = $('<input type="checkbox" class="cr_modal_grp_member_chk">').val(rid).prop('checked', !!precheckedMap[rid]);
+        $c.on('change', updateModalGroupCheckedCounter);
+        $lbl.append($c).append($('<span></span>').text(r.runner_name));
+        $box.append($lbl);
+    });
+
+    updateModalGroupCheckedCounter();
+    filterModalGroupMembersList();
+}
+
+function updateModalGroupCheckedCounter() {
+    var c = $('#crModalMembersChecklist .cr_modal_grp_member_chk:checked').length;
+    $('#crModalGrpCheckedCount').text(c);
+}
+
+function filterModalGroupMembersList() {
+    var q = $.trim($('#crModalRunnerFilterInput').val() || '').toLowerCase();
+    $('#crModalMembersChecklist .cr_grp_member_item').each(function () {
+        var nm = $(this).attr('data-rname') || '';
+        $(this).toggle(!q || nm.indexOf(q) !== -1);
+    });
+}
+
+function saveCoachGroupFromModal() {
+    var gid = parseInt($('#crModalGroupSelect').val(), 10) || 0;
+    var name = $.trim($('#crModalGroupName').val());
+    if (!name) {
+        alert('נא להזין שם לקבוצה.');
+        $('#crModalGroupName').focus();
+        return;
+    }
+    var ids = [];
+    $('#crModalMembersChecklist .cr_modal_grp_member_chk:checked').each(function () {
+        ids.push($(this).val());
+    });
+    if (!ids.length) {
+        alert('נא לסמן לפחות מתאמן אחד לקבוצה.');
+        return;
+    }
+
+    $('#crSaveModalGroupBtn').prop('disabled', true).text('שומר...');
+    $.ajax({
+        url: 'php/coach_radar_api.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            action: 'save_coach_group',
+            group_id: gid,
+            mode: 'replace',
+            group_name: name,
+            group_color: gRadarState.modalGroupColor,
+            runner_ids: ids.join(',')
+        },
+        success: function (res) {
+            $('#crSaveModalGroupBtn').prop('disabled', false).text('שמור קבוצה ✓');
+            if (!res || !res.status || res.status.ecode !== 1) {
+                alert('שמירת הקבוצה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+                return;
+            }
+            gRadarState.selectedRunners = {};
+            gRadarState.coachGroups = res.data.coach_groups || [];
+            gRadarState.groupIdFilter = Number(res.data.saved_group_id) || gid;
+            syncRunnerGroupsFromList();
+            closeCoachGroupsModal();
+            renderCoachGroupsBar();
+            renderRadarTable();
+        },
+        error: function () {
+            $('#crSaveModalGroupBtn').prop('disabled', false).text('שמור קבוצה ✓');
+            alert('שגיאת תקשורת בשמירת הקבוצה.');
+        }
+    });
+}
+
+function deleteCurrentModalCoachGroup() {
+    var gid = parseInt($('#crModalGroupSelect').val(), 10) || 0;
+    if (!gid) return;
+    var gName = $('#crModalGroupName').val() || 'קבוצה זו';
+    if (!confirm('למחוק את הקבוצה "' + gName + '"? (המתאמנים עצמם לא יימחקו מהמערכת)')) return;
+
+    $.post('php/coach_radar_api.php', {
+        action: 'delete_coach_group',
+        group_id: gid
+    }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            if (gRadarState.groupIdFilter === gid) {
+                gRadarState.groupIdFilter = 0;
+            }
+            gRadarState.coachGroups = res.data.coach_groups || [];
+            syncRunnerGroupsFromList();
+            closeCoachGroupsModal();
+            renderCoachGroupsBar();
+            renderRadarTable();
+        }
+    }, 'json');
+}
+
 $(document).ready(function () {
     loadCoachRadar();
+
+    $('#crSelectAllChk').on('change', function () {
+        var checkAll = $(this).is(':checked');
+        var vis = gRadarState.lastRenderedIds || [];
+        for (var i = 0; i < vis.length; i++) {
+            if (checkAll) {
+                gRadarState.selectedRunners[vis[i]] = true;
+            } else {
+                delete gRadarState.selectedRunners[vis[i]];
+            }
+        }
+        renderRadarTable();
+        updateBulkSelectionBar();
+    });
+
+    $('#crQuickColorPicker .cr_color_choice').on('click', function () {
+        gRadarState.quickGroupColor = $(this).attr('data-col') || '#6d28d9';
+        $('#crQuickColorPicker .cr_color_choice').removeClass('is-picked');
+        $(this).addClass('is-picked');
+    });
+
+    $('#crModalColorPicker .cr_color_choice').on('click', function () {
+        setModalGroupColor($(this).attr('data-col') || '#6d28d9');
+    });
+
+    $('#crQuickGroupNameInput').on('keydown', function (e) {
+        if (e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            createGroupFromSelectedRunners();
+        }
+    });
 
     $('#crPrevWeekBtn').on('click', function () {
         gRadarState.weekOffset -= 1;
