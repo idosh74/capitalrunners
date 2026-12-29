@@ -107,6 +107,42 @@
 
     $admin = $memberAuthentication->isAdmin();
     $coach = $memberAuthentication->isCoach();
+    $hdr_is_staff = ((int)$admin === 1 || (int)$coach === 1);
+
+    $hdr_assigned_plan = null;
+    $hdr_plan_type_badge = '';
+    if ($runner_id > 0) {
+        try {
+            $chkAssignTbl = $hdrPdo->query("SHOW TABLES LIKE 'tl_runner_plan_assignments'");
+            if ($chkAssignTbl && $chkAssignTbl->fetchColumn() !== false) {
+                $stHdrPlan = $hdrPdo->prepare("
+                    SELECT p.id, p.plan_name, p.plan_color, p.target_race_name, p.target_race_distance
+                    FROM tl_runner_plan_assignments a
+                    INNER JOIN tl_training_plans p ON p.id = a.plan_id
+                    WHERE a.runner_id = :rid AND p.is_active = 1
+                    LIMIT 1
+                ");
+                $stHdrPlan->execute(array(':rid' => $runner_id));
+                $rowHdrPlan = $stHdrPlan->fetch(PDO::FETCH_ASSOC);
+                if ($rowHdrPlan && !empty($rowHdrPlan['id'])) {
+                    $hdr_assigned_plan = $rowHdrPlan;
+                    $pDist = (float)$rowHdrPlan['target_race_distance'];
+                    $tRaceNm = trim((string)$rowHdrPlan['target_race_name']);
+                    if ($tRaceNm !== '' || $pDist > 0) {
+                        if (abs($pDist - 42.195) < 0.35) {
+                            $hdr_plan_type_badge = 'מרתון';
+                        } elseif (abs($pDist - 21.097) < 0.35) {
+                            $hdr_plan_type_badge = 'חצי מרתון';
+                        } elseif ($pDist > 0) {
+                            $hdr_plan_type_badge = rtrim(rtrim(number_format($pDist, 1, '.', ''), '0'), '.') . ' ק״מ';
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $ignoreHdrPlan) {
+            $hdr_assigned_plan = null;
+        }
+    }
 ?>
 
 <script type='text/javascript' src='https://www.google.com/jsapi'></script>
@@ -351,9 +387,39 @@
                     <span>הוספת אימון להיום</span>
                     <span id="add_today_date_badge" class="add_today_date_badge"><?php echo date('d/m'); ?></span>
                 </button>
-                <a href="training_plans.php" id="hdr_training_plans_btn" style="display:inline-flex; align-items:center; gap:5px; padding:6px 14px; border-radius:999px; background:rgba(255,255,255,0.14); border:1px solid rgba(216,180,254,0.45); color:#ffffff; font-family:'Rubik','Assistant',sans-serif; font-size:13px; font-weight:700; text-decoration:none; white-space:nowrap;">
-                    <span>📋</span><span>תוכניות אימון</span>
+                <?php if ($hdr_is_staff || $hdr_assigned_plan !== null) {
+                    $hpColor = ($hdr_assigned_plan && preg_match('/^#[0-9a-fA-F]{6}$/', (string)$hdr_assigned_plan['plan_color']))
+                        ? $hdr_assigned_plan['plan_color']
+                        : '#c084fc';
+                    $hpHref = ($hdr_assigned_plan && !$hdr_is_staff)
+                        ? ('training_plans.php?plan_id=' . (int)$hdr_assigned_plan['id'])
+                        : 'training_plans.php';
+                    $hpNameRaw = $hdr_assigned_plan ? trim((string)$hdr_assigned_plan['plan_name']) : '';
+                    $hpNameShort = (mb_strlen($hpNameRaw, 'UTF-8') > 24)
+                        ? (mb_substr($hpNameRaw, 0, 23, 'UTF-8') . '…')
+                        : $hpNameRaw;
+                    $hpTooltip = $hdr_assigned_plan
+                        ? ('תוכנית משויכת: ' . $hpNameRaw
+                            . ($hdr_plan_type_badge !== '' ? ' (' . $hdr_plan_type_badge . ')' : '')
+                            . (!empty($hdr_assigned_plan['target_race_name']) ? ' • יעד: ' . $hdr_assigned_plan['target_race_name'] : ''))
+                        : 'ניהול תוכניות אימון ושיוך מתאמנים';
+                ?>
+                <a href="<?php echo htmlspecialchars($hpHref, ENT_QUOTES, 'UTF-8'); ?>"
+                   id="hdr_training_plans_btn"
+                   title="<?php echo htmlspecialchars($hpTooltip, ENT_QUOTES, 'UTF-8'); ?>"
+                   style="display:inline-flex; align-items:center; gap:6px; padding:5px 13px; border-radius:999px; background:rgba(255,255,255,0.15); border:1px solid rgba(216,180,254,0.52); color:#ffffff; font-family:'Rubik','Assistant',sans-serif; font-size:12.8px; font-weight:700; text-decoration:none; white-space:nowrap; max-width:100%; box-sizing:border-box;">
+                    <span>📋</span>
+                    <?php if ($hdr_assigned_plan !== null) { ?>
+                        <span style="width:8px; height:8px; border-radius:50%; background:<?php echo htmlspecialchars($hpColor, ENT_QUOTES, 'UTF-8'); ?>; box-shadow:0 0 0 2px rgba(255,255,255,0.55); flex-shrink:0;"></span>
+                        <span><?php echo $hdr_is_staff ? 'ניהול תוכניות:' : 'התוכנית שלי:'; ?> <strong style="color:#fde047; font-weight:800;"><?php echo htmlspecialchars($hpNameShort, ENT_QUOTES, 'UTF-8'); ?></strong></span>
+                        <?php if ($hdr_plan_type_badge !== '') { ?>
+                            <span style="padding:1px 7px; border-radius:999px; background:rgba(255,255,255,0.18); font-size:11px; font-weight:800; color:#f3e8ff;"><?php echo htmlspecialchars($hdr_plan_type_badge, ENT_QUOTES, 'UTF-8'); ?></span>
+                        <?php } ?>
+                    <?php } else { ?>
+                        <span>ניהול תוכניות אימון</span>
+                    <?php } ?>
                 </a>
+                <?php } ?>
             </div>
             <?php } ?>
         </div>
