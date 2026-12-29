@@ -165,6 +165,78 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
         grid-template-columns: 1fr;
     }
 }
+
+/* === קוביית תוכנית האימונים האישית בדשבורד (אימון היום + השבוע + Garmin Push) === */
+.rl_plan_dash_card {
+    margin-bottom: 18px;
+    border: 1.5px solid #d8b4fe;
+    background: linear-gradient(180deg, #ffffff 0%, #faf7ff 100%);
+}
+.rl_plan_today_banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #3b0764 0%, #6d28d9 52%, #be185d 100%);
+    color: #ffffff;
+    margin-bottom: 14px;
+}
+.rl_plan_week_strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+@media screen and (max-width: 920px) {
+    .rl_plan_week_strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media screen and (max-width: 520px) {
+    .rl_plan_week_strip {
+        grid-template-columns: 1fr;
+    }
+}
+.rl_plan_day_box {
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 86px;
+}
+.rl_plan_day_box.is-today {
+    border: 2px solid #d91b82;
+    background: #fffdfd;
+    box-shadow: 0 4px 14px rgba(217, 27, 130, 0.12);
+}
+.rl_plan_day_box.is-done {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+.rl_plan_garmin_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.45);
+    background: rgba(255,255,255,0.16);
+    color: #ffffff !important;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none !important;
+}
+.rl_plan_garmin_btn:hover {
+    background: rgba(255,255,255,0.28);
+}
+
 </style>
 </head>
 <body>
@@ -260,6 +332,11 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <button type="button" id="saveGoalsBtn" class="rl_save_pill_btn">שמירת יעדים ✓</button>
             <span id="goalsSaveMsg" class="rl_save_status"></span>
         </div>
+    </section>
+
+    <!-- תוכנית האימונים המשויכת למתאמן: אימון היום, השבוע, החלפת תוכנית ודחיפה לשעון Garmin -->
+    <section id="dashTrainingPlanCard" class="rl_dash_card rl_plan_dash_card" style="display:none;" aria-label="תוכנית האימונים שלי">
+        <div id="dashTrainingPlanMount"></div>
     </section>
 
     <!-- שורה 1: 4 כרטיסי KPI -->
@@ -611,6 +688,7 @@ function loadDashboard() {
             gDashState.lastData = res.data;
             gDashState.permissions = res.data.permissions || {};
             renderDashboard(res.data);
+            loadDashboardTrainingPlan(runnerId);
         }
     });
 }
@@ -719,6 +797,216 @@ function renderUpcomingEventsCube(clubEventsData) {
             annotations: { alwaysOutside: true, textStyle: { fontSize: 11, bold: true, color: '#4c1d95' } }
         });
     }
+}
+
+
+var gDashPlanWeekOffset = 0;
+
+function loadDashboardTrainingPlan(runnerId) {
+    runnerId = runnerId || ($('#users').val() || memberId);
+    $.ajax({
+        url: 'php/training_plans_api.php',
+        dataType: 'json',
+        cache: false,
+        data: {
+            action: 'list_plans',
+            runner_id: runnerId,
+            week_offset: gDashPlanWeekOffset
+        },
+        success: function (res) {
+            if (!res || !res.status || res.status.ecode !== 1 || !res.data) {
+                $('#dashTrainingPlanCard').hide();
+                return;
+            }
+            renderDashboardTrainingPlan(res.data, runnerId);
+        },
+        error: function () {
+            $('#dashTrainingPlanCard').hide();
+        }
+    });
+}
+
+function renderDashboardTrainingPlan(tpData, runnerId) {
+    var plans = tpData.plans || [];
+    var snap = tpData.active_snapshot || null;
+    var canChange = (Number(runnerId) === Number(memberId)) || !!tpData.is_staff;
+    var $card = $('#dashTrainingPlanCard');
+    var $mount = $('#dashTrainingPlanMount').empty();
+
+    if (!plans.length && !snap) {
+        if (tpData.is_staff) {
+            $mount.html(
+                '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
+                    '<div><strong style="font-family:'Rubik',sans-serif; color:#2e1065; font-size:16px;">📋 תוכניות אימון קבוצתיות</strong>' +
+                    '<div style="font-size:13px; color:#64748b;">טרם נוצרו תוכניות אימון פעילות. בנה תוכנית אימון עם מרוץ מטרה ואימונים יומיים לשיוך למתאמנים.</div></div>' +
+                    '<a href="training_plans.php" class="rl_save_pill_btn" style="text-decoration:none;">➕ בניית תוכנית אימון ←</a>' +
+                '</div>'
+            );
+            $card.show();
+        } else {
+            $card.hide();
+        }
+        return;
+    }
+
+    $card.show();
+
+    // בורר תוכנית אימון (אחת פעילה בכל רגע נתון)
+    var curPlanId = (snap && snap.plan) ? Number(snap.plan.id) : 0;
+    var $selHtml = $('<select id="dashQuickPlanSelect" class="rl_dash_select" style="min-width:210px;"></select>');
+    $selHtml.append('<option value="0">-- ללא תוכנית משויכת --</option>');
+    $.each(plans, function (_, pl) {
+        $selHtml.append($('<option></option>').val(pl.id).text(pl.plan_name + (pl.target_race_name ? (' (' + pl.target_race_name + ')') : '')));
+    });
+    $selHtml.val(String(curPlanId));
+
+    if (!snap || !snap.plan) {
+        var $emptyWrap = $('<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;"></div>');
+        $emptyWrap.append(
+            '<div>' +
+                '<strong style="font-family:'Rubik',sans-serif; font-size:16.5px; color:#2e1065;">📋 בחירת תוכנית אימון אישית</strong>' +
+                '<div style="font-size:13.5px; color:#64748b; margin-top:2px;">בחר תוכנית אימון כדי לראות כאן מדי יום את האימון המתוכנן להיום ולשבוע הקרוב ולדחוף אותו לשעון ה-Garmin שלך:</div>' +
+            '</div>'
+        );
+        if (canChange) {
+            var $pickRow = $('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"></div>');
+            var $applyBtn = $('<button type="button" class="rl_save_pill_btn">שייך לתוכנית ✓</button>');
+            $applyBtn.on('click', function () {
+                var chosen = parseInt($('#dashQuickPlanSelect').val(), 10) || 0;
+                if (!chosen) { alert('נא לבחור תוכנית מהרשימה.'); return; }
+                assignPlanFromDashboard(runnerId, chosen);
+            });
+            $pickRow.append($selHtml, $applyBtn, '<a href="training_plans.php" class="rl_up_all_link">צפייה בכל התוכניות ←</a>');
+            $emptyWrap.append($pickRow);
+        }
+        $mount.append($emptyWrap);
+        return;
+    }
+
+    var p = snap.plan;
+    var $topHead = $('<div class="rl_card_head rl_card_head_flex" style="margin-bottom:12px;"></div>');
+    var $leftInfo = $('<div></div>');
+    $leftInfo.append($('<h2 class="rl_card_title" style="margin:0;"></h2>').text('📋 התוכנית שלי: ' + p.plan_name + ' (שבוע ' + p.current_week_num + ' מתוך ' + p.total_weeks + ')'));
+    $leftInfo.append($('<p class="rl_card_subtitle" style="margin:2px 0 0;"></p>').text('שבוע ' + snap.week_label + ' • סה״כ מתוכנן השבוע: ' + snap.planned_week_km + ' ק״מ'));
+    $topHead.append($leftInfo);
+
+    var $rightControls = $('<div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;"></div>');
+    var $prevW = $('<button type="button" class="rl_preset_btn" title="שבוע קודם בתוכנית">שבוע קודם →</button>').on('click', function () { gDashPlanWeekOffset--; loadDashboardTrainingPlan(runnerId); });
+    var $currW = $('<button type="button" class="rl_preset_btn' + (gDashPlanWeekOffset === 0 ? ' active' : '') + '">השבוע</button>').on('click', function () { gDashPlanWeekOffset = 0; loadDashboardTrainingPlan(runnerId); });
+    var $nextW = $('<button type="button" class="rl_preset_btn" title="שבוע הבא בתוכנית">← שבוע הבא</button>').on('click', function () { gDashPlanWeekOffset++; loadDashboardTrainingPlan(runnerId); });
+    $rightControls.append($prevW, $currW, $nextW);
+
+    if (canChange && plans.length > 0) {
+        $selHtml.on('change', function () {
+            var nextPid = parseInt($(this).val(), 10) || 0;
+            if (nextPid === curPlanId) return;
+            var msg = nextPid > 0 ? 'לעבור לתוכנית האימון שנבחרה? (התוכנית הקודמת תוחלף ומרוץ המטרה יעודכן בדשבורד)' : 'לבטל את השיוך לתוכנית האימון הנוכחית?';
+            if (!confirm(msg)) {
+                $(this).val(String(curPlanId));
+                return;
+            }
+            assignPlanFromDashboard(runnerId, nextPid);
+        });
+        $rightControls.append($selHtml);
+    }
+    $rightControls.append('<a href="training_plans.php?plan_id=' + p.id + '" class="rl_up_all_link">לוח התוכנית המלא ←</a>');
+    $topHead.append($rightControls);
+    $mount.append($topHead);
+
+    // באנר אימון היום + כפתורי Garmin Push
+    var todayW = snap.today_workouts || [];
+    var $todayBar = $('<div class="rl_plan_today_banner"></div>');
+    if (todayW.length) {
+        var tw0 = todayW[0];
+        var tDesc = tw0.title + (tw0.planned_distance_km > 0 ? (' • ' + tw0.planned_distance_km + ' ק״מ') : '') + (tw0.target_pace_hint ? (' • ' + tw0.target_pace_hint) : '');
+        var $tLeft = $('<div style="flex:1; min-width:220px;"></div>');
+        $tLeft.append('<div style="font-size:12px; font-weight:800; color:#fde047;">🏃 האימון המתוכנן להיום (' + formatHebDayMonthYear(snap.today_date) + ')' + (tw0.logged_done ? ' — ✓ בוצע והוזן ביומן!' : '') + '</div>');
+        $tLeft.append($('<div style="font-family:'Rubik',sans-serif; font-size:17px; font-weight:800; margin-top:2px;"></div>').text(tDesc));
+        if (tw0.details) {
+            $tLeft.append($('<div style="font-size:13.5px; color:#f3e8ff; margin-top:3px;"></div>').text(tw0.details));
+        }
+        $todayBar.append($tLeft);
+    } else {
+        $todayBar.append('<div style="font-size:15px; font-weight:700;">🧘 היום (' + formatHebDayMonthYear(snap.today_date) + '): יום מנוחה / ללא אימון רשום בתוכנית</div>');
+    }
+
+    if (canChange) {
+        var $gBtns = $('<div style="display:flex; gap:7px; flex-wrap:wrap;"></div>');
+        if (todayW.length) {
+            var $pDay = $('<button type="button" class="rl_plan_garmin_btn">⌚ שלח אימון היום ל-Garmin</button>');
+            $pDay.on('click', function () { pushDashboardPlanToGarmin(runnerId, 'day', todayW[0].id); });
+            $gBtns.append($pDay);
+        }
+        var $pWk = $('<button type="button" class="rl_plan_garmin_btn">⌚ שלח כל השבוע ל-Garmin</button>');
+        $pWk.on('click', function () { pushDashboardPlanToGarmin(runnerId, 'week', 0); });
+        $gBtns.append($pWk);
+        $todayBar.append($gBtns);
+    }
+    $mount.append($todayBar);
+
+    // פס 7 הימים של השבוע בתוכנית
+    var $strip = $('<div class="rl_plan_week_strip"></div>');
+    $.each(snap.week_days || [], function (_, dayObj) {
+        var $dBox = $('<div class="rl_plan_day_box"></div>')
+            .toggleClass('is-today', !!dayObj.is_today)
+            .toggleClass('is-done', !!dayObj.logged_done);
+
+        var headBadge = dayObj.logged_done
+            ? ('<span style="color:#15803d; font-size:11px; font-weight:800;">✓ ' + dayObj.logged_km + ' ק״מ</span>')
+            : (dayObj.is_today ? '<span style="color:#be185d; font-size:11px; font-weight:800;">היום</span>' : '');
+        $dBox.append('<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:#475569;"><span>' + dayObj.day_name + ' ' + dayObj.date_short + '</span>' + headBadge + '</div>');
+
+        if (!dayObj.workouts || !dayObj.workouts.length) {
+            $dBox.append('<div style="font-size:12px; color:#94a3b8; margin-top:6px;">מנוחה</div>');
+        } else {
+            $.each(dayObj.workouts, function (__, w) {
+                $dBox.append($('<div style="font-family:'Rubik',sans-serif; font-size:13px; font-weight:800; color:#2e1065; margin-top:3px;"></div>').text(w.title));
+                var mBits = [];
+                if (w.planned_distance_km > 0) mBits.push(w.planned_distance_km + ' ק״מ');
+                if (w.target_pace_hint) mBits.push(w.target_pace_hint);
+                if (mBits.length) {
+                    $dBox.append($('<div style="font-size:11.5px; font-weight:800; color:#6d28d9;"></div>').text(mBits.join(' • ')));
+                }
+                if (w.details) {
+                    $dBox.append($('<div style="font-size:11.5px; color:#475569; line-height:1.35;"></div>').text(w.details));
+                }
+            });
+        }
+        $strip.append($dBox);
+    });
+    $mount.append($strip);
+}
+
+function assignPlanFromDashboard(runnerId, planId) {
+    $.post('php/training_plans_api.php', {
+        action: 'assign_plan',
+        runner_id: runnerId,
+        plan_id: planId,
+        sync_races: 1
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('השיוך נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        gDashPlanWeekOffset = 0;
+        loadDashboard();
+    }, 'json');
+}
+
+function pushDashboardPlanToGarmin(runnerId, scope, workoutId) {
+    $.post('php/training_plans_api.php', {
+        action: 'push_to_garmin',
+        runner_id: runnerId,
+        scope: scope,
+        plan_workout_id: workoutId || 0
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert((res && res.status && res.status.emessage) ? res.status.emessage : 'דחיפת האימון ל-Garmin לא הושלמה.');
+            return;
+        }
+        alert('✓ נשלחו בהצלחה ' + (res.data.pushed_count || 1) + ' אימונים מתוכננים לשעון ה-Garmin! הם יופיעו בלוח השנה של השעון בסנכרון הקרוב.');
+        loadDashboardTrainingPlan(runnerId);
+    }, 'json');
 }
 
 function renderDashboard(d) {
