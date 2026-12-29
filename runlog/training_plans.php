@@ -1,0 +1,1280 @@
+<?php
+require_once 'php/html_page_init.php';
+$loggedRunnerId = (int)$memberAuthentication->getMemberId();
+$isCoach = ($memberAuthentication->isCoach() == 1);
+$isAdmin = ($memberAuthentication->isAdmin() == 1);
+$isStaff = ($isCoach || $isAdmin);
+?>
+<!DOCTYPE HTML>
+<html dir="RTL" lang="he">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>רצי הבירה - תוכניות אימון קבוצתיות ואישיות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="https://yui-s.yahooapis.com/3.5.1/build/cssreset/cssreset-min.css">
+<link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8/themes/base/jquery-ui.css" rel="stylesheet" type="text/css"/>
+<link href="./css/runlog.css?v=<?php echo CSS_VERSION;?>" rel="stylesheet" type="text/css"/>
+
+<script src="./js/jquery.min.js" type="text/javascript"></script>
+<script src="./js/jquery-ui.min.js" type="text/javascript"></script>
+<script src="./js/json2.js" type="text/javascript"></script>
+<script src="./js/constants.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
+<script src="./js/json_sans_eval.js"></script>
+<script src="./js/functions.js?v=<?php echo JS_VERSION;?>" type="text/javascript"></script>
+
+<style>
+.tp_page {
+    font-family: "Assistant", sans-serif;
+    color: #1e1035;
+    padding-bottom: 50px;
+}
+.tp_plans_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.tp_plan_card {
+    background: #ffffff;
+    border: 2px solid #e9d5ff;
+    border-radius: 18px;
+    padding: 16px 18px;
+    box-shadow: 0 6px 18px rgba(76, 29, 149, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.tp_plan_card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(76, 29, 149, 0.11);
+}
+.tp_plan_card.is-selected {
+    border-color: #6d28d9;
+    box-shadow: 0 10px 26px rgba(109, 40, 217, 0.18);
+    background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+}
+.tp_plan_card.is-my-plan {
+    border-color: #d91b82;
+}
+.tp_plan_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: #f3e8ff;
+    color: #5b21b6;
+}
+.tp_plan_badge.mine {
+    background: linear-gradient(135deg, #6d28d9, #d91b82);
+    color: #ffffff;
+}
+.tp_today_hero {
+    background: linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #be185d 100%);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 30px rgba(91, 33, 182, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.tp_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    border: 1px solid #d8b4fe;
+    background: #ffffff;
+    color: #4c1d95 !important;
+    font-family: "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.tp_btn:hover {
+    background: #f3e8ff;
+    border-color: #9333ea;
+}
+.tp_btn_primary {
+    background: linear-gradient(135deg, #6d28d9, #d91b82);
+    border-color: transparent;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(109, 40, 217, 0.22);
+}
+.tp_btn_primary:hover {
+    background: linear-gradient(135deg, #5b21b6, #be185d);
+}
+.tp_btn_garmin {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff !important;
+}
+.tp_btn_garmin:hover {
+    background: #0369a1;
+}
+
+/* לוח שבועות התוכנית */
+.tp_week_block {
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    border-radius: 18px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(76, 29, 149, 0.04);
+}
+.tp_week_block.is-current-week {
+    border: 2px solid #7c3aed;
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.14);
+}
+.tp_week_header {
+    background: #faf5ff;
+    padding: 11px 16px;
+    border-bottom: 1px solid #e9d5ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.tp_week_block.is-current-week .tp_week_header {
+    background: linear-gradient(90deg, #ede9fe 0%, #fce7f3 100%);
+}
+.tp_days_grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(132px, 1fr));
+    border-top: none;
+}
+@media screen and (max-width: 1024px) {
+    .tp_days_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media screen and (max-width: 560px) {
+    .tp_days_grid {
+        grid-template-columns: 1fr;
+    }
+}
+.tp_day_cell {
+    border-left: 1px solid #f3e8ff;
+    border-bottom: 1px solid #f3e8ff;
+    padding: 10px;
+    min-height: 118px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #ffffff;
+}
+.tp_day_cell:last-child {
+    border-left: none;
+}
+.tp_day_cell.is-today {
+    background: #fffbeb;
+    box-shadow: inset 0 3px 0 #d91b82;
+}
+.tp_day_cell.is-outside-period {
+    background: #f8fafc;
+    opacity: 0.6;
+}
+.tp_day_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    color: #475569;
+}
+.tp_workout_chip {
+    border-radius: 11px;
+    padding: 8px 9px;
+    border: 1px solid #d8b4fe;
+    border-right-width: 4px;
+    background: #faf5ff;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.tp_workout_chip:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(76, 29, 149, 0.1);
+}
+.tp_w_title {
+    font-family: "Rubik", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #1e1035;
+}
+.tp_w_meta {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #5b21b6;
+}
+.tp_w_desc {
+    font-size: 11.5px;
+    color: #334155;
+    line-height: 1.35;
+    white-space: pre-line;
+}
+.tp_add_day_btn {
+    margin-top: auto;
+    align-self: flex-start;
+    border: 1px dashed #c4b5fd;
+    background: transparent;
+    color: #6d28d9;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+.tp_add_day_btn:hover {
+    background: #f3e8ff;
+    border-style: solid;
+}
+
+/* מודאלים */
+.tp_modal_backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+.tp_modal_box {
+    width: 100%;
+    max-width: 600px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
+    direction: rtl;
+    text-align: right;
+    box-sizing: border-box;
+}
+.tp_form_grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+@media screen and (max-width: 560px) {
+    .tp_form_grid {
+        grid-template-columns: 1fr;
+    }
+}
+.tp_field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #3b0764;
+    margin-bottom: 4px;
+}
+.tp_input {
+    width: 100%;
+    height: 36px;
+    padding: 4px 10px;
+    border: 1.5px solid #d8b4fe;
+    border-radius: 10px;
+    background: #faf8ff;
+    font-family: "Assistant", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e1035;
+    box-sizing: border-box;
+}
+.tp_textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid #d8b4fe;
+    border-radius: 10px;
+    background: #faf8ff;
+    font-family: "Assistant", sans-serif;
+    font-size: 14px;
+    color: #1e1035;
+    box-sizing: border-box;
+}
+.tp_interm_row {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 0.9fr 1.6fr auto;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+@media screen and (max-width: 640px) {
+    .tp_interm_row {
+        grid-template-columns: 1fr 1fr;
+        padding: 8px;
+        background: #faf5ff;
+        border-radius: 10px;
+    }
+}
+</style>
+</head>
+<body>
+<?php require 'widgets/header.php'; ?>
+
+<main class="rl_dash_wrap tp_page">
+    <header class="rl_dash_title_row">
+        <div class="rl_dash_title_right">
+            <h1 class="rl_dash_h1">📋 תוכניות אימון • מועדון רצי הבירה</h1>
+        </div>
+        <div class="rl_dash_header_left" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <?php if ($isStaff) { ?>
+                <button type="button" class="tp_btn tp_btn_primary" onclick="openPlanMetaModal(0);">➕ בניית תוכנית אימון חדשה</button>
+                <a href="coach_radar.php" class="tp_btn">📡 למכ״ם המאמן ←</a>
+            <?php } ?>
+            <a href="dashboard.php" class="tp_btn">לדשבורד האישי ←</a>
+        </div>
+    </header>
+
+    <!-- באנר האימון שלי להיום והשבוע (כאשר המתאמן משויך לתוכנית) -->
+    <section id="tpMyActiveHero" class="tp_today_hero" style="display:none;"></section>
+
+    <!-- גלריית תוכניות האימון לבחירה / החלפה / עריכה -->
+    <section class="rl_dash_card" style="margin-bottom:18px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+                <h2 class="rl_card_title" style="margin:0;">בחירת תוכנית אימון פעילה</h2>
+                <p class="rl_card_subtitle" style="margin:2px 0 0;">כל מתאמן יכול לבחור תוכנית אימון אחת שמשויכת אליו (וניתן להחליף תוכנית בכל עת). שינויים של המאמן מתעדכנים אצלך בזמן אמת.</p>
+            </div>
+        </div>
+        <div id="tpPlansCardsGrid" class="tp_plans_grid">
+            <div style="color:#64748b; padding:14px;">טוען תוכניות אימון...</div>
+        </div>
+    </section>
+
+    <!-- תצוגת לוח התוכנית שנבחרה (פרטי מרוץ מטרה, מרוצי ביניים ולוח שבועי מלא הניתן לעריכה חיה ע"י המאמן) -->
+    <section id="tpSelectedPlanWorkspace" class="rl_dash_card" style="display:none;">
+        <div id="tpPlanDetailHeader" style="border-bottom:1px solid #f3e8ff; padding-bottom:14px; margin-bottom:16px;"></div>
+        <div id="tpPlanWeeksContainer"></div>
+    </section>
+
+    <!-- מודאל 1 (מאמן/אדמין): יצירה ועריכת פרטי תוכנית, תקופה, מרוץ מטרה ומרוצי ביניים -->
+    <div id="tpPlanMetaModal" class="tp_modal_backdrop" onclick="if(event.target===this) $('#tpPlanMetaModal').hide();">
+        <div class="tp_modal_box" style="max-width:680px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:12px;">
+                <h3 id="tpPlanMetaTitle" style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">➕ בניית תוכנית אימון</h3>
+                <button type="button" onclick="$('#tpPlanMetaModal').hide();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
+            </div>
+            <input type="hidden" id="tpMetaPlanId" value="0">
+
+            <div class="tp_form_grid">
+                <div class="tp_field">
+                    <label for="tpMetaName">שם התוכנית *:</label>
+                    <input type="text" id="tpMetaName" class="tp_input" placeholder="למשל: מרתון סביליה / טבריה — קבוצה א׳">
+                </div>
+                <div class="tp_field">
+                    <label for="tpMetaColor">צבע זיהוי התוכנית:</label>
+                    <select id="tpMetaColor" class="tp_input">
+                        <option value="#6d28d9">סגול מועדון</option>
+                        <option value="#d91b82">מג׳נטה / ורוד</option>
+                        <option value="#0284c7">כחול</option>
+                        <option value="#059669">ירוק אמרלד</option>
+                        <option value="#d97706">כתום / ענבר</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tp_form_grid">
+                <div class="tp_field">
+                    <label for="tpMetaStart">תאריך התחלת התוכנית *:</label>
+                    <input type="date" id="tpMetaStart" class="tp_input">
+                </div>
+                <div class="tp_field">
+                    <label for="tpMetaEnd">תאריך סיום התוכנית *:</label>
+                    <input type="date" id="tpMetaEnd" class="tp_input">
+                </div>
+            </div>
+
+            <div class="tp_field" style="margin-bottom:10px;">
+                <label for="tpMetaDesc">תיאור קצר למי מיועדת התוכנית:</label>
+                <input type="text" id="tpMetaDesc" class="tp_input" placeholder="למשל: 5–6 ריצות בשבוע, יעד Sub-3 עד 3:15, אימוני איכות בשלישי וארוכה בשישי">
+            </div>
+
+            <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:14px; padding:12px 14px; margin-bottom:12px;">
+                <strong style="display:block; font-family:'Rubik',sans-serif; font-size:14px; color:#3b0764; margin-bottom:8px;">🎯 מרוץ המטרה של התוכנית ותוכנית מרוץ</strong>
+                <div class="tp_form_grid" style="grid-template-columns: 1.6fr 1fr 1fr;">
+                    <div class="tp_field">
+                        <label for="tpMetaRaceName">שם מרוץ המטרה:</label>
+                        <input type="text" id="tpMetaRaceName" class="tp_input" placeholder="למשל: מרתון סביליה 2027">
+                    </div>
+                    <div class="tp_field">
+                        <label for="tpMetaRaceDist">מרחק:</label>
+                        <select id="tpMetaRaceDist" class="tp_input">
+                            <option value="42.195">מרתון (42.2)</option>
+                            <option value="21.097">חצי מרתון (21.1)</option>
+                            <option value="15">15 ק״מ</option>
+                            <option value="10">10 ק״מ</option>
+                            <option value="5">5 ק״מ</option>
+                        </select>
+                    </div>
+                    <div class="tp_field">
+                        <label for="tpMetaRaceDate">תאריך מרוץ המטרה:</label>
+                        <input type="date" id="tpMetaRaceDate" class="tp_input">
+                    </div>
+                </div>
+                <div class="tp_field">
+                    <label for="tpMetaCoachPlan">דגשים ותוכנית מרוץ מרכזית (תסונכרן לדשבורד של כל מתאמן שישתייך לתוכנית):</label>
+                    <textarea id="tpMetaCoachPlan" rows="2" class="tp_textarea" placeholder="דגשי חלוקת קצב, תזונה וג׳לים למרוץ המטרה..."></textarea>
+                </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                    <strong style="font-family:'Rubik',sans-serif; font-size:14px; color:#1e293b;">🏁 מרוצי ביניים / תחרויות הכנה בתקופת התוכנית</strong>
+                    <button type="button" class="tp_btn" style="padding:3px 10px; font-size:12px;" onclick="addIntermRaceRow({});">+ הוסף מרוץ ביניים</button>
+                </div>
+                <div id="tpIntermRacesRows"></div>
+            </div>
+
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:#3b0764; cursor:pointer; margin-bottom:10px;">
+                <input type="checkbox" id="tpMetaPropagateChk" checked>
+                סנכרן את מרוץ המטרה ומרוצי הביניים גם לדשבורד של כל המתאמנים שכבר משויכים לתוכנית זו
+            </label>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;">
+                <button type="button" id="tpDeletePlanBtn" class="tp_btn" style="color:#be123c !important; border-color:#fecdd3; display:none;" onclick="deleteCurrentPlan();">🗑️ מחק תוכנית</button>
+                <div style="display:flex; gap:8px; margin-right:auto;">
+                    <button type="button" class="tp_btn" onclick="$('#tpPlanMetaModal').hide();">ביטול</button>
+                    <button type="button" id="tpSavePlanMetaBtn" class="tp_btn tp_btn_primary" onclick="savePlanMeta();">שמור תוכנית ✓</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- מודאל 2 (מאמן/אדמין): הוספת / עריכת אימון יומי בתוכנית + הגדרת צעדים מובנים לשעון Garmin -->
+    <div id="tpWorkoutModal" class="tp_modal_backdrop" onclick="if(event.target===this) $('#tpWorkoutModal').hide();">
+        <div class="tp_modal_box">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:12px;">
+                <h3 id="tpWModalTitle" style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">עריכת אימון בתוכנית</h3>
+                <button type="button" onclick="$('#tpWorkoutModal').hide();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
+            </div>
+            <input type="hidden" id="tpWId" value="0">
+            <input type="hidden" id="tpWPlanId" value="0">
+
+            <div class="tp_form_grid">
+                <div class="tp_field">
+                    <label for="tpWDate">תאריך האימון *:</label>
+                    <input type="date" id="tpWDate" class="tp_input">
+                </div>
+                <div class="tp_field">
+                    <label for="tpWType">סוג האימון:</label>
+                    <select id="tpWType" class="tp_input">
+                        <option value="1">ריצה קלה</option>
+                        <option value="3">הפוגות (אינטרוולים)</option>
+                        <option value="4">ריצת קצב (טמפו)</option>
+                        <option value="2">ריצת קצב בינוני</option>
+                        <option value="7">פארטלק</option>
+                        <option value="6">ריצה ארוכה</option>
+                        <option value="5">אימון עליות</option>
+                        <option value="8">תחרות</option>
+                        <option value="12">ריצת שטח</option>
+                        <option value="13">אימון כח</option>
+                        <option value="11">יום מנוחה</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tp_form_grid" style="grid-template-columns: 1.5fr 0.8fr 1.1fr;">
+                <div class="tp_field">
+                    <label for="tpWTitle">כותרת האימון:</label>
+                    <input type="text" id="tpWTitle" class="tp_input" placeholder="למשל: אצטדיון גבעת רם 6×1000">
+                </div>
+                <div class="tp_field">
+                    <label for="tpWDist">סה״כ ק״מ מתוכנן:</label>
+                    <input type="number" step="0.1" min="0" max="100" id="tpWDist" class="tp_input" placeholder="14">
+                </div>
+                <div class="tp_field">
+                    <label for="tpWPaceHint">קצב יעד (אופציונלי):</label>
+                    <input type="text" id="tpWPaceHint" class="tp_input" placeholder="3:55-4:00 או קצב 10K">
+                </div>
+            </div>
+
+            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+                <div style="font-size:12px; font-weight:800; color:#0369a1; margin-bottom:6px;">⌚ מבנה אימון לשעון Garmin (אופציונלי — מאפשר לשעון לצפצף אוטומטית בחימום, בסטים ובשחרור):</div>
+                <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:6px;">
+                    <div class="tp_field">
+                        <label style="font-size:11px;">חימום (ק״מ)</label>
+                        <input type="number" step="0.5" min="0" id="tpWWarmKm" class="tp_input" placeholder="2">
+                    </div>
+                    <div class="tp_field">
+                        <label style="font-size:11px;">מס׳ חזרות</label>
+                        <input type="number" step="1" min="0" id="tpWReps" class="tp_input" placeholder="6">
+                    </div>
+                    <div class="tp_field">
+                        <label style="font-size:11px;">מרחק סט (מ׳)</label>
+                        <input type="number" step="50" min="0" id="tpWRepM" class="tp_input" placeholder="1000">
+                    </div>
+                    <div class="tp_field">
+                        <label style="font-size:11px;">מנוחה (שנ׳)</label>
+                        <input type="number" step="5" min="0" id="tpWRestSec" class="tp_input" placeholder="90">
+                    </div>
+                    <div class="tp_field">
+                        <label style="font-size:11px;">שחרור (ק״מ)</label>
+                        <input type="number" step="0.5" min="0" id="tpWCoolKm" class="tp_input" placeholder="2">
+                    </div>
+                </div>
+            </div>
+
+            <div class="tp_field" style="margin-bottom:12px;">
+                <label for="tpWDetails">פירוט האימון ודגשי המאמן:</label>
+                <textarea id="tpWDetails" rows="4" class="tp_textarea" placeholder="פירוט הסטים, קצבים, דגשי טכניקה או תזונה בריצה הארוכה..."></textarea>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <button type="button" id="tpWDeleteBtn" class="tp_btn" style="color:#be123c !important; border-color:#fecdd3; display:none;" onclick="deleteWorkoutFromModal();">🗑️ מחק אימון</button>
+                <div style="display:flex; gap:8px; margin-right:auto;">
+                    <button type="button" class="tp_btn" onclick="$('#tpWorkoutModal').hide();">ביטול</button>
+                    <button type="button" id="tpWSaveBtn" class="tp_btn tp_btn_primary" onclick="saveWorkoutFromModal();">שמור אימון ✓</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- מודאל 3 (מאמן/אדמין): שיוך מתאמנים לתוכנית + דחיפה מרוכזת ל-Garmin -->
+    <div id="tpAssignMembersModal" class="tp_modal_backdrop" onclick="if(event.target===this) $('#tpAssignMembersModal').hide();">
+        <div class="tp_modal_box">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:10px;">
+                <div>
+                    <h3 id="tpAssignTitle" style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">👥 שיוך מתאמנים לתוכנית</h3>
+                    <div style="font-size:12px; color:#64748b; font-weight:600;">כל מתאמן יכול להיות משויך לתוכנית אחת בלבד — סימון מתאמן יעביר אותו אוטומטית לתוכנית זו</div>
+                </div>
+                <button type="button" onclick="$('#tpAssignMembersModal').hide();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
+            </div>
+
+            <input type="text" id="tpAssignSearchInput" class="tp_input" style="margin-bottom:8px;" placeholder="חיפוש מהיר לפי שם מתאמן..." oninput="filterAssignChecklist();">
+            <div id="tpAssignChecklist" style="max-height:270px; overflow-y:auto; border:1px solid #e9d5ff; border-radius:12px; padding:8px; display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#faf8ff;"></div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+                <button type="button" class="tp_btn" onclick="$('#tpAssignMembersModal').hide();">סגור</button>
+                <button type="button" class="tp_btn tp_btn_primary" onclick="saveAssignedMembersFromModal();">שמור שיוך מתאמנים ✓</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script type="text/javascript">
+var IS_STAFF = <?php echo $isStaff ? 'true' : 'false'; ?>;
+var LOGGED_RUNNER_ID = <?php echo $loggedRunnerId; ?>;
+
+var gTpState = {
+    plans: [],
+    myPlanId: 0,
+    activeSnapshot: null,
+    garminConnected: false,
+    selectedPlanId: 0,
+    planDetail: null
+};
+
+function escTp(s) {
+    return $('<div>').text(String(s || '')).html();
+}
+
+function fmtDateHeb(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+}
+
+function fmtDateShort(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    return p.length === 3 ? (p[2] + '/' + p[1]) : iso;
+}
+
+function getRunTypeColors(typeId) {
+    typeId = Number(typeId) || 1;
+    if (typeof EVENT_TYPES_ATTRIBUTES !== 'undefined' && EVENT_TYPES_ATTRIBUTES[typeId]) {
+        return {
+            bg: EVENT_TYPES_ATTRIBUTES[typeId].getColor(),
+            border: EVENT_TYPES_ATTRIBUTES[typeId].getBorderColor(),
+            label: EVENT_TYPES_ATTRIBUTES[typeId].getLabel()
+        };
+    }
+    return { bg: '#faf5ff', border: '#c084fc', label: 'אימון' };
+}
+
+function loadPlansOverview(preferPlanId) {
+    $.ajax({
+        url: 'php/training_plans_api.php',
+        dataType: 'json',
+        cache: false,
+        data: { action: 'list_plans' },
+        success: function (res) {
+            if (!res || !res.status || res.status.ecode !== 1 || !res.data) return;
+            var d = res.data;
+            gTpState.plans = d.plans || [];
+            gTpState.activeSnapshot = d.active_snapshot || null;
+            gTpState.garminConnected = !!d.garmin_connected;
+            gTpState.myPlanId = (d.active_snapshot && d.active_snapshot.plan) ? Number(d.active_snapshot.plan.id) : 0;
+
+            renderMyActiveHero();
+
+            var toOpen = preferPlanId || gTpState.selectedPlanId || gTpState.myPlanId || (gTpState.plans[0] ? Number(gTpState.plans[0].id) : 0);
+            gTpState.selectedPlanId = toOpen;
+            renderPlansCards();
+
+            if (toOpen > 0) {
+                loadPlanFullDetail(toOpen);
+            } else {
+                $('#tpSelectedPlanWorkspace').hide();
+            }
+        }
+    });
+}
+
+function renderMyActiveHero() {
+    var snap = gTpState.activeSnapshot;
+    var $hero = $('#tpMyActiveHero');
+    if (!snap || !snap.plan) {
+        $hero.hide();
+        return;
+    }
+
+    var p = snap.plan;
+    var todayList = snap.today_workouts || [];
+    var todaySummary = todayList.length
+        ? $.map(todayList, function (w) {
+            return w.title + (w.planned_distance_km > 0 ? (' (' + w.planned_distance_km + ' ק״מ)') : '') + (w.target_pace_hint ? (' • ' + w.target_pace_hint) : '');
+        }).join(' | ')
+        : 'אין אימון רשום להיום בתוכנית (מנוחה / התאוששות)';
+
+    var html =
+        '<div style="flex:1; min-width:260px;">' +
+            '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">' +
+                '<span style="background:rgba(253,224,71,0.22); border:1px solid #fde047; color:#fde047; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:800;">✓ התוכנית הפעילה שלי</span>' +
+                '<span style="font-size:13px; color:#e9d5ff; font-weight:700;">שבוע ' + p.current_week_num + ' מתוך ' + p.total_weeks + ' • סה״כ מתוכנן השבוע: ' + snap.planned_week_km + ' ק״מ</span>' +
+            '</div>' +
+            '<div style="font-family:\'Rubik\',sans-serif; font-size:21px; font-weight:800; margin-bottom:4px;">' + escTp(p.plan_name) + (p.target_race_name ? (' • 🎯 ' + escTp(p.target_race_name)) : '') + '</div>' +
+            '<div style="font-size:15px; color:#fdf4ff; font-weight:700;">🏃 <strong>אימון היום (' + fmtDateShort(snap.today_date) + '):</strong> ' + escTp(todaySummary) + '</div>' +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+            (todayList.length ? '<button type="button" class="tp_btn tp_btn_garmin" onclick="pushMyPlanToGarmin(\'day\', ' + todayList[0].id + ');">⌚ שלח אימון היום ל-Garmin</button>' : '') +
+            '<button type="button" class="tp_btn tp_btn_garmin" onclick="pushMyPlanToGarmin(\'week\', 0);">⌚ שלח כל השבוע ל-Garmin</button>' +
+            '<a class="tp_btn" href="php/training_plans_api.php?action=export_ics&scope=upcoming">📅 סנכרן ליומן (.ICS)</a>' +
+        '</div>';
+
+    $hero.html(html).show();
+}
+
+function renderPlansCards() {
+    var $grid = $('#tpPlansCardsGrid').empty();
+    if (!gTpState.plans.length) {
+        var msg = IS_STAFF
+            ? 'טרם נוצרו תוכניות אימון. לחץ למעלה על "➕ בניית תוכנית אימון חדשה" כדי ליצור את התוכנית הראשונה!'
+            : 'המאמן טרם פרסם תוכניות אימון פעילות לבחירה.';
+        $grid.html('<div style="grid-column:1/-1; padding:18px; text-align:center; color:#64748b; font-weight:700;">' + escTp(msg) + '</div>');
+        return;
+    }
+
+    $.each(gTpState.plans, function (_, p) {
+        var pid = Number(p.id);
+        var isMine = (pid === gTpState.myPlanId);
+        var isSel  = (pid === gTpState.selectedPlanId);
+
+        var $card = $('<article class="tp_plan_card"></article>')
+            .toggleClass('is-selected', isSel)
+            .toggleClass('is-my-plan', isMine);
+
+        var $top = $('<div></div>');
+        var $badges = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;"></div>');
+        if (isMine) {
+            $badges.append('<span class="tp_plan_badge mine">✓ התוכנית שלי</span>');
+        } else {
+            $badges.append($('<span class="tp_plan_badge"></span>').css({ borderRight: '4px solid ' + p.plan_color }).text('👥 ' + p.members_count + ' מתאמנים'));
+        }
+        $badges.append($('<span style="font-size:12px; color:#64748b; font-weight:700;"></span>').text(fmtDateShort(p.start_date) + ' – ' + fmtDateHeb(p.end_date)));
+        $top.append($badges);
+
+        $top.append($('<h3 style="margin:0 0 4px; font-family:\'Rubik\',sans-serif; font-size:17px; font-weight:800; color:#1e1035;"></h3>').text(p.plan_name));
+        if (p.target_race_name) {
+            $top.append($('<div style="font-size:13px; font-weight:800; color:#6d28d9; margin-bottom:4px;"></div>').text('🎯 מרוץ מטרה: ' + p.target_race_name + (p.target_race_date ? (' (' + fmtDateHeb(p.target_race_date) + ')') : '')));
+        }
+        if (p.description) {
+            $top.append($('<div style="font-size:13px; color:#475569; line-height:1.4;"></div>').text(p.description));
+        }
+        $card.append($top);
+
+        var $foot = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:8px; border-top:1px solid #f3e8ff;"></div>');
+        $foot.append('<span style="font-size:12px; font-weight:800; color:#5b21b6;">צפייה בלוח האימונים ↓</span>');
+
+        if (isMine) {
+            var $unBtn = $('<button type="button" class="tp_btn" style="padding:4px 10px; font-size:12px;">בטל שיוך</button>');
+            $unBtn.on('click', function (e) {
+                e.stopPropagation();
+                assignSelfToPlan(0, '');
+            });
+            $foot.append($unBtn);
+        } else {
+            var btnTxt = gTpState.myPlanId > 0 ? 'עבור לתוכנית זו' : 'שייך אותי לתוכנית ✓';
+            var $joinBtn = $('<button type="button" class="tp_btn tp_btn_primary" style="padding:4px 12px; font-size:12.5px;"></button>').text(btnTxt);
+            $joinBtn.on('click', function (e) {
+                e.stopPropagation();
+                assignSelfToPlan(pid, p.plan_name);
+            });
+            $foot.append($joinBtn);
+        }
+
+        $card.append($foot);
+        $card.on('click', function () {
+            gTpState.selectedPlanId = pid;
+            renderPlansCards();
+            loadPlanFullDetail(pid);
+        });
+        $grid.append($card);
+    });
+}
+
+function assignSelfToPlan(planId, planName) {
+    if (planId > 0 && gTpState.myPlanId > 0 && gTpState.myPlanId !== planId) {
+        if (!confirm('לעבור לתוכנית "' + planName + '"? (השיוך הקודם יוחלף בתוכנית זו, ומרוץ המטרה שלה יעודכן בדשבורד שלך)')) {
+            return;
+        }
+    }
+    $.post('php/training_plans_api.php', {
+        action: 'assign_plan',
+        plan_id: planId,
+        sync_races: 1
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('השיוך נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        loadPlansOverview(planId || gTpState.selectedPlanId);
+    }, 'json');
+}
+
+function pushMyPlanToGarmin(scope, workoutId) {
+    $.post('php/training_plans_api.php', {
+        action: 'push_to_garmin',
+        scope: scope,
+        plan_workout_id: workoutId || 0
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert((res && res.status && res.status.emessage) ? res.status.emessage : 'דחיפת האימון ל-Garmin לא הושלמה.');
+            return;
+        }
+        alert('✓ נשלחו בהצלחה ' + (res.data.pushed_count || 1) + ' אימונים מתוכננים ליומן Garmin Connect שלך! בסנכרון הקרוב של השעון האימון יופיע אוטומטית תחת האימונים המתוזמנים.');
+        loadPlansOverview(gTpState.selectedPlanId);
+    }, 'json');
+}
+
+function loadPlanFullDetail(planId) {
+    $.ajax({
+        url: 'php/training_plans_api.php',
+        dataType: 'json',
+        cache: false,
+        data: { action: 'get_plan_detail', plan_id: planId },
+        success: function (res) {
+            if (!res || !res.status || res.status.ecode !== 1 || !res.data) return;
+            gTpState.planDetail = res.data;
+            $('#tpSelectedPlanWorkspace').show();
+            renderSelectedPlanDetail();
+        }
+    });
+}
+
+function renderSelectedPlanDetail() {
+    var d = gTpState.planDetail;
+    if (!d || !d.plan) return;
+    var p = d.plan;
+    var pid = Number(p.id);
+    var irList = d.intermediate_races || [];
+    var members = d.assigned_members || [];
+
+    var $hdr = $('#tpPlanDetailHeader').empty();
+    var $topRow = $('<div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px;"></div>');
+
+    var $info = $('<div></div>');
+    $info.append($('<h2 style="margin:0 0 4px; font-family:\'Rubik\',sans-serif; font-size:21px; font-weight:800; color:#2e1065;"></h2>').text('📅 לוח אימונים: ' + p.plan_name));
+    var subMeta = 'תקופת התוכנית: ' + fmtDateHeb(p.start_date) + ' עד ' + fmtDateHeb(p.end_date) + ' • ' + members.length + ' מתאמנים משויכים';
+    if (p.target_race_name) {
+        subMeta += ' • 🎯 מרוץ מטרה: ' + p.target_race_name + (p.target_race_date && p.target_race_date !== '0000-00-00' ? (' (' + fmtDateHeb(p.target_race_date) + ')') : '');
+    }
+    $info.append($('<div style="font-size:13.5px; font-weight:700; color:#475569;"></div>').text(subMeta));
+
+    if (irList.length) {
+        var irTxts = $.map(irList, function (ir) {
+            return '🏁 ' + ir.race_name + (ir.race_date ? (' (' + fmtDateShort(ir.race_date) + ')') : '');
+        });
+        $info.append($('<div style="font-size:13px; font-weight:800; color:#6d28d9; margin-top:4px;"></div>').text('מרוצי ביניים בתוכנית: ' + irTxts.join('  •  ')));
+    }
+    if (p.coach_race_plan) {
+        $info.append($('<div style="margin-top:8px; padding:8px 12px; border-radius:11px; background:#ecfdf5; border:1px solid #a7f3d0; font-size:13px; font-weight:700; color:#065f46;"></div>').text('📋 תוכנית ודגשי מרוץ מהמאמן: ' + p.coach_race_plan));
+    }
+    $topRow.append($info);
+
+    if (IS_STAFF) {
+        var $staffBtns = $('<div style="display:flex; gap:7px; flex-wrap:wrap;"></div>');
+        var $editBtn = $('<button type="button" class="tp_btn">✏️ ערוך תקופה ומרוצים</button>').on('click', function () { openPlanMetaModal(pid); });
+        var $assignBtn = $('<button type="button" class="tp_btn">👥 שיוך מתאמנים (' + members.length + ')</button>').on('click', function () { openAssignMembersModal(); });
+        var $dupBtn = $('<button type="button" class="tp_btn">📋 שכפל תוכנית</button>').on('click', function () { duplicateSelectedPlan(pid, p.plan_name); });
+        var $garminAllBtn = $('<button type="button" class="tp_btn tp_btn_garmin">⌚ דחוף השבוע ל-Garmin של חברי התוכנית</button>').on('click', function () { pushWeekToAllPlanMembers(); });
+        $staffBtns.append($editBtn, $assignBtn, $dupBtn, $garminAllBtn);
+        $topRow.append($staffBtns);
+    }
+    $hdr.append($topRow);
+
+    // בניית גריד השבועות מתחילת התוכנית ועד סיומה (ראשון–שבת)
+    var workoutsByDate = {};
+    $.each(d.workouts || [], function (_, w) {
+        if (!workoutsByDate[w.workout_date]) workoutsByDate[w.workout_date] = [];
+        workoutsByDate[w.workout_date].push(w);
+    });
+
+    var startParts = p.start_date.split('-');
+    var endParts   = p.end_date.split('-');
+    var startDt = new Date(parseInt(startParts[0], 10), parseInt(startParts[1], 10) - 1, parseInt(startParts[2], 10), 12, 0, 0);
+    var endDt   = new Date(parseInt(endParts[0], 10), parseInt(endParts[1], 10) - 1, parseInt(endParts[2], 10), 12, 0, 0);
+
+    // עיגול ליום ראשון של השבוע הראשון ועד שבת של השבוע האחרון
+    var firstSun = new Date(startDt.getTime() - (startDt.getDay() * 86400000));
+    var lastSat  = new Date(endDt.getTime() + ((6 - endDt.getDay()) * 86400000));
+
+    var todayNow = new Date();
+    var todayIso = todayNow.getFullYear() + '-' + ('0' + (todayNow.getMonth() + 1)).slice(-2) + '-' + ('0' + todayNow.getDate()).slice(-2);
+    var hebDays  = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+
+    var $weeksWrap = $('#tpPlanWeeksContainer').empty();
+    var weekNum = 0;
+
+    for (var curSun = new Date(firstSun.getTime()); curSun <= lastSat && weekNum < 40; curSun = new Date(curSun.getTime() + 7 * 86400000)) {
+        weekNum++;
+        var weekStartIso = toIsoLocal(curSun);
+        var curSat = new Date(curSun.getTime() + 6 * 86400000);
+        var weekEndIso = toIsoLocal(curSat);
+        var isCurrentWeek = (todayIso >= weekStartIso && todayIso <= weekEndIso);
+
+        var weekTotalKm = 0;
+        var $daysGrid = $('<div class="tp_days_grid"></div>');
+
+        for (var dIdx = 0; dIdx < 7; dIdx++) {
+            var dayDt = new Date(curSun.getTime() + dIdx * 86400000);
+            var dayIso = toIsoLocal(dayDt);
+            var outside = (dayIso < p.start_date || dayIso > p.end_date);
+            var isToday = (dayIso === todayIso);
+
+            var $cell = $('<div class="tp_day_cell"></div>')
+                .toggleClass('is-today', isToday)
+                .toggleClass('is-outside-period', outside);
+
+            var $dHead = $('<div class="tp_day_head"></div>');
+            $dHead.append($('<span></span>').text(hebDays[dIdx] + ' ' + fmtDateShort(dayIso)));
+            if (isToday) {
+                $dHead.append('<span style="background:#d91b82; color:#fff; padding:0 6px; border-radius:999px; font-size:10.5px;">היום</span>');
+            }
+            $cell.append($dHead);
+
+            var dayWorkouts = workoutsByDate[dayIso] || [];
+            $.each(dayWorkouts, function (_, w) {
+                weekTotalKm += Number(w.planned_distance_km || 0);
+                var tc = getRunTypeColors(w.run_type_id);
+                var $chip = $('<div class="tp_workout_chip"></div>').css({
+                    backgroundColor: tc.bg,
+                    borderColor: tc.border,
+                    borderRightColor: tc.border
+                });
+                $chip.append($('<div class="tp_w_title"></div>').text(w.title));
+
+                var metaBits = [];
+                if (w.planned_distance_km > 0) metaBits.push(w.planned_distance_km + ' ק״מ');
+                if (w.repeats_count > 0 && w.rep_distance_m > 0) metaBits.push(w.repeats_count + '×' + w.rep_distance_m + 'מ׳');
+                if (w.target_pace_hint) metaBits.push(w.target_pace_hint);
+                if (metaBits.length) {
+                    $chip.append($('<div class="tp_w_meta"></div>').text(metaBits.join(' • ')));
+                }
+                if (w.details) {
+                    $chip.append($('<div class="tp_w_desc"></div>').text(w.details));
+                }
+
+                $chip.on('click', function () {
+                    if (IS_STAFF) {
+                        openWorkoutEditorModal(pid, dayIso, w);
+                    } else {
+                        alert(w.title + (metaBits.length ? ('\n' + metaBits.join(' • ')) : '') + (w.details ? ('\n\n' + w.details) : ''));
+                    }
+                });
+                $cell.append($chip);
+            });
+
+            if (IS_STAFF && !outside) {
+                (function (capturedIso) {
+                    var $addBtn = $('<button type="button" class="tp_add_day_btn">+ אימון</button>');
+                    $addBtn.on('click', function () {
+                        openWorkoutEditorModal(pid, capturedIso, null);
+                    });
+                    $cell.append($addBtn);
+                })(dayIso);
+            }
+
+            $daysGrid.append($cell);
+        }
+
+        var $wBlock = $('<div class="tp_week_block"></div>').toggleClass('is-current-week', isCurrentWeek);
+        var $wHdr = $('<div class="tp_week_header"></div>');
+        var wTitleHtml = '<strong style="font-family:\'Rubik\',sans-serif; font-size:14.5px; color:#2e1065;">שבוע ' + weekNum + ' (' + fmtDateShort(weekStartIso) + ' – ' + fmtDateShort(weekEndIso) + ')</strong>' +
+            (isCurrentWeek ? ' <span class="tp_plan_badge mine" style="margin-right:6px;">השבוע הנוכחי</span>' : '') +
+            ' <span style="font-size:13px; font-weight:800; color:#5b21b6; margin-right:10px;">סה״כ מתוכנן: ' + Math.round(weekTotalKm * 10) / 10 + ' ק״מ</span>';
+        $wHdr.append($('<div></div>').html(wTitleHtml));
+
+        if (IS_STAFF) {
+            (function (capturedWeekStart, capturedWkNum) {
+                var $copyWkBtn = $('<button type="button" class="tp_btn" style="padding:3px 10px; font-size:12px;">📑 שכפל לשבוע ' + (capturedWkNum + 1) + '</button>');
+                $copyWkBtn.on('click', function () {
+                    copyWeekToNext(pid, capturedWeekStart, capturedWkNum);
+                });
+                $wHdr.append($copyWkBtn);
+            })(weekStartIso, weekNum);
+        }
+
+        $wBlock.append($wHdr).append($daysGrid);
+        $weeksWrap.append($wBlock);
+    }
+}
+
+function toIsoLocal(dt) {
+    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+}
+
+// === עריכת / יצירת תוכנית אימון (מאמן ואדמין) ===
+function openPlanMetaModal(planId) {
+    $('#tpIntermRacesRows').empty();
+    if (planId > 0 && gTpState.planDetail && Number(gTpState.planDetail.plan.id) === Number(planId)) {
+        var p = gTpState.planDetail.plan;
+        $('#tpPlanMetaTitle').text('✏️ עריכת תוכנית: ' + p.plan_name);
+        $('#tpMetaPlanId').val(p.id);
+        $('#tpMetaName').val(p.plan_name || '');
+        $('#tpMetaColor').val(p.plan_color || '#6d28d9');
+        $('#tpMetaStart').val(p.start_date || '');
+        $('#tpMetaEnd').val(p.end_date || '');
+        $('#tpMetaDesc').val(p.description || '');
+        $('#tpMetaRaceName').val(p.target_race_name || '');
+        $('#tpMetaRaceDist').val(String(parseFloat(p.target_race_distance) || 42.195));
+        $('#tpMetaRaceDate').val((p.target_race_date && p.target_race_date !== '0000-00-00') ? p.target_race_date : '');
+        $('#tpMetaCoachPlan').val(p.coach_race_plan || '');
+        $.each(gTpState.planDetail.intermediate_races || [], function (_, ir) {
+            addIntermRaceRow(ir);
+        });
+        $('#tpDeletePlanBtn').show();
+    } else {
+        var today = new Date();
+        var in8Weeks = new Date(today.getTime() + 56 * 86400000);
+        $('#tpPlanMetaTitle').text('➕ בניית תוכנית אימון חדשה');
+        $('#tpMetaPlanId').val('0');
+        $('#tpMetaName, #tpMetaDesc, #tpMetaRaceName, #tpMetaRaceDate, #tpMetaCoachPlan').val('');
+        $('#tpMetaColor').val('#6d28d9');
+        $('#tpMetaStart').val(toIsoLocal(today));
+        $('#tpMetaEnd').val(toIsoLocal(in8Weeks));
+        $('#tpMetaRaceDist').val('42.195');
+        $('#tpDeletePlanBtn').hide();
+    }
+    $('#tpPlanMetaModal').css('display', 'flex');
+}
+
+function addIntermRaceRow(ir) {
+    ir = ir || {};
+    var $row = $('<div class="tp_interm_row"></div>');
+    var $nm = $('<input type="text" class="tp_input ir_name" placeholder="שם מרוץ ביניים">').val(ir.race_name || '');
+    var $dt = $('<input type="date" class="tp_input ir_date">').val(ir.race_date || '');
+    var $ds = $('<select class="tp_input ir_dist"><option value="21.097">21.1 ק״מ</option><option value="15">15 ק״מ</option><option value="10">10 ק״מ</option><option value="5">5 ק״מ</option><option value="42.195">42.2 ק״מ</option></select>');
+    if (ir.race_distance) $ds.val(String(parseFloat(ir.race_distance)));
+    var $nt = $('<input type="text" class="tp_input ir_notes" placeholder="דגשי מאמן לתחרות זו...">').val(ir.coach_notes || '');
+    var $del = $('<button type="button" class="tp_btn" style="padding:4px 9px; color:#be123c !important;">✕</button>').on('click', function () { $row.remove(); });
+    $row.append($nm, $dt, $ds, $nt, $del);
+    $('#tpIntermRacesRows').append($row);
+}
+
+function savePlanMeta() {
+    var name = $.trim($('#tpMetaName').val());
+    var sd = $('#tpMetaStart').val();
+    var ed = $('#tpMetaEnd').val();
+    if (!name || !sd || !ed) {
+        alert('נא למלא שם תוכנית, תאריך התחלה ותאריך סיום.');
+        return;
+    }
+    var interm = [];
+    $('#tpIntermRacesRows .tp_interm_row').each(function () {
+        var rn = $.trim($(this).find('.ir_name').val());
+        if (!rn) return;
+        interm.push({
+            race_name: rn,
+            race_date: $(this).find('.ir_date').val(),
+            race_distance: $(this).find('.ir_dist').val(),
+            coach_notes: $.trim($(this).find('.ir_notes').val())
+        });
+    });
+
+    $('#tpSavePlanMetaBtn').prop('disabled', true).text('שומר...');
+    $.post('php/training_plans_api.php', {
+        action: 'save_plan',
+        plan_id: $('#tpMetaPlanId').val(),
+        plan_name: name,
+        plan_color: $('#tpMetaColor').val(),
+        start_date: sd,
+        end_date: ed,
+        description: $('#tpMetaDesc').val(),
+        target_race_name: $('#tpMetaRaceName').val(),
+        target_race_distance: $('#tpMetaRaceDist').val(),
+        target_race_date: $('#tpMetaRaceDate').val(),
+        coach_race_plan: $('#tpMetaCoachPlan').val(),
+        intermediate_races_json: JSON.stringify(interm),
+        propagate_races_to_members: $('#tpMetaPropagateChk').is(':checked') ? 1 : 0
+    }, function (res) {
+        $('#tpSavePlanMetaBtn').prop('disabled', false).text('שמור תוכנית ✓');
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('השמירה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        $('#tpPlanMetaModal').hide();
+        loadPlansOverview(Number(res.data.plan_id));
+    }, 'json');
+}
+
+function deleteCurrentPlan() {
+    var pid = parseInt($('#tpMetaPlanId').val(), 10) || 0;
+    if (!pid || !confirm('למחוק לצמיתות את תוכנית האימון ואת כל האימונים שבתוכה?')) return;
+    $.post('php/training_plans_api.php', { action: 'delete_plan', plan_id: pid }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            $('#tpPlanMetaModal').hide();
+            gTpState.selectedPlanId = 0;
+            loadPlansOverview(0);
+        }
+    }, 'json');
+}
+
+function duplicateSelectedPlan(planId, oldName) {
+    var newName = prompt('בחר שם לתוכנית המשוכפלת (כל האימונים ומרוצי הביניים יועתקו אליה):', oldName + ' - קבוצה ב׳');
+    if (!newName) return;
+    $.post('php/training_plans_api.php', {
+        action: 'duplicate_plan',
+        plan_id: planId,
+        new_name: newName
+    }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            loadPlansOverview(Number(res.data.plan_id));
+        }
+    }, 'json');
+}
+
+// === עריכת אימון יומי בתוך התוכנית ===
+function openWorkoutEditorModal(planId, dateIso, wObj) {
+    $('#tpWPlanId').val(planId);
+    $('#tpWDate').val(dateIso);
+    if (wObj) {
+        $('#tpWModalTitle').text('✏️ עריכת אימון (' + fmtDateHeb(dateIso) + ')');
+        $('#tpWId').val(wObj.id);
+        $('#tpWType').val(String(wObj.run_type_id || 1));
+        $('#tpWTitle').val(wObj.title || '');
+        $('#tpWDist').val(wObj.planned_distance_km > 0 ? wObj.planned_distance_km : '');
+        $('#tpWPaceHint').val(wObj.target_pace_hint || '');
+        $('#tpWWarmKm').val(wObj.warmup_km > 0 ? wObj.warmup_km : '');
+        $('#tpWReps').val(wObj.repeats_count > 0 ? wObj.repeats_count : '');
+        $('#tpWRepM').val(wObj.rep_distance_m > 0 ? wObj.rep_distance_m : '');
+        $('#tpWRestSec').val(wObj.rest_sec > 0 ? wObj.rest_sec : '');
+        $('#tpWCoolKm').val(wObj.cooldown_km > 0 ? wObj.cooldown_km : '');
+        $('#tpWDetails').val(wObj.details || '');
+        $('#tpWDeleteBtn').show();
+    } else {
+        $('#tpWModalTitle').text('➕ הוספת אימון לתאריך ' + fmtDateHeb(dateIso));
+        $('#tpWId').val('0');
+        $('#tpWType').val('1');
+        $('#tpWTitle, #tpWDist, #tpWPaceHint, #tpWWarmKm, #tpWReps, #tpWRepM, #tpWRestSec, #tpWCoolKm, #tpWDetails').val('');
+        $('#tpWDeleteBtn').hide();
+    }
+    $('#tpWorkoutModal').css('display', 'flex');
+}
+
+function saveWorkoutFromModal() {
+    var pid = parseInt($('#tpWPlanId').val(), 10) || 0;
+    $('#tpWSaveBtn').prop('disabled', true).text('שומר...');
+    $.post('php/training_plans_api.php', {
+        action: 'save_plan_workout',
+        workout_id: $('#tpWId').val(),
+        plan_id: pid,
+        workout_date: $('#tpWDate').val(),
+        run_type_id: $('#tpWType').val(),
+        title: $('#tpWTitle').val(),
+        planned_distance_km: $('#tpWDist').val(),
+        target_pace_hint: $('#tpWPaceHint').val(),
+        warmup_km: $('#tpWWarmKm').val(),
+        repeats_count: $('#tpWReps').val(),
+        rep_distance_m: $('#tpWRepM').val(),
+        rest_sec: $('#tpWRestSec').val(),
+        cooldown_km: $('#tpWCoolKm').val(),
+        details: $('#tpWDetails').val()
+    }, function (res) {
+        $('#tpWSaveBtn').prop('disabled', false).text('שמור אימון ✓');
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('השמירה נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        $('#tpWorkoutModal').hide();
+        loadPlansOverview(pid);
+    }, 'json');
+}
+
+function deleteWorkoutFromModal() {
+    var wid = parseInt($('#tpWId').val(), 10) || 0;
+    var pid = parseInt($('#tpWPlanId').val(), 10) || 0;
+    if (!wid || !confirm('למחוק אימון זה מהתוכנית?')) return;
+    $.post('php/training_plans_api.php', { action: 'delete_plan_workout', workout_id: wid }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            $('#tpWorkoutModal').hide();
+            loadPlansOverview(pid);
+        }
+    }, 'json');
+}
+
+function copyWeekToNext(planId, weekStartIso, wkNum) {
+    if (!confirm('לשכפל את כל האימונים של שבוע ' + wkNum + ' אל שבוע ' + (wkNum + 1) + '? (אימונים קיימים בשבוע הבא יוחלפו)')) return;
+    $.post('php/training_plans_api.php', {
+        action: 'copy_plan_week',
+        plan_id: planId,
+        week_start: weekStartIso,
+        overwrite_target: 1
+    }, function (res) {
+        if (res && res.status && res.status.ecode === 1) {
+            loadPlansOverview(planId);
+        }
+    }, 'json');
+}
+
+// === שיוך מרוכז של מתאמנים לתוכנית + דחיפה לשעוני Garmin ===
+function openAssignMembersModal() {
+    var d = gTpState.planDetail;
+    if (!d || !d.plan) return;
+    $('#tpAssignTitle').text('👥 שיוך מתאמנים לתוכנית: ' + d.plan.plan_name);
+    $('#tpAssignSearchInput').val('');
+
+    var assignedSet = {};
+    $.each(d.assigned_members || [], function (_, m) {
+        assignedSet[Number(m.runner_id)] = true;
+    });
+
+    var $box = $('#tpAssignChecklist').empty();
+    $.each(d.all_runners || [], function (_, r) {
+        var rid = Number(r.id);
+        var $lbl = $('<label style="display:flex; align-items:center; gap:7px; padding:5px 8px; background:#fff; border:1px solid #f3e8ff; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;"></label>')
+            .attr('data-nm', String(r.member_name || '').toLowerCase());
+        var $chk = $('<input type="checkbox" class="tp_assign_runner_chk">').val(rid).prop('checked', !!assignedSet[rid]);
+        $lbl.append($chk).append($('<span></span>').text(r.member_name));
+        $box.append($lbl);
+    });
+    $('#tpAssignMembersModal').css('display', 'flex');
+}
+
+function filterAssignChecklist() {
+    var q = $.trim($('#tpAssignSearchInput').val() || '').toLowerCase();
+    $('#tpAssignChecklist label').each(function () {
+        var nm = $(this).attr('data-nm') || '';
+        $(this).toggle(!q || nm.indexOf(q) !== -1);
+    });
+}
+
+function saveAssignedMembersFromModal() {
+    var d = gTpState.planDetail;
+    if (!d || !d.plan) return;
+    var pid = Number(d.plan.id);
+
+    var previouslyAssigned = {};
+    $.each(d.assigned_members || [], function (_, m) { previouslyAssigned[Number(m.runner_id)] = true; });
+
+    var toAssign = [];
+    var toUnassign = [];
+    $('#tpAssignChecklist .tp_assign_runner_chk').each(function () {
+        var rid = Number($(this).val());
+        if ($(this).is(':checked')) {
+            toAssign.push(rid);
+        } else if (previouslyAssigned[rid]) {
+            toUnassign.push(rid);
+        }
+    });
+
+    var doneStep1 = function () {
+        if (!toAssign.length) {
+            $('#tpAssignMembersModal').hide();
+            loadPlansOverview(pid);
+            return;
+        }
+        $.post('php/training_plans_api.php', {
+            action: 'assign_plan',
+            plan_id: pid,
+            runner_ids: toAssign.join(','),
+            sync_races: 1
+        }, function () {
+            $('#tpAssignMembersModal').hide();
+            loadPlansOverview(pid);
+        }, 'json');
+    };
+
+    if (toUnassign.length) {
+        $.post('php/training_plans_api.php', {
+            action: 'assign_plan',
+            plan_id: 0,
+            runner_ids: toUnassign.join(',')
+        }, doneStep1, 'json');
+    } else {
+        doneStep1();
+    }
+}
+
+function pushWeekToAllPlanMembers() {
+    var d = gTpState.planDetail;
+    if (!d || !d.plan) return;
+    var members = d.assigned_members || [];
+    if (!members.length) {
+        alert('אין כרגע מתאמנים המשויכים לתוכנית זו.');
+        return;
+    }
+    if (!confirm('לדחוף את אימוני 7 הימים הקרובים בתוכנית לשעוני ה-Garmin המחוברים של ' + members.length + ' חברי התוכנית?')) return;
+    var ids = $.map(members, function (m) { return m.runner_id; });
+
+    $.post('php/training_plans_api.php', {
+        action: 'push_to_garmin',
+        scope: 'week',
+        runner_ids: ids.join(',')
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert((res && res.status && res.status.emessage) ? res.status.emessage : 'לא נשלחו אימונים ל-Garmin.');
+            return;
+        }
+        var msg = '✓ נדחפו בהצלחה ' + (res.data.pushed_count || 0) + ' אימונים מתוכננים לשעוני Garmin!';
+        if (res.data.skipped_no_garmin > 0) {
+            msg += '\n(' + res.data.skipped_no_garmin + ' מתאמנים בתוכנית טרם חיברו שעון Garmin).';
+        }
+        alert(msg);
+    }, 'json');
+}
+
+$(document).ready(function () {
+    var mPlan = (window.location.search || '').match(/[?&]plan_id=(\d+)/);
+    var initPid = (mPlan && mPlan[1]) ? parseInt(mPlan[1], 10) : 0;
+    loadPlansOverview(initPid);
+});
+</script>
+</body>
+</html>
