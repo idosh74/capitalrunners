@@ -126,6 +126,60 @@ function crEnsureDashboardRaceTables($conn) {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_sec_runner (runner_id, race_date)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_coach_groups (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        group_name VARCHAR(120) NOT NULL,
+        group_color VARCHAR(24) NOT NULL DEFAULT '#6d28d9',
+        created_by INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_coach_group_members (
+        group_id INT NOT NULL,
+        runner_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (group_id, runner_id),
+        INDEX idx_cgm_runner (runner_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function crLoadCoachGroups($conn) {
+    $groups = array();
+    $byRunner = array();
+    if (!crTableExists($conn, 'tl_coach_groups') || !crTableExists($conn, 'tl_coach_group_members')) {
+        return array('groups' => array(), 'by_runner' => array());
+    }
+    try {
+        $stG = $conn->query("SELECT id, group_name, COALESCE(group_color, '#6d28d9') AS group_color FROM tl_coach_groups ORDER BY group_name ASC, id ASC");
+        while ($stG && ($g = $stG->fetch(PDO::FETCH_ASSOC))) {
+            $gid = (int)$g['id'];
+            if ($gid <= 0) continue;
+            $groups[$gid] = array(
+                'id'          => $gid,
+                'group_name'  => trim((string)$g['group_name']),
+                'group_color' => preg_match('/^#[0-9a-fA-F]{6}$/', (string)$g['group_color']) ? (string)$g['group_color'] : '#6d28d9',
+                'runner_ids'  => array()
+            );
+        }
+        if (!empty($groups)) {
+            $stM = $conn->query("SELECT group_id, runner_id FROM tl_coach_group_members");
+            while ($stM && ($m = $stM->fetch(PDO::FETCH_ASSOC))) {
+                $gid = (int)$m['group_id'];
+                $rid = (int)$m['runner_id'];
+                if (isset($groups[$gid]) && $rid > 0) {
+                    $groups[$gid]['runner_ids'][] = $rid;
+                    if (!isset($byRunner[$rid])) $byRunner[$rid] = array();
+                    $byRunner[$rid][] = $gid;
+                }
+            }
+        }
+    } catch (Exception $e) {}
+
+    return array(
+        'groups'    => array_values($groups),
+        'by_runner' => $byRunner
+    );
 }
 
 function crFormatPaceStr($secPerKm) {
@@ -686,6 +740,102 @@ try {
         exit;
     }
 
+    // 2ג. יצירת / עדכון קבוצת מתאמנים מותאמת למאמן (מהסימון בטבלה או מחלונית ניהול הקבוצות)
+    if ($action === 'save_coach_group') {
+        $groupId = isset($_POST['group_id']) ? (int)$_POST['group_id'] : 0;
+        $mode = isset($_POST['mode']) ? trim((string)$_POST['mode']) : 'replace'; // 'replace' | 'append'
+        $groupName = isset($_POST['group_name']) ? trim((string)$_POST['group_name']) : '';
+        $groupColor = isset($_POST['group_color']) ? trim((string)$_POST['group_color']) : '#6d28d9';
+        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $groupColor)) {
+            $groupColor = '#6d28d9';
+        }
+
+        $rawIds = isset($_POST['runner_ids']) ? (string)$_POST['runner_ids'] : '';
+        $runnerIds = array();
+        foreach (explode(',', $rawIds) as $part) {
+            $iv = (int)trim($part);
+            if ($iv > 0) $runnerIds[$iv] = $iv;
+        }
+
+        if ($groupId <= 0 && $groupName === '') {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא להזין שם לקבוצה החדשה.'), 'data' => null));
+            exit;
+        }
+        $nameLen = function_exists('mb_strlen') ? mb_strlen($groupName, 'UTF-8') : strlen($groupName);
+        if ($nameLen > 100) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'שם הקבוצה ארוך מדי (עד 100 תווים).'), 'data' => null));
+            exit;
+        }
+
+        if ($groupId > 0) {
+            if ($groupName !== '') {
+                $stUpdG = $conn->prepare("UPDATE tl_coach_groups SET group_name = :gn, group_color = :gc WHERE id = :gid");
+                $stUpdG->execute(array(':gn' => $groupName, ':gc' => $groupColor, ':gid' => $groupId));
+            }
+            if ($mode === 'replace') {
+                $stClrM = $conn->prepare("DELETE FROM tl_coach_group_members WHERE group_id = :gid");
+                $stClrM->execute(array(':gid' => $groupId));
+            }
+        } else {
+            $stInsG = $conn->prepare("INSERT INTO tl_coach_groups (group_name, group_color, created_by) VALUES (:gn, :gc, :cb)");
+            $stInsG->execute(array(':gn' => $groupName, ':gc' => $groupColor, ':cb' => $auth['runner_id']));
+            $groupId = (int)$conn->lastInsertId();
+        }
+
+        if ($groupId > 0 && !empty($runnerIds)) {
+            $stInsM = $conn->prepare("INSERT IGNORE INTO tl_coach_group_members (group_id, runner_id) VALUES (:gid, :rid)");
+            foreach ($runnerIds as $ridVal) {
+                $stInsM->execute(array(':gid' => $groupId, ':rid' => $ridVal));
+            }
+        }
+
+        $reloaded = crLoadCoachGroups($conn);
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array(
+                'saved_group_id' => $groupId,
+                'coach_groups'   => $reloaded['groups']
+            )
+        ));
+        exit;
+    }
+
+    // 2ד. הסרת מתאמן/ים מקבוצה מותאמת
+    if ($action === 'remove_from_coach_group') {
+        $groupId = isset($_POST['group_id']) ? (int)$_POST['group_id'] : 0;
+        $rawIds = isset($_POST['runner_ids']) ? (string)$_POST['runner_ids'] : '';
+        if ($groupId > 0 && $rawIds !== '') {
+            $stRem = $conn->prepare("DELETE FROM tl_coach_group_members WHERE group_id = :gid AND runner_id = :rid");
+            foreach (explode(',', $rawIds) as $part) {
+                $iv = (int)trim($part);
+                if ($iv > 0) {
+                    $stRem->execute(array(':gid' => $groupId, ':rid' => $iv));
+                }
+            }
+        }
+        $reloaded = crLoadCoachGroups($conn);
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array('coach_groups' => $reloaded['groups'])
+        ));
+        exit;
+    }
+
+    // 2ה. מחיקת קבוצת מאמן שלמה
+    if ($action === 'delete_coach_group') {
+        $groupId = isset($_POST['group_id']) ? (int)$_POST['group_id'] : 0;
+        if ($groupId > 0) {
+            $conn->prepare("DELETE FROM tl_coach_group_members WHERE group_id = :gid")->execute(array(':gid' => $groupId));
+            $conn->prepare("DELETE FROM tl_coach_groups WHERE id = :gid")->execute(array(':gid' => $groupId));
+        }
+        $reloaded = crLoadCoachGroups($conn);
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array('coach_groups' => $reloaded['groups'])
+        ));
+        exit;
+    }
+
     // 3. שליחת פרגון / הערת מאמן מהירה ישירות מתוך טבלת המכ"ם על אימון האיכות האחרון של המתאמן
     if ($action === 'quick_comment') {
         $eventId = isset($_POST['event_id']) ? (int)$_POST['event_id'] : 0;
@@ -815,7 +965,8 @@ try {
             'status' => array('ecode' => 1, 'emessage' => ''),
             'data'   => array(
                 'week'       => $weekInfo,
-                'races_list' => $officialRacesList,
+                'races_list'   => $officialRacesList,
+                'coach_groups' => array(),
                 'summary'    => array(
                     'active_count' => 0, 'inactive_7d' => 0, 'no_feedback_21d' => 0, 'fatigue_alerts' => 0,
                     'team_week_km' => 0, 'with_target_race' => 0, 'with_upcoming_races' => 0
@@ -829,6 +980,9 @@ try {
     $goalsMap = crLoadGoalsMap($conn, $todayMid);
     $secondaryRacesMap = crLoadSecondaryRacesMap($conn, $todayMid);
     $coachCommentsMap = crLoadLastCoachCommentsMap($conn);
+    $coachGroupsData = crLoadCoachGroups($conn);
+    $coachGroupsList = $coachGroupsData['groups'];
+    $runnerGroupsMap = $coachGroupsData['by_runner'];
 
     // 2. אימוני השבוע הנבחר
     $evCols = crGetTableColumns($conn, 'tl_events');
@@ -1229,6 +1383,7 @@ try {
         $rowsOut[] = array(
             'runner_id'                    => $rid,
             'runner_name'                  => $rBase['runner_name'],
+            'group_ids'                    => isset($runnerGroupsMap[$rid]) ? $runnerGroupsMap[$rid] : array(),
             'is_dormant_archive'           => $isDormantArchive,
             'week_km'                      => $weekKm,
             'goal_km'                      => $goalKm,
@@ -1299,10 +1454,11 @@ try {
     echo json_encode(array(
         'status' => array('ecode' => 1, 'emessage' => ''),
         'data'   => array(
-            'week'       => $weekInfo,
-            'races_list' => $officialRacesList,
-            'summary'    => $summary,
-            'runners'    => $rowsOut
+            'week'         => $weekInfo,
+            'races_list'   => $officialRacesList,
+            'coach_groups' => $coachGroupsList,
+            'summary'      => $summary,
+            'runners'      => $rowsOut
         )
     ));
 } catch (Exception $e) {
