@@ -1,139 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" class="scroll-smooth"><head>
-<!-- Google Analytics 4 (G-T5V02YCFG6) + מדידת פניות וואטסאפ, טפסים וכניסות מכלי AI -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-T5V02YCFG6"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-T5V02YCFG6');
-(function () {
-    function detectAiSource() {
-        try {
-            var params = new URLSearchParams(window.location.search || '');
-            var utmSrc = (params.get('utm_source') || '').toLowerCase();
-            var ref = (document.referrer || '').toLowerCase();
-            var aiHosts = [
-                { match: 'chatgpt.com', name: 'ChatGPT' },
-                { match: 'chat.openai.com', name: 'ChatGPT' },
-                { match: 'openai.com', name: 'OpenAI' },
-                { match: 'perplexity.ai', name: 'Perplexity' },
-                { match: 'claude.ai', name: 'Claude' },
-                { match: 'gemini.google.com', name: 'Gemini' },
-                { match: 'copilot.microsoft.com', name: 'Copilot' }
-            ];
-            for (var i = 0; i < aiHosts.length; i++) {
-                if (utmSrc.indexOf(aiHosts[i].match) !== -1 || utmSrc === aiHosts[i].name.toLowerCase() || ref.indexOf(aiHosts[i].match) !== -1) {
-                    return aiHosts[i].name;
-                }
-            }
-        } catch (_e) {}
-        return '';
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        var aiSrc = detectAiSource();
-        if (aiSrc) {
-            gtag('event', 'ai_assistant_visit', {
-                ai_platform: aiSrc,
-                landing_page: window.location.pathname
-            });
-        }
-    });
-
-    document.addEventListener('click', function (e) {
-        var link = e.target && e.target.closest ? e.target.closest('a[href], button[id]') : null;
-        if (!link) return;
-        var href = String(link.getAttribute('href') || '');
-        var elId = String(link.getAttribute('id') || '');
-
-        if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1 || link.getAttribute('data-ga-event') === 'whatsapp_click') {
-            var isClubDirect = href.indexOf('972528775680') !== -1;
-            var placement = elId || (link.className.indexOf('fixed') !== -1 ? 'floating_whatsapp' : (link.closest('footer') ? 'footer_whatsapp' : 'inline_whatsapp'));
-            gtag('event', 'whatsapp_click', {
-                event_category: 'engagement',
-                link_placement: placement,
-                is_club_lead: isClubDirect ? 'yes' : 'share',
-                page_path: window.location.pathname
-            });
-            if (isClubDirect) {
-                gtag('event', 'generate_lead', {
-                    method: 'whatsapp',
-                    link_placement: placement,
-                    page_path: window.location.pathname
-                });
-            }
-        } else if (elId === 'btnDownloadBandPng' || elId === 'btnPrintBand') {
-            gtag('event', 'pace_band_export', {
-                export_type: elId === 'btnPrintBand' ? 'print' : 'png',
-                page_path: window.location.pathname
-            });
-        }
-    }, true);
-
-    document.addEventListener('submit', function (e) {
-        var form = e.target;
-        if (!form || !form.tagName) return;
-        var fid = String(form.getAttribute('id') || '');
-        if (fid === 'join-form' || fid === 'modal-join-form') {
-            var goalEl = form.querySelector('#goal, #modalGoal');
-            gtag('event', 'trial_form_submit', {
-                form_id: fid,
-                runner_goal: goalEl ? goalEl.value : '',
-                page_path: window.location.pathname
-            });
-            gtag('event', 'generate_lead', {
-                method: 'trial_form',
-                form_id: fid,
-                page_path: window.location.pathname
-            });
-        } else if (form.closest && form.closest('#submit-article-modal')) {
-            gtag('event', 'member_article_submit', {
-                page_path: window.location.pathname
-            });
-        }
-    }, true);
-})();
-</script>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Running Club in Jerusalem | Capital Runners</title><meta name="description" content="Looking for a running club in Jerusalem? Join Capital Runners (Ratzey HaBira) — Monday track workouts at Givat Ram Stadium, Mesila Park & Jerusalem hills long runs, 10K to Marathon training, and a live team RunLog."><meta name="keywords" content="running club Jerusalem, running group Jerusalem, Jerusalem marathon training, Givat Ram track workouts, Capital Runners Jerusalem, Ratzey HaBira, running in Jerusalem"><link rel="canonical" href="https://cp-runners.com/en/"><link rel="alternate" hreflang="en" href="https://cp-runners.com/en/"><link rel="alternate" hreflang="he" href="https://cp-runners.com/"><link rel="alternate" hreflang="x-default" href="https://cp-runners.com/"><meta property="og:type" content="website"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="he_IL"><meta property="og:site_name" content="Capital Runners • Jerusalem Running Club"><meta property="og:title" content="Capital Runners | Jerusalem's Premier Running Club"><meta property="og:description" content="Structured track sessions at Givat Ram Stadium, scenic long runs in the Jerusalem hills, international marathon delegations, and a live team RunLog."><meta property="og:url" content="https://cp-runners.com/en/"><meta property="og:image" content="https://cp-runners.com/hero.jpeg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SportsClub", "@id": "https://cp-runners.com/en/#sportsclub", "name": "Capital Runners Jerusalem (Ratzey HaBira)", "alternateName": ["Capital Runners", "Ratzey HaBira", "מועדון רצי הבירה", "Jerusalem Running Club"], "taxID": "580681351", "telephone": "+972-52-877-5680", "description": "Jerusalem running club (Registered Non-Profit #580681351) led by head coach Emanuel Nitki. Mondays 18:00 track workouts at Givat Ram Stadium, Wednesdays 06:00 at Oranim Junction, and Fridays 06:00 long runs at Beit Zayit Dam or the Jerusalem Biblical Zoo. Free trial workout by prior arrangement.", "url": "https://cp-runners.com/en/", "logo": "https://cp-runners.com/logo.jpeg", "image": "https://cp-runners.com/hero.jpeg", "sport": "Running", "coach": {"@type": "Person", "name": "Emanuel Nitki"}, "address": {"@type": "PostalAddress", "streetAddress": "Givat Ram Athletics Stadium", "addressLocality": "Jerusalem", "addressRegion": "Jerusalem District", "addressCountry": "IL"}, "areaServed": {"@type": "City", "name": "Jerusalem"}, "sameAs": ["https://www.facebook.com/profile.php?id=61551070708110", "https://www.facebook.com/groups/1027057358478243", "https://www.instagram.com/capitalrunners8/"]}, {"@type": "FAQPage", "@id": "https://cp-runners.com/en/#faq-schema", "mainEntity": [{"@type": "Question", "name": "Where and when does Capital Runners train in Jerusalem?", "acceptedAnswer": {"@type": "Answer", "text": "Our official weekly Jerusalem schedule: Mondays at 18:00 track workouts at Givat Ram Athletics Stadium, Wednesdays at 06:00 morning run from Oranim Junction (Tzomet Oranim), and Fridays at 06:00 long runs at Beit Zayit Dam or the Jerusalem Biblical Zoo."}}, {"@type": "Question", "name": "What running levels does Capital Runners Jerusalem welcome?", "acceptedAnswer": {"@type": "Answer", "text": "Capital Runners is open to all runners, primarily suited for those able to run at least 5–10 km continuously (not a couch-to-5K beginner program), organized into matched pace groups from 10K up to Sub-3 marathoners."}}, {"@type": "Question", "name": "How much does a trial workout cost and how do I join?", "acceptedAnswer": {"@type": "Answer", "text": "A trial workout is completely free by prior arrangement. Message us on WhatsApp at +972-52-877-5680 or submit the trial form on our website."}}]}]}</script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='50%25' stop-color='%236D28D9'/%3E%3Cstop offset='100%25' stop-color='%23D91B82'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231A0B2E'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23EC4899'/%3E%3Cpath d='M22 22 C30 16, 39 18, 44 26 L53 29 C55 30, 54 34, 51 33 L40 30 L34 39 L43 46 C45 48, 43 52, 40 50 L28 41 C26 39, 26 36, 28 33 L33 25 L23 26 C20 26, 19 23, 22 22 Z' fill='url(%23g)'/%3E%3Cpath d='M25 39 L14 52 C12 54, 9 51, 11 48 L22 35 Z' fill='%23C084FC'/%3E%3Cpath d='M8 56 Q32 49 56 56' stroke='%23EC4899' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-theme: {
-extend: {
-fontFamily: {
-sans: ['Plus Jakarta Sans', 'Rubik', 'sans-serif'],
-display: ['Rubik', 'Plus Jakarta Sans', 'sans-serif'],
-},
-colors: {
-plum: {
-950: '#120721',
-900: '#1A0B2E',
-800: '#261044',
-700: '#3B1968',
-},
-club: {
-purpleDark: '#4C1D95',
-purple: '#5B21B6',
-violet: '#6D28D9',
-magenta: '#D91B82',
-pink: '#EC4899',
-lilac: '#C084FC',
-lavender: '#F3E8FF',
-surface: '#FAF8FF',
-ink: '#1E1035'
-}
-},
-boxShadow: {
-'glow-club': '0 12px 32px -6px rgba(217, 27, 130, 0.45)',
-'glow-purple': '0 14px 36px -8px rgba(109, 40, 217, 0.45)',
-}
-}
-}
-}
-</script>
-<style>
+<!DOCTYPE html><html lang="en" dir="ltr" class="scroll-smooth"><head><script async src="https://www.googletagmanager.com/gtag/js?id=G-T5V02YCFG6"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Running Club in Jerusalem | Capital Runners</title><meta name="description" content="Looking for a running club in Jerusalem? Join Capital Runners (Ratzey HaBira) — Monday track workouts at Givat Ram Stadium, Mesila Park & Jerusalem hills long runs, 10K to Marathon training, and a live team RunLog."><meta name="keywords" content="running club Jerusalem, running group Jerusalem, Jerusalem marathon training, Givat Ram track workouts, Capital Runners Jerusalem, Ratzey HaBira, running in Jerusalem"><link rel="canonical" href="https://cp-runners.com/en/"><link rel="alternate" hreflang="en" href="https://cp-runners.com/en/"><link rel="alternate" hreflang="he" href="https://cp-runners.com/"><link rel="alternate" hreflang="x-default" href="https://cp-runners.com/"><meta property="og:type" content="website"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="he_IL"><meta property="og:site_name" content="Capital Runners • Jerusalem Running Club"><meta property="og:title" content="Capital Runners | Jerusalem's Premier Running Club"><meta property="og:description" content="Structured track sessions at Givat Ram Stadium, scenic long runs in the Jerusalem hills, international marathon delegations, and a live team RunLog."><meta property="og:url" content="https://cp-runners.com/en/"><meta property="og:image" content="https://cp-runners.com/hero.jpeg"><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SportsClub", "@id": "https://cp-runners.com/en/#sportsclub", "name": "Capital Runners Jerusalem (Ratzey HaBira)", "alternateName": ["Capital Runners", "Ratzey HaBira", "מועדון רצי הבירה", "Jerusalem Running Club"], "taxID": "580681351", "telephone": "+972-52-877-5680", "description": "Jerusalem running club (Registered Non-Profit #580681351) led by head coach Emanuel Nitki. Mondays 18:00 track workouts at Givat Ram Stadium, Wednesdays 06:00 at Oranim Junction, and Fridays 06:00 long runs at Beit Zayit Dam or the Jerusalem Biblical Zoo. Free trial workout by prior arrangement.", "url": "https://cp-runners.com/en/", "logo": "https://cp-runners.com/logo.jpeg", "image": "https://cp-runners.com/hero.jpeg", "sport": "Running", "coach": {"@type": "Person", "name": "Emanuel Nitki"}, "address": {"@type": "PostalAddress", "streetAddress": "Givat Ram Athletics Stadium", "addressLocality": "Jerusalem", "addressRegion": "Jerusalem District", "addressCountry": "IL"}, "areaServed": {"@type": "City", "name": "Jerusalem"}, "sameAs": ["https://www.facebook.com/profile.php?id=61551070708110", "https://www.facebook.com/groups/1027057358478243", "https://www.instagram.com/capitalrunners8/"]}, {"@type": "FAQPage", "@id": "https://cp-runners.com/en/#faq-schema", "mainEntity": [{"@type": "Question", "name": "Where and when does Capital Runners train in Jerusalem?", "acceptedAnswer": {"@type": "Answer", "text": "Our official weekly Jerusalem schedule: Mondays at 18:00 track workouts at Givat Ram Athletics Stadium, Wednesdays at 06:00 morning run from Oranim Junction (Tzomet Oranim), and Fridays at 06:00 long runs at Beit Zayit Dam or the Jerusalem Biblical Zoo."}}, {"@type": "Question", "name": "What running levels does Capital Runners Jerusalem welcome?", "acceptedAnswer": {"@type": "Answer", "text": "Capital Runners is open to all runners, primarily suited for those able to run at least 5–10 km continuously (not a couch-to-5K beginner program), organized into matched pace groups from 10K up to Sub-3 marathoners."}}, {"@type": "Question", "name": "How much does a trial workout cost and how do I join?", "acceptedAnswer": {"@type": "Answer", "text": "A trial workout is completely free by prior arrangement. Message us on WhatsApp at +972-52-877-5680 or submit the trial form on our website."}}]}]}</script><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='50%25' stop-color='%236D28D9'/%3E%3Cstop offset='100%25' stop-color='%23D91B82'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231A0B2E'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23EC4899'/%3E%3Cpath d='M22 22 C30 16, 39 18, 44 26 L53 29 C55 30, 54 34, 51 33 L40 30 L34 39 L43 46 C45 48, 43 52, 40 50 L28 41 C26 39, 26 36, 28 33 L33 25 L23 26 C20 26, 19 23, 22 22 Z' fill='url(%23g)'/%3E%3Cpath d='M25 39 L14 52 C12 54, 9 51, 11 48 L22 35 Z' fill='%23C084FC'/%3E%3Cpath d='M8 56 Q32 49 56 56' stroke='%23EC4899' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script><script src="../home-app.js?v=20261230"></script><style>
 .bg-club-gradient {
 background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 48%, #D91B82 100%);
 }
@@ -182,416 +47,28 @@ overflow-x: clip;
 section[id] {
 scroll-margin-top: 92px;
 }
-</style>
-<script>
-function navToSection(secId, fallbackUrl, ev) {
-var el = document.getElementById(secId);
-var mm = document.getElementById('mobile-menu');
-if (mm && !mm.classList.contains('hidden')) {
-mm.classList.add('hidden');
-var io = document.getElementById('menu-icon-open');
-var ic = document.getElementById('menu-icon-close');
-if (io) io.classList.remove('hidden');
-if (ic) ic.classList.add('hidden');
-}
-if (el) {
-if (ev && ev.preventDefault) ev.preventDefault();
-var topY = Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - 88);
-window.scrollTo({ top: topY, behavior: 'smooth' });
-if (history.pushState) history.pushState(null, '', '#' + secId);
-return false;
-}
-if (fallbackUrl) {
-if (ev && ev.preventDefault) ev.preventDefault();
-window.location.href = fallbackUrl;
-return false;
-}
-return true;
-}
-function openJoinModal(ev) {
-if (ev && ev.preventDefault) ev.preventDefault();
-var m = document.getElementById('join-trial-modal');
-if (m) {
-m.classList.remove('hidden');
-m.style.display = 'flex';
-document.body.style.overflow = 'hidden';
-var mm = document.getElementById('mobile-menu');
-if (mm && !mm.classList.contains('hidden')) mm.classList.add('hidden');
-setTimeout(function () {
-var inp = document.getElementById('modalFullName');
-if (inp) inp.focus();
-}, 80);
-}
-return false;
-}
-function closeJoinModal() {
-var m = document.getElementById('join-trial-modal');
-if (m) {
-m.classList.add('hidden');
-m.style.display = 'none';
-document.body.style.overflow = '';
-}
-}
-function submitJoinModalForm(ev) {
-if (ev && ev.preventDefault) ev.preventDefault();
-var fullName = (document.getElementById('modalFullName').value || '').trim();
-var phone = (document.getElementById('modalPhone').value || '').trim();
-var goal = document.getElementById('modalGoal').value || '';
-var message = (document.getElementById('modalMessage').value || '').trim();
-if (!fullName || !phone) return false;
-var fb = document.getElementById('modal-form-feedback');
-var sum = document.getElementById('modal-feedback-summary');
-if (sum) sum.textContent = 'Hi ' + fullName + ', opening WhatsApp to coordinate your trial workout (' + goal + ')...';
-if (fb) fb.classList.remove('hidden');
-var waMsg = encodeURIComponent('Hi Capital Runners Jerusalem! My name is ' + fullName + ' (' + phone + '). I would love to join a trial workout. Goal: ' + goal + '. ' + message);
-window.open('https://wa.me/972528775680?text=' + waMsg, '_blank');
-document.getElementById('modal-join-form').reset();
-return false;
-}
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeJoinModal(); });
-</script>
-<script>
-function openLightbox(imgSrc, captionText) {
-const modal = document.getElementById('lightbox-modal');
-const img = document.getElementById('lightbox-img');
-const caption = document.getElementById('lightbox-caption');
-img.src = imgSrc;
-img.alt = captionText || 'Capital Runners Jerusalem';
-caption.textContent = captionText || '';
-modal.classList.remove('hidden');
-document.body.style.overflow = 'hidden';
-}
-function closeLightbox() {
-const modal = document.getElementById('lightbox-modal');
-modal.classList.add('hidden');
-document.body.style.overflow = '';
-}
-document.addEventListener('keydown', (e) => {
-if (e.key === 'Escape') closeLightbox();
-});
-const HEB_NAME_MAP = {
-'איל': 'Eyal', 'אייל': 'Eyal', 'עידו': 'Ido', 'אבי': 'Avi', 'איציק': 'Itzik', 'רמי': 'Rami',
-'יונתן': 'Yonatan', 'מאיר': 'Meir', 'קרן': 'Keren', 'רוברטו': 'Roberto', 'רונית': 'Ronit',
-'רונן': 'Ronen', 'אסף': 'Asaf', 'גאולית': 'Geulit', 'אריאל': 'Ariel', 'ברכי': 'Brachi',
-'מתן': 'Matan', 'אילנה': 'Ilana', 'דוד': 'David', 'דני': 'Dani', 'חגי': 'Hagai',
-'חיים': 'Haim', 'ליאור': 'Lior', 'יאיר': 'Yair', 'ידידיה': 'Yedidya', 'יוסי': 'Yossi',
-'יעקב': 'Yaakov', 'חי': 'Hai', 'ארז': 'Erez', 'סילבי': 'Silvie', 'אבידן': 'Avidan',
-'עלי': 'Eli', 'עמיחי': 'Amichai', 'אמיל': 'Emil', 'דבורה': 'Dvora', 'דן': 'Dan',
-'הלן': 'Helen', 'עמנואל': 'Emanuel', 'עמית': 'Amit', 'אביב': 'Aviv', 'יותם': 'Yotam',
-'גילת': 'Gilat', 'סיריל': 'Cyril', 'אתי': 'Eti', 'קשי': 'Kashi'
-};
-const HEB_LETTER_MAP = {
-'א': 'A', 'ב': 'B', 'ג': 'G', 'ד': 'D', 'ה': 'H', 'ו': 'V', 'ז': 'Z', 'ח': 'H', 'ט': 'T',
-'י': 'Y', 'כ': 'K', 'ך': 'K', 'ל': 'L', 'מ': 'M', 'ם': 'M', 'נ': 'N', 'ן': 'N', 'ס': 'S',
-'ע': 'A', 'פ': 'P', 'ף': 'P', 'צ': 'Tz', 'ץ': 'Tz', 'ק': 'K', 'ר': 'R', 'ש': 'S', 'ת': 'T'
-};
-function formatRunnerNameEn(rawName) {
-const clean = String(rawName || '').trim();
-if (!clean) return 'Runner';
-const parts = clean.split(/\s+/);
-const first = HEB_NAME_MAP[parts[0]] || parts[0];
-if (parts.length > 1) {
-const initRaw = parts[1].replace(/\./g, '');
-let initEn = '';
-for (let i = 0; i < initRaw.length; i++) {
-const ch = initRaw.charAt(i);
-initEn += HEB_LETTER_MAP[ch] ? (i === 0 ? HEB_LETTER_MAP[ch] : HEB_LETTER_MAP[ch].toLowerCase()) : ch;
-}
-if (initEn) return first + ' ' + initEn + '.';
-}
-return first;
-}
-function formatWeekTitleEn(offset) {
-if (offset === 0) return 'Current Week';
-if (offset === 1) return 'Last Week';
-return offset + ' Weeks Ago';
-}
-document.addEventListener('DOMContentLoaded', () => {
-const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-const mobileMenu = document.getElementById('mobile-menu');
-const iconOpen = document.getElementById('menu-icon-open');
-const iconClose = document.getElementById('menu-icon-close');
-function toggleMobileMenu() {
-if (!mobileMenu) return;
-const isHidden = mobileMenu.classList.contains('hidden');
-mobileMenu.classList.toggle('hidden', !isHidden);
-if (iconOpen) iconOpen.classList.toggle('hidden', isHidden);
-if (iconClose) iconClose.classList.toggle('hidden', !isHidden);
-}
-if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', toggleMobileMenu);
-document.querySelectorAll('a[href^="#"]:not([onclick])').forEach(anchor => {
-anchor.addEventListener('click', (e) => {
-const hash = anchor.getAttribute('href');
-if (!hash || hash === '#') return;
-const targetEl = document.querySelector(hash);
-if (!targetEl) return;
-e.preventDefault();
-if (mobileMenu && !mobileMenu.classList.contains('hidden')) toggleMobileMenu();
-const topY = Math.max(0, targetEl.getBoundingClientRect().top + window.pageYOffset - 88);
-window.scrollTo({ top: topY, behavior: 'smooth' });
-});
-});
-const faqItems = document.querySelectorAll('.faq-item');
-faqItems.forEach(item => {
-item.querySelector('.faq-trigger').addEventListener('click', () => {
-const isActive = item.classList.contains('active');
-faqItems.forEach(other => other.classList.remove('active'));
-if (!isActive) item.classList.add('active');
-});
-});
-const WHATSAPP_NUMBER = '972528775680';
-const joinForm = document.getElementById('join-form');
-const feedbackBox = document.getElementById('form-feedback');
-const feedbackSummary = document.getElementById('feedback-summary');
-if (joinForm) {
-joinForm.addEventListener('submit', (e) => {
-e.preventDefault();
-const fullName = document.getElementById('fullName').value.trim();
-const phone = document.getElementById('phone').value.trim();
-const goal = document.getElementById('goal').value;
-const message = document.getElementById('message').value.trim();
-feedbackSummary.textContent = `Hi ${fullName}, opening WhatsApp to connect you with Capital Runners Jerusalem (${goal}).`;
-feedbackBox.classList.remove('hidden');
-const waMsg = encodeURIComponent(`Hi Capital Runners Jerusalem! My name is ${fullName} (${phone}). I'd love to join a trial workout. Goal: ${goal}. ${message}`);
-window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${waMsg}`, '_blank');
-joinForm.reset();
-});
-}
-const kpiKmEl = document.getElementById('live-kpi-km');
-const kpiWorkoutsEl = document.getElementById('live-kpi-workouts');
-const kpiHoursEl = document.getElementById('live-kpi-hours');
-const lblPeriodYear = document.getElementById('lbl-period-year');
-const periodBtns = document.querySelectorAll('.stats-period-btn');
-const podiumMainTitleEl = document.getElementById('podium-main-title');
-const podiumModeBtns = document.querySelectorAll('.podium-mode-btn');
-const weeklyNavBar = document.getElementById('weekly-navigator-bar');
-const weekSelectEl = document.getElementById('podium-week-select');
-const btnWeekOlder = document.getElementById('btn-week-older');
-const btnWeekNewer = document.getElementById('btn-week-newer');
-const podiumRangeEl = document.getElementById('podium-date-range');
-const podiumStageEl = document.getElementById('podium-stage');
-const weeksBattleEl = document.getElementById('weeks-battle-container');
-const podiumEmptyEl = document.getElementById('podium-empty-msg');
-let clubStatsCache = null;
-let currentMode = 'weekly';
-let selectedWeekIdx = 0;
-function animateCounter(el, targetNum) {
-if (!el) return;
-const finalVal = Math.max(0, Math.round(Number(targetNum) || 0));
-const duration = 550;
-const startTime = performance.now();
-function step(now) {
-const progress = Math.min(1, (now - startTime) / duration);
-const eased = 1 - Math.pow(1 - progress, 3);
-el.textContent = Math.round(finalVal * eased).toLocaleString('en-US');
-if (progress < 1) requestAnimationFrame(step);
-else el.textContent = finalVal.toLocaleString('en-US');
-}
-requestAnimationFrame(step);
-}
-function renderPeriodTotals(periodKey) {
-periodBtns.forEach(btn => {
-const active = btn.dataset.statsPeriod === periodKey;
-btn.className = active
-? 'stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-gradient text-white shadow-sm whitespace-nowrap'
-: 'stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap';
-});
-if (!clubStatsCache || !clubStatsCache.totals || !clubStatsCache.totals[periodKey]) return;
-const t = clubStatsCache.totals[periodKey];
-animateCounter(kpiKmEl, t.km);
-animateCounter(kpiWorkoutsEl, t.workouts);
-animateCounter(kpiHoursEl, t.hours);
-}
-function drawPodiumBars(leaders, rangeSubtitle) {
-if (podiumRangeEl) podiumRangeEl.textContent = rangeSubtitle || '';
-weeksBattleEl.classList.add('hidden');
-if (!leaders || !leaders.length) {
-podiumStageEl.classList.add('hidden');
-podiumEmptyEl.classList.remove('hidden');
-return;
-}
-podiumEmptyEl.classList.add('hidden');
-podiumStageEl.classList.remove('hidden');
-const topKm = Math.max(1, Number(leaders[0].km) || 1);
-const topHeight = 146;
-[1, 2, 3].forEach(rank => {
-const slot = document.getElementById('podium-slot-' + rank);
-const valEl = document.getElementById('podium-val-' + rank);
-const barEl = document.getElementById('podium-bar-' + rank);
-const nameEl = document.getElementById('podium-name-' + rank);
-const subEl = document.getElementById('podium-sub-' + rank);
-const runner = leaders[rank - 1];
-if (!runner) {
-slot.classList.add('invisible');
-return;
-}
-slot.classList.remove('invisible', 'opacity-0', 'translate-y-3');
-const kmNum = Number(runner.km) || 0;
-valEl.textContent = (kmNum % 1 === 0 ? kmNum.toFixed(0) : kmNum.toFixed(1)) + ' km';
-nameEl.textContent = formatRunnerNameEn(runner.name);
-if (subEl) subEl.textContent = runner.workouts ? (runner.workouts + ' runs') : '';
-barEl.style.height = (rank === 1 ? topHeight : Math.round(topHeight * Math.max(0.45, Math.min(0.86, kmNum / topKm)))) + 'px';
-});
-}
-function populateWeeksDropdown() {
-if (!weekSelectEl || !clubStatsCache) return;
-const weeks = clubStatsCache.weeks_history || [];
-weekSelectEl.innerHTML = '';
-weeks.forEach((w, idx) => {
-const opt = document.createElement('option');
-opt.value = String(idx);
-const kmTxt = w.club_km ? (' • ' + Number(w.club_km).toLocaleString('en-US') + ' km') : '';
-opt.textContent = formatWeekTitleEn(w.offset) + ' (' + w.dates_short + ')' + kmTxt;
-weekSelectEl.appendChild(opt);
-});
-weekSelectEl.value = String(selectedWeekIdx);
-}
-function updateWeekNavButtons() {
-const weeks = (clubStatsCache && clubStatsCache.weeks_history) ? clubStatsCache.weeks_history : [];
-if (weekSelectEl) weekSelectEl.value = String(selectedWeekIdx);
-if (btnWeekNewer) btnWeekNewer.disabled = (selectedWeekIdx <= 0);
-if (btnWeekOlder) btnWeekOlder.disabled = (selectedWeekIdx >= weeks.length - 1);
-}
-function renderWeeksBattleView() {
-podiumStageEl.classList.add('hidden');
-podiumEmptyEl.classList.add('hidden');
-weeksBattleEl.classList.remove('hidden');
-const weeks = (clubStatsCache && clubStatsCache.weeks_history) ? clubStatsCache.weeks_history : [];
-if (!weeks.length) return;
-let maxClubKm = 1, recordWeekOffset = -1;
-weeks.forEach(w => {
-if (w.club_km > maxClubKm) { maxClubKm = w.club_km; recordWeekOffset = w.offset; }
-});
-if (podiumRangeEl) podiumRangeEl.textContent = 'Which week had the highest total team mileage? Click any week to inspect its Top 3 podium';
-let html = '';
-weeks.slice(0, 10).forEach((w, idx) => {
-const isRecord = (w.offset === recordWeekOffset && w.club_km > 0);
-const isCurrent = (w.offset === 0);
-const pct = Math.max(6, Math.round((w.club_km / maxClubKm) * 100));
-const king = (w.leaders && w.leaders[0]) ? w.leaders[0] : null;
-const kingTxt = king
-? ('👑 ' + formatRunnerNameEn(king.name) + ' (' + (Number(king.km) % 1 === 0 ? Number(king.km).toFixed(0) : Number(king.km).toFixed(1)) + ' km)')
-: 'In progress';
-const borderCls = isRecord
-? 'border-pink-300 bg-gradient-to-r from-purple-50/90 via-pink-50/60 to-white shadow-sm'
-: 'border-purple-100 bg-club-surface/70 hover:bg-purple-50/60';
-const barGrad = isRecord
-? 'bg-club-gradient'
-: (isCurrent ? 'bg-gradient-to-r from-amber-500 to-club-magenta' : 'bg-gradient-to-r from-club-purple to-club-lilac');
-html += `
-<button type="button" data-jump-week="${idx}" class="week-battle-row w-full text-left p-3.5 sm:p-4 rounded-2xl border ${borderCls} transition flex flex-col gap-2 group cursor-pointer">
-<div class="flex flex-wrap items-center justify-between gap-2">
-<div class="flex items-center gap-2">
-<span class="font-display font-extrabold text-sm sm:text-base text-club-ink group-hover:text-club-purple">${formatWeekTitleEn(w.offset)}</span>
-<span class="text-xs font-semibold text-slate-500">${w.dates_short}</span>
-${isRecord ? '<span class="px-2 py-0.5 rounded-full bg-club-magenta text-white text-[10.5px] font-extrabold">🏆 Quarter Record!</span>' : ''}
-${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-extrabold">Live</span>' : ''}
-</div>
-<div class="flex items-center gap-3">
-<span class="text-xs font-bold text-slate-600">${kingTxt}</span>
-<span class="font-display font-black text-base sm:text-lg text-club-purple">${Number(w.club_km).toLocaleString('en-US')} km</span>
-</div>
-</div>
-<div class="w-full h-3 rounded-full bg-purple-100/80 overflow-hidden">
-<div class="h-full rounded-full ${barGrad} transition-all duration-700" style="width:${pct}%"></div>
-</div>
-<div class="flex items-center justify-between text-[11.5px] text-slate-500 font-semibold">
-<span>${w.active_runners} active runners • ${w.club_workouts} workouts</span>
-<span class="text-club-violet font-bold group-hover:underline">View week podium &rarr;</span>
-</div>
-</button>`;
-});
-weeksBattleEl.innerHTML = html;
-weeksBattleEl.querySelectorAll('.week-battle-row').forEach(btn => {
-btn.addEventListener('click', () => {
-selectedWeekIdx = parseInt(btn.getAttribute('data-jump-week'), 10) || 0;
-switchPodiumMode('weekly');
-});
-});
-}
-function switchPodiumMode(mode) {
-currentMode = mode;
-podiumModeBtns.forEach(btn => {
-const active = btn.dataset.podiumMode === mode;
-btn.className = active
-? 'podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-purple text-white shadow-sm whitespace-nowrap'
-: 'podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap';
-});
-if (!clubStatsCache) return;
-if (mode === 'weekly') {
-if (podiumMainTitleEl) podiumMainTitleEl.textContent = 'Weekly Mileage King — Top 3';
-weeklyNavBar.classList.remove('hidden');
-updateWeekNavButtons();
-const weeks = clubStatsCache.weeks_history || [];
-if (weeks.length && weeks[selectedWeekIdx]) {
-const w = weeks[selectedWeekIdx];
-const sub = formatWeekTitleEn(w.offset) + ' • ' + w.dates_short + (w.club_km ? (' • Team Total: ' + Number(w.club_km).toLocaleString('en-US') + ' km') : '');
-drawPodiumBars(w.leaders, sub);
-}
-} else if (mode === 'quarter') {
-if (podiumMainTitleEl) podiumMainTitleEl.textContent = 'Last Quarter Mileage Leaders — Top 3';
-weeklyNavBar.classList.add('hidden');
-const qp = clubStatsCache.quarter_podium || { leaders: [], range_text: '' };
-const m = String(qp.range_text || '').match(/(\d{2}\/\d{2}\s*[–\-]\s*\d{2}\/\d{2}\/\d{4})/);
-drawPodiumBars(qp.leaders, 'Last 90 Days' + (m ? (' • ' + m[1]) : ''));
-} else if (mode === 'battle') {
-if (podiumMainTitleEl) podiumMainTitleEl.textContent = 'Week vs. Week — Team Mileage Battle';
-weeklyNavBar.classList.add('hidden');
-renderWeeksBattleView();
-}
-}
-periodBtns.forEach(btn => btn.addEventListener('click', () => renderPeriodTotals(btn.dataset.statsPeriod)));
-podiumModeBtns.forEach(btn => btn.addEventListener('click', () => switchPodiumMode(btn.dataset.podiumMode)));
-if (weekSelectEl) weekSelectEl.addEventListener('change', () => { selectedWeekIdx = parseInt(weekSelectEl.value, 10) || 0; switchPodiumMode('weekly'); });
-if (btnWeekOlder) btnWeekOlder.addEventListener('click', () => {
-const weeks = (clubStatsCache && clubStatsCache.weeks_history) ? clubStatsCache.weeks_history : [];
-if (selectedWeekIdx < weeks.length - 1) { selectedWeekIdx++; switchPodiumMode('weekly'); }
-});
-if (btnWeekNewer) btnWeekNewer.addEventListener('click', () => {
-if (selectedWeekIdx > 0) { selectedWeekIdx--; switchPodiumMode('weekly'); }
-});
-function fetchCandidate(url, timeoutMs) {
-return new Promise((resolve, reject) => {
-const controller = new AbortController();
-const timer = setTimeout(() => { controller.abort(); reject(new Error('timeout')); }, timeoutMs);
-fetch(url, { cache: 'no-store', signal: controller.signal })
-.then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-.then(json => {
-clearTimeout(timer);
-if (json && json.status && Number(json.status.ecode) === 0 && json.data) resolve(json.data);
-else reject(new Error('Invalid'));
-})
-.catch(err => { clearTimeout(timer); reject(err); });
-});
-}
-const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const candidates = isLocal
-? ['https://cp-runners.com/runlog/php/public_club_stats_api.php']
-: ['../runlog/php/public_club_stats_api.php', '../public_club_stats_api.php'];
-Promise.any(candidates.map(u => fetchCandidate(u, 4500)))
-.then(data => {
-clubStatsCache = data;
-if (lblPeriodYear && data.year_label) {
-lblPeriodYear.textContent = data.year_label.indexOf('12') !== -1 ? 'Last 12M' : String(new Date().getFullYear());
-}
-selectedWeekIdx = (typeof data.default_week_offset === 'number') ? data.default_week_offset : 0;
-populateWeeksDropdown();
-renderPeriodTotals('year');
-switchPodiumMode('weekly');
-})
-.catch(() => {});
-});
-</script>
-</head><body class="bg-club-surface text-club-ink font-sans antialiased selection:bg-club-magenta selection:text-white"><svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true"><defs><linearGradient id="crGradPrimary" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#5B21B6" /><stop offset="50%" stop-color="#7C3AED" /><stop offset="100%" stop-color="#D91B82" /></linearGradient><linearGradient id="crGradLight" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#E9D5FF" /><stop offset="50%" stop-color="#F472B6" /><stop offset="100%" stop-color="#EC4899" /></linearGradient><symbol id="cr-runner-icon" viewBox="0 0 64 64"><circle cx="48" cy="14" r="6.2" fill="currentColor" /><path d="M18 21 C27 13, 38 15, 44 24 L55 28 C57.5 29, 56.5 33, 53.5 32.2 L41 28.5 L34 38 L44 46.5 C46.5 48.5, 44 52.5, 41 50.5 L27.5 40 C25 38, 25 34.5, 27.5 31.5 L33 23.5 L20 25.5 C16.8 26, 15.8 22.5, 18 21 Z" fill="currentColor" /><path d="M24.5 39 L11.5 53.5 C9.5 55.5, 6.5 52.5, 8.5 50 L21 34.5 Z" fill="currentColor" opacity="0.82" /><path d="M6 57 Q32 49 58 57" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.65" /></symbol><symbol id="cr-skyline-runner" viewBox="0 0 240 110"><path d="M22 82 L32 76 L35 56 L42 56 L42 59 L45 59 L45 48 L56 48 L56 60 L64 60 L68 53 L73 60 L77 60 L79 44 L82 40 L85 44 L86 62 L94 62 L99 58 L105 62 L122 62 L122 66 L128 66 L130 55 L133 55 L135 66 L142 60 L147 60 L147 72 L32 77 Z" fill="currentColor" opacity="0.9" /><path d="M131.5 56 L126 50 M131.5 56 L137 50 M131.5 56 L126 62 M131.5 56 L137 62" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M14 85 Q115 62 222 86" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" /><circle cx="195" cy="24" r="9.5" fill="#EC4899" /><path d="M142 33 C158 18, 176 21, 187 37 L205 43 C209 44.5, 207.5 51, 202.5 49.5 L182 43.5 L170 59 L186 72 C190 75, 186 81, 181 78 L159 61 C155 58, 155 52, 159 47 L168 35 L146 39 C141 39.5, 139 35, 142 33 Z" fill="url(#crGradLight)" /><path d="M154 60 L132 85 C129 88, 124 83, 127 79 L148 53 Z" fill="#C084FC" /></symbol></defs></svg><header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-plum-900/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="flex items-center justify-between gap-6 lg:gap-10 h-20"><a href="#hero" class="flex items-center gap-3 shrink-0 whitespace-nowrap group focus:outline-none"><div class="bg-white rounded-2xl px-2.5 py-1.5 logo-pill-shadow group-hover:scale-105 transition-transform duration-300 flex items-center justify-center shrink-0"><img src="../logo.jpeg" alt="Capital Runners Jerusalem Logo" class="h-9 sm:h-10 w-auto object-contain"
+</style></head><body class="bg-club-surface text-club-ink font-sans antialiased selection:bg-club-magenta selection:text-white"><svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true"><defs><linearGradient id="crGradPrimary" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#5B21B6" /><stop offset="50%" stop-color="#7C3AED" /><stop offset="100%" stop-color="#D91B82" /></linearGradient><linearGradient id="crGradLight" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#E9D5FF" /><stop offset="50%" stop-color="#F472B6" /><stop offset="100%" stop-color="#EC4899" /></linearGradient><symbol id="cr-runner-icon" viewBox="0 0 64 64"><circle cx="48" cy="14" r="6.2" fill="currentColor" /><path d="M18 21 C27 13, 38 15, 44 24 L55 28 C57.5 29, 56.5 33, 53.5 32.2 L41 28.5 L34 38 L44 46.5 C46.5 48.5, 44 52.5, 41 50.5 L27.5 40 C25 38, 25 34.5, 27.5 31.5 L33 23.5 L20 25.5 C16.8 26, 15.8 22.5, 18 21 Z" fill="currentColor" /><path d="M24.5 39 L11.5 53.5 C9.5 55.5, 6.5 52.5, 8.5 50 L21 34.5 Z" fill="currentColor" opacity="0.82" /><path d="M6 57 Q32 49 58 57" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.65" /></symbol><symbol id="cr-skyline-runner" viewBox="0 0 240 110"><path d="M22 82 L32 76 L35 56 L42 56 L42 59 L45 59 L45 48 L56 48 L56 60 L64 60 L68 53 L73 60 L77 60 L79 44 L82 40 L85 44 L86 62 L94 62 L99 58 L105 62 L122 62 L122 66 L128 66 L130 55 L133 55 L135 66 L142 60 L147 60 L147 72 L32 77 Z" fill="currentColor" opacity="0.9" /><path d="M131.5 56 L126 50 M131.5 56 L137 50 M131.5 56 L126 62 M131.5 56 L137 62" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M14 85 Q115 62 222 86" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" /><circle cx="195" cy="24" r="9.5" fill="#EC4899" /><path d="M142 33 C158 18, 176 21, 187 37 L205 43 C209 44.5, 207.5 51, 202.5 49.5 L182 43.5 L170 59 L186 72 C190 75, 186 81, 181 78 L159 61 C155 58, 155 52, 159 47 L168 35 L146 39 C141 39.5, 139 35, 142 33 Z" fill="url(#crGradLight)" /><path d="M154 60 L132 85 C129 88, 124 83, 127 79 L148 53 Z" fill="#C084FC" /></symbol><symbol id="cr-icon-zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></symbol><symbol id="cr-icon-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></symbol><symbol id="cr-icon-wa" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.06c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.43-.15-.2-1.2-1.59-1.2-3.04 0-1.45.76-2.16 1.03-2.45.27-.29.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.29.15.46.12.64-.07.17-.2.74-.86.93-1.15.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.71-.17 1.39z"/></symbol></defs></svg>
+<header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-plum-900/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="flex items-center justify-between gap-6 lg:gap-10 h-20"><a href="#hero" class="flex items-center gap-3 shrink-0 whitespace-nowrap group focus:outline-none"><div class="bg-white rounded-2xl px-2.5 py-1.5 logo-pill-shadow group-hover:scale-105 transition-transform duration-300 flex items-center justify-center shrink-0"><img src="../logo.jpeg" alt="Capital Runners Jerusalem Logo" class="h-9 sm:h-10 w-auto object-contain"
 onerror="this.style.opacity='0'" width="120" height="40"><svg class="w-11 h-7 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg></div><div class="hidden sm:flex flex-col justify-center whitespace-nowrap"><span class="font-display font-extrabold text-lg tracking-tight text-white leading-tight whitespace-nowrap">
 Capital Runners
 </span><span class="text-[10px] font-bold tracking-wider text-club-lilac uppercase leading-tight mt-0.5 whitespace-nowrap">
 JERUSALEM CLUB
-</span></div></a><nav class="hidden lg:flex items-center justify-center gap-1 xl:gap-2 text-[13.5px] xl:text-sm font-bold text-purple-100 whitespace-nowrap"><a href="#hero" onclick="return navToSection('hero','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Home</a><a href="#about" onclick="return navToSection('about','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">About</a><a href="#live-stats" onclick="return navToSection('live-stats','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 text-amber-300 hover:text-amber-200 transition">👑 Podium</a><a href="#training" onclick="return navToSection('training','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Training</a><a href="#articles" onclick="return navToSection('articles','../articles.html',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 text-purple-200 hover:text-white transition">📚 Articles</a><a href="../pace.html?lang=en" class="px-2.5 xl:px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-white transition">⏱️ Pace Calc</a><a href="#gallery" onclick="return navToSection('gallery','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Gallery</a><a href="#contact" onclick="return openJoinModal(event);" class="px-3.5 py-1.5 rounded-full bg-club-magenta/20 hover:bg-club-magenta border border-pink-400/35 text-pink-100 hover:text-white transition">Join Trial</a></nav><div class="hidden md:flex items-center gap-2.5 shrink-0 whitespace-nowrap"><a href="../" title="גרסה בעברית - מועדון רצי הבירה"
+</span></div></a>
+<nav class="hidden lg:flex items-center justify-center gap-1 xl:gap-2 text-[13.5px] xl:text-sm font-bold text-purple-100 whitespace-nowrap"><a href="#hero" onclick="return navToSection('hero','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Home</a><a href="#about" onclick="return navToSection('about','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">About</a><a href="#live-stats" onclick="return navToSection('live-stats','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 text-amber-300 hover:text-amber-200 transition">👑 Podium</a><a href="#training" onclick="return navToSection('training','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Training</a><a href="#articles" onclick="return navToSection('articles','../articles.html',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 text-purple-200 hover:text-white transition">📚 Articles</a><a href="../pace.html?lang=en" class="px-2.5 xl:px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-white transition">⏱️ Pace Calc</a><a href="#gallery" onclick="return navToSection('gallery','',event);" class="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition">Gallery</a><a href="#contact" onclick="return openJoinModal(event);" class="px-3.5 py-1.5 rounded-full bg-club-magenta/20 hover:bg-club-magenta border border-pink-400/35 text-pink-100 hover:text-white transition">Join Trial</a>
+</nav><div class="hidden md:flex items-center gap-2.5 shrink-0 whitespace-nowrap"><a href="../" title="גרסה בעברית - מועדון רצי הבירה"
 class="h-9 px-3.5 rounded-full bg-white/10 hover:bg-club-violet border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white inline-flex items-center justify-center transition">
 עברית
 </a><a href="https://cp-runners.com/runlog/dashboard.php"
-class="inline-flex items-center gap-2 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-sm px-5 py-2.5 rounded-full shadow-glow-club transition-all transform hover:-translate-y-0.5 whitespace-nowrap"><svg class="w-4 h-4 text-white shrink-0"><use href="#cr-runner-icon"></use></svg><span>Member RunLog</span><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span></span></a></div><div class="flex items-center gap-2 md:hidden whitespace-nowrap"><a href="../" title="עברית" class="px-2.5 py-2 rounded-full bg-white/10 text-purple-100 font-extrabold text-xs border border-purple-300/20">עב</a><a href="https://cp-runners.com/runlog/dashboard.php" class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3.5 py-2 rounded-full shadow-md"><svg class="w-3.5 h-3.5"><use href="#cr-runner-icon"></use></svg><span>RunLog</span></a><button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="p-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 focus:outline-none transition"><svg id="menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"/></svg><svg id="menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg></button></div></div></div><div id="mobile-menu" class="hidden md:hidden bg-plum-900 border-t border-purple-400/20 px-4 pt-4 pb-6 space-y-3 shadow-2xl"><nav class="flex flex-col space-y-1.5 text-base font-semibold text-purple-100"><a href="#hero" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Home</a><a href="#about" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">About the Club</a><a href="#live-stats" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-amber-300 font-bold">👑 Live Stats &amp; Weekly Podium</a><a href="#training" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Training Programs</a><a href="#articles" onclick="return navToSection('articles','../articles.html',event);" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-purple-200 font-bold">📚 Articles &amp; Running Guides</a><a href="../pace.html?lang=en" class="mobile-link px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 font-bold">⏱️ Pace &amp; Splits Calculator</a><a href="#runlog" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-club-pink font-bold">Team RunLog</a><a href="#gallery" onclick="return navToSection('gallery','',event);" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Gallery &amp; Community</a><a href="#contact" onclick="return openJoinModal(event);" class="mobile-link px-3.5 py-2.5 rounded-xl bg-club-magenta/20 text-white font-bold">Join a Trial Workout</a></nav></div></header><div id="join-trial-modal" style="display:none;" class="fixed inset-0 z-[60] hidden bg-plum-950/85 backdrop-blur-md items-center justify-center p-4 overflow-y-auto" onclick="closeJoinModal()"><div class="relative w-full max-w-lg rounded-3xl bg-white text-club-ink shadow-2xl border border-purple-200 overflow-hidden animate-lightbox my-auto" onclick="event.stopPropagation()"><div class="bg-club-gradient px-6 py-5 text-white flex items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="bg-white rounded-xl px-2 py-1 shrink-0 flex items-center"><img src="../logo.jpeg" alt="Capital Runners" class="h-8 w-auto object-contain" onerror="this.style.display='none'" width="120" height="40"></div><div><h3 class="font-display font-extrabold text-xl leading-tight">Book a Trial Workout</h3><p class="text-xs text-purple-100">Capital Runners • Jerusalem</p></div></div><button type="button" onclick="closeJoinModal()" aria-label="Close" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white font-extrabold flex items-center justify-center transition">✕</button></div><div class="p-6 sm:p-7"><form id="modal-join-form" onsubmit="return submitJoinModalForm(event);" class="space-y-4"><div class="grid sm:grid-cols-2 gap-4"><div><label for="modalFullName" class="block text-sm font-bold text-slate-700 mb-1">Full Name *</label><input type="text" id="modalFullName" required placeholder="e.g. Daniel Levy" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></div><div><label for="modalPhone" class="block text-sm font-bold text-slate-700 mb-1">Mobile / WhatsApp *</label><input type="tel" id="modalPhone" required placeholder="+972-50-0000000" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></div></div><div><label for="modalGoal" class="block text-sm font-bold text-slate-700 mb-1">Running Experience &amp; Goal</label><select id="modalGoal" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"><option value="5K–10K runner looking for a Jerusalem group">Running 5K–10K &amp; looking for a team in Jerusalem</option><option value="Half Marathon preparation (21.1K)">Half Marathon training (21.1 km)</option><option value="Full Marathon preparation (42.2K)">Full Marathon training in Israel or abroad (42.2 km)</option><option value="Experienced runner — track & PR improvement">Experienced runner — track speedwork &amp; new PRs</option></select></div><div><label for="modalMessage" class="block text-sm font-bold text-slate-700 mb-1">Short Note (Optional)</label><textarea id="modalMessage" rows="2" placeholder="Weekly mileage or upcoming race..." class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></textarea></div><button type="submit" class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-3.5 px-6 rounded-xl shadow-glow-club transition-all flex items-center justify-center gap-2"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg><span>Connect via WhatsApp</span></button></form><div id="modal-form-feedback" class="hidden mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-sm text-club-purpleDark font-bold"><p id="modal-feedback-summary"></p></div></div></div></div><section id="hero" class="relative pt-24 sm:pt-28 pb-16 lg:pb-20 overflow-hidden bg-plum-950 singlet-facets text-white"><div class="absolute -top-24 left-10 w-96 h-96 bg-club-magenta/20 rounded-full blur-3xl pointer-events-none"></div><div class="absolute top-1/3 -right-24 w-96 h-96 bg-club-violet/25 rounded-full blur-3xl pointer-events-none"></div><div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10"><div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 lg:gap-10 text-left"><div class="max-w-3xl space-y-4"><div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-club-lilac/35 backdrop-blur-md shadow-md"><svg class="w-5 h-5 text-club-pink shrink-0"><use href="#cr-runner-icon"></use></svg><span class="text-xs sm:text-sm font-bold tracking-wider text-purple-100 uppercase">
+class="inline-flex items-center gap-2 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-sm px-5 py-2.5 rounded-full shadow-glow-club transition-all transform hover:-translate-y-0.5 whitespace-nowrap"><svg class="w-4 h-4 text-white shrink-0"><use href="#cr-runner-icon"></use></svg><span>Member RunLog</span><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span></span></a></div><div class="flex items-center gap-2 md:hidden whitespace-nowrap"><a href="../" title="עברית" class="px-2.5 py-2 rounded-full bg-white/10 text-purple-100 font-extrabold text-xs border border-purple-300/20">עב</a><a href="https://cp-runners.com/runlog/dashboard.php" class="inline-flex items-center gap-1.5 bg-club-gradient text-white font-bold text-xs px-3.5 py-2 rounded-full shadow-md"><svg class="w-3.5 h-3.5"><use href="#cr-runner-icon"></use></svg><span>RunLog</span></a><button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="p-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 focus:outline-none transition"><svg id="menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"/></svg><svg id="menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/></svg></button></div></div></div><div id="mobile-menu" class="hidden md:hidden bg-plum-900 border-t border-purple-400/20 px-4 pt-4 pb-6 space-y-3 shadow-2xl">
+<nav class="flex flex-col space-y-1.5 text-base font-semibold text-purple-100"><a href="#hero" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Home</a><a href="#about" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">About the Club</a><a href="#live-stats" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-amber-300 font-bold">👑 Live Stats &amp; Weekly Podium</a><a href="#training" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Training Programs</a><a href="#articles" onclick="return navToSection('articles','../articles.html',event);" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-purple-200 font-bold">📚 Articles &amp; Running Guides</a><a href="../pace.html?lang=en" class="mobile-link px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-purple-200 font-bold">⏱️ Pace &amp; Splits Calculator</a><a href="#runlog" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-club-pink font-bold">Team RunLog</a><a href="#gallery" onclick="return navToSection('gallery','',event);" class="mobile-link px-3.5 py-2.5 rounded-xl hover:bg-white/10">Gallery &amp; Community</a><a href="#contact" onclick="return openJoinModal(event);" class="mobile-link px-3.5 py-2.5 rounded-xl bg-club-magenta/20 text-white font-bold">Join a Trial Workout</a>
+</nav></div>
+</header><div id="join-trial-modal" style="display:none;" class="fixed inset-0 z-[60] hidden bg-plum-950/85 backdrop-blur-md items-center justify-center p-4 overflow-y-auto" onclick="closeJoinModal()"><div class="relative w-full max-w-lg rounded-3xl bg-white text-club-ink shadow-2xl border border-purple-200 overflow-hidden animate-lightbox my-auto" onclick="event.stopPropagation()"><div class="bg-club-gradient px-6 py-5 text-white flex items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="bg-white rounded-xl px-2 py-1 shrink-0 flex items-center"><img src="../logo.jpeg" alt="Capital Runners" class="h-8 w-auto object-contain" onerror="this.style.display='none'" width="120" height="40"></div><div><h3 class="font-display font-extrabold text-xl leading-tight">Book a Trial Workout</h3><p class="text-xs text-purple-100">Capital Runners • Jerusalem</p></div></div><button type="button" onclick="closeJoinModal()" aria-label="Close" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white font-extrabold flex items-center justify-center transition">✕</button></div><div class="p-6 sm:p-7">
+<form id="modal-join-form" onsubmit="return submitJoinModalForm(event);" class="space-y-4">
+<div class="grid sm:grid-cols-2 gap-4"><div><label for="modalFullName" class="block text-sm font-bold text-slate-700 mb-1">Full Name *</label><input type="text" id="modalFullName" required placeholder="e.g. Daniel Levy" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></div><div><label for="modalPhone" class="block text-sm font-bold text-slate-700 mb-1">Mobile / WhatsApp *</label><input type="tel" id="modalPhone" required placeholder="+972-50-0000000" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></div></div><div><label for="modalGoal" class="block text-sm font-bold text-slate-700 mb-1">Running Experience &amp; Goal</label><select id="modalGoal" class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"><option value="5K–10K runner looking for a Jerusalem group">Running 5K–10K &amp; looking for a team in Jerusalem</option><option value="Half Marathon preparation (21.1K)">Half Marathon training (21.1 km)</option><option value="Full Marathon preparation (42.2K)">Full Marathon training in Israel or abroad (42.2 km)</option><option value="Experienced runner — track & PR improvement">Experienced runner — track speedwork &amp; new PRs</option></select></div><div><label for="modalMessage" class="block text-sm font-bold text-slate-700 mb-1">Short Note (Optional)</label><textarea id="modalMessage" rows="2" placeholder="Weekly mileage or upcoming race..." class="w-full px-3.5 py-2.5 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white outline-none transition"></textarea></div><button type="submit" class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-3.5 px-6 rounded-xl shadow-glow-club transition-all flex items-center justify-center gap-2"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg><span>Connect via WhatsApp</span></button>
+</form><div id="modal-form-feedback" class="hidden mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-sm text-club-purpleDark font-bold"><p id="modal-feedback-summary"></p></div></div></div></div>
+<section id="hero" class="relative pt-24 sm:pt-28 pb-16 lg:pb-20 overflow-hidden bg-plum-950 singlet-facets text-white"><div class="absolute -top-24 left-10 w-96 h-96 bg-club-magenta/20 rounded-full blur-3xl pointer-events-none"></div><div class="absolute top-1/3 -right-24 w-96 h-96 bg-club-violet/25 rounded-full blur-3xl pointer-events-none"></div><div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10"><div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 lg:gap-10 text-left">
+<div class="max-w-3xl space-y-4"><div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-club-lilac/35 backdrop-blur-md shadow-md"><svg class="w-5 h-5 text-club-pink shrink-0"><use href="#cr-runner-icon"></use></svg><span class="text-xs sm:text-sm font-bold tracking-wider text-purple-100 uppercase">
 JERUSALEM RUNNING CLUB • RATZEY HABIRA
 </span></div><h1 class="font-display font-black text-3xl sm:text-5xl lg:text-[3.35rem] leading-[1.12] tracking-tight">
 Capital Runners Jerusalem —
@@ -607,7 +84,7 @@ alt="Capital Runners Jerusalem running club members in signature purple singlets
 class="w-full h-auto max-h-[76vh] object-contain sm:object-cover object-center block mx-auto brightness-[1.03] contrast-[1.02]" width="1600" height="900"><div class="hidden sm:flex items-center gap-2.5 absolute top-4 left-4 bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 shadow-xl border border-purple-100"><img src="../logo.jpeg"
 alt="Capital Runners Logo"
 class="h-9 w-auto object-contain"
-onerror="this.style.opacity='0'" width="120" height="40"><svg class="w-11 h-7 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg></div><span class="hidden sm:inline-flex items-center gap-1.5 absolute top-4 right-4 bg-plum-950/75 hover:bg-club-magenta text-white text-xs font-bold px-3.5 py-2 rounded-xl backdrop-blur-md border border-white/20 transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"/></svg><span>Expand Team Photo</span></span></div><div class="px-5 sm:px-7 py-4 bg-plum-900/95 border-t border-purple-300/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><p class="font-display font-bold text-white text-sm sm:text-base">
+onerror="this.style.opacity='0'" width="120" height="40"><svg class="w-11 h-7 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg></div><span class="hidden sm:inline-flex items-center gap-1.5 absolute top-4 right-4 bg-plum-950/75 hover:bg-club-magenta text-white text-xs font-bold px-3.5 py-2 rounded-xl backdrop-blur-md border border-white/20 transition"><svg class="w-4 h-4"><use href="#cr-icon-zoom"/></svg><span>Expand Team Photo</span></span></div><div class="px-5 sm:px-7 py-4 bg-plum-900/95 border-t border-purple-300/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><p class="font-display font-bold text-white text-sm sm:text-base">
 Capital Runners Jerusalem • Ratzey HaBira
 </p><p class="text-xs text-purple-200/80">
 One athletic family in purple &amp; magenta — from crisp Jerusalem mornings to finish lines worldwide
@@ -620,19 +97,29 @@ Community Group
 </a><span class="text-purple-400/40">•</span><a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
 class="hover:text-white underline decoration-club-pink/60 underline-offset-4 transition">
 @capitalrunners8
-</a></div></div></div></div></section><section class="relative z-20 -mt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"><div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-club-ink text-base sm:text-lg">Jerusalem Running Culture</p><p class="text-xs sm:text-sm text-slate-600">Welcoming locals, olim &amp; internationals</p></div></div><div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-club-ink text-base sm:text-lg">Track, Tempo &amp; Hills</p><p class="text-xs sm:text-sm text-slate-600">Givat Ram Stadium &amp; HaMesila Park</p></div></div><div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-club-ink text-base sm:text-lg">Marathons Worldwide</p><p class="text-xs sm:text-sm text-slate-600">Jerusalem, Tiberias, Amsterdam &amp; Europe</p></div></div><a href="https://cp-runners.com/runlog/dashboard.php"
-class="bg-club-gradient text-white rounded-2xl p-5 shadow-glow-purple flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-transform group"><div class="flex items-center gap-3.5"><div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm text-white flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-base sm:text-lg">Live Team RunLog</p><p class="text-xs text-purple-100">Open the club training platform &rarr;</p></div></div></a></div></section><section id="about" class="pt-20 lg:pt-28 pb-10 lg:pb-14 bg-club-surface relative overflow-hidden"><svg class="absolute -right-20 top-16 w-96 h-96 text-club-purple/[0.03] pointer-events-none"><use href="#cr-runner-icon"></use></svg><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative"><div class="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center"><div class="lg:col-span-6 space-y-6"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider border border-purple-200"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Who We Are • Capital Runners</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.6rem] text-club-ink leading-tight">
+</a></div></div></div></div>
+</section>
+<section class="relative z-20 -mt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"><div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-club-ink text-base sm:text-lg">Jerusalem Running Culture</p><p class="text-xs sm:text-sm text-slate-600">Welcoming locals, olim &amp; internationals</p></div></div><div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-club-ink text-base sm:text-lg">Track, Tempo &amp; Hills</p><p class="text-xs sm:text-sm text-slate-600">Givat Ram Stadium &amp; HaMesila Park</p></div></div><div class="bg-white rounded-2xl p-5 shadow-xl border border-purple-100 flex items-center gap-4 hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-club-ink text-base sm:text-lg">Marathons Worldwide</p><p class="text-xs sm:text-sm text-slate-600">Jerusalem, Tiberias, Amsterdam &amp; Europe</p></div></div><a href="https://cp-runners.com/runlog/dashboard.php"
+class="bg-club-gradient text-white rounded-2xl p-5 shadow-glow-purple flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-transform group"><div class="flex items-center gap-3.5"><div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm text-white flex items-center justify-center shrink-0"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><div><p class="font-display font-extrabold text-base sm:text-lg">Live Team RunLog</p><p class="text-xs text-purple-100">Open the club training platform &rarr;</p></div></div></a></div>
+</section>
+<section id="about" class="pt-20 lg:pt-28 pb-10 lg:pb-14 bg-club-surface relative overflow-hidden"><svg class="absolute -right-20 top-16 w-96 h-96 text-club-purple/[0.03] pointer-events-none"><use href="#cr-runner-icon"></use></svg>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+<div class="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center"><div class="lg:col-span-6 space-y-6"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider border border-purple-200"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Who We Are • Capital Runners</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.6rem] text-club-ink leading-tight">
 The Home of Distance Runners in Jerusalem
 </h2><p class="text-slate-700 text-base sm:text-lg leading-relaxed"><strong class="text-club-ink font-bold">Capital Runners (Ratzey HaBira)</strong> is much more than a training group. We are a tight-knit, ambitious, and welcoming Jerusalem running club bringing together men and women who share a passion for long-distance running, crisp mountain air, and team camaraderie.
 </p><p class="text-slate-700 text-base sm:text-lg leading-relaxed">
 From Monday track intervals at <strong>Givat Ram Stadium</strong> and morning runs along <strong>HaMesila Park</strong>, to weekend climbs through the Jerusalem hills and major marathon start lines across Israel and Europe — our purple-and-magenta singlets stand out on every course. Every workout is logged and celebrated together in our <a href="https://cp-runners.com/runlog/dashboard.php" class="text-club-purple font-extrabold underline decoration-club-magenta hover:text-club-magenta transition">Team RunLog</a>.
 </p><p class="text-slate-700 text-base sm:text-lg leading-relaxed">
 Our club is led by head coach <strong>Emanuel Nitki</strong>, who designs the weekly periodized training program for the entire squad and provides personalized guidance tailored to each runner's goal race. We also operate a Northern branch with members across the Jezreel Valley, Golan, and Jordan Valley.
-</p><div class="grid sm:grid-cols-2 gap-4 pt-2"><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">Smart Periodized Coaching</h3><p class="text-slate-600 text-sm mt-0.5">Structured weekly plans, progressive load management, and consistent PRs.</p></div></div><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">English-Friendly Community</h3><p class="text-slate-600 text-sm mt-0.5">A warm pack of Israelis, olim, academics, and internationals running side by side.</p></div></div><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">International Marathon Trips</h3><p class="text-slate-600 text-sm mt-0.5">Shared training cycles and annual club delegations to fast European marathons.</p></div></div><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">Shared Digital RunLog</h3><p class="text-slate-600 text-sm mt-0.5">A dedicated social training log with Garmin &amp; Apple Watch sync and coach feedback.</p></div></div></div></div><div class="lg:col-span-6"><div class="grid grid-cols-12 gap-4 sm:gap-5 items-stretch"><div class="col-span-12 sm:col-span-7 flex flex-col gap-4 sm:gap-5"><div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-64 sm:h-72 cursor-pointer"
+</p>
+<div class="grid sm:grid-cols-2 gap-4 pt-2"><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">Smart Periodized Coaching</h3><p class="text-slate-600 text-sm mt-0.5">Structured weekly plans, progressive load management, and consistent PRs.</p></div></div><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">English-Friendly Community</h3><p class="text-slate-600 text-sm mt-0.5">A warm pack of Israelis, olim, academics, and internationals running side by side.</p></div></div><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-pink-50 text-club-magenta flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">International Marathon Trips</h3><p class="text-slate-600 text-sm mt-0.5">Shared training cycles and annual club delegations to fast European marathons.</p></div></div><div class="p-4 rounded-2xl bg-white border border-purple-100 shadow-sm flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-club-lavender text-club-purple flex items-center justify-center shrink-0 mt-0.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><h3 class="font-bold text-club-ink text-base">Shared Digital RunLog</h3><p class="text-slate-600 text-sm mt-0.5">A dedicated social training log with Garmin &amp; Apple Watch sync and coach feedback.</p></div></div></div></div><div class="lg:col-span-6">
+<div class="grid grid-cols-12 gap-4 sm:gap-5 items-stretch"><div class="col-span-12 sm:col-span-7 flex flex-col gap-4 sm:gap-5"><div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-64 sm:h-72 cursor-pointer"
 onclick="openLightbox(this.querySelector('img').currentSrc || '../team1.jpeg', 'Post-workout coffee & team spirit in Capital Runners winter hoodies')"><img src="../team1.jpeg"
 alt="Capital Runners Jerusalem members after workout"
 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-onerror="this.style.opacity='0'" width="1200" height="900"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/75 via-transparent to-transparent"></div><div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between text-white"><span class="text-xs sm:text-sm font-bold">Post-Workout Team Spirit</span><span class="text-[11px] bg-club-magenta/90 px-2.5 py-0.5 rounded-full font-bold">Zoom</span></div></div><div class="rounded-3xl bg-white p-5 shadow-lg border border-purple-100 flex items-center justify-between gap-4"><div><p class="font-display font-extrabold text-club-ink text-base">Jerusalem Pride</p><p class="text-xs text-slate-500 mt-0.5">Jerusalem in our hearts, miles in our legs</p></div><img src="../logo.jpeg"
+onerror="this.style.opacity='0'" width="1200" height="900"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/75 via-transparent to-transparent"></div><div class="absolute bottom-3.5 right-4 left-4 flex items-center justify-between text-white"><span class="text-xs sm:text-sm font-bold">Post-Workout Team Spirit</span><span class="text-[11px] bg-club-magenta/90 px-2.5 py-0.5 rounded-full font-bold">Zoom</span></div></div>
+<div class="rounded-3xl bg-white p-5 shadow-lg border border-purple-100 flex items-center justify-between gap-4"><div><p class="font-display font-extrabold text-club-ink text-base">Jerusalem Pride</p><p class="text-xs text-slate-500 mt-0.5">Jerusalem in our hearts, miles in our legs</p></div><img src="../logo.jpeg"
 alt="Capital Runners Logo"
 class="h-16 sm:h-20 w-auto object-contain"
 onerror="this.style.opacity='0'" width="180" height="64"><svg class="w-20 h-12 text-club-purple hidden shrink-0"><use href="#cr-skyline-runner"></use></svg></div></div><div class="col-span-12 sm:col-span-5"><div class="relative rounded-3xl overflow-hidden shadow-xl border-2 border-white group h-80 sm:h-full min-h-[340px] cursor-pointer"
@@ -643,7 +130,10 @@ onerror="this.style.opacity='0'" width="900" height="1200"><div class="absolute 
 Abroad Delegations
 </span><p class="font-display font-bold text-sm sm:text-base leading-snug">
 Representing Jerusalem at the Amsterdam Marathon
-</p></div></div></div></div></div></div></div></section><section id="live-stats" class="pt-4 pb-20 lg:pb-24 bg-club-surface relative"><div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"><div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"><div class="flex items-center gap-3"><span class="relative flex h-3 w-3 shrink-0"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-club-magenta opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-club-magenta"></span></span><div><h2 class="font-display font-extrabold text-2xl sm:text-3xl text-club-ink leading-tight">
+</p></div></div></div></div></div></div></div>
+</section>
+<section id="live-stats" class="pt-4 pb-20 lg:pb-24 bg-club-surface relative">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"><div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"><div class="flex items-center gap-3"><span class="relative flex h-3 w-3 shrink-0"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-club-magenta opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-club-magenta"></span></span><div><h2 class="font-display font-extrabold text-2xl sm:text-3xl text-club-ink leading-tight">
 Live Club Pulse
 </h2><p class="text-xs sm:text-sm text-slate-500">
 Real-time mileage &amp; workouts streamed directly from our team RunLog
@@ -653,7 +143,8 @@ Last Quarter
 This Week
 </button><button type="button" data-stats-period="all_time" class="stats-period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-club-purple whitespace-nowrap">
 All-Time
-</button></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6"><div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 19H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/></svg></div><div id="live-kpi-km" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div><div class="text-sm font-bold text-slate-500 mt-2.5">Kilometers Logged</div></div><div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><div id="live-kpi-workouts" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div><div class="text-sm font-bold text-slate-500 mt-2.5">Recorded Workouts</div></div><div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg></div><div id="live-kpi-hours" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div><div class="text-sm font-bold text-slate-500 mt-2.5">Running Hours</div></div></div><div class="bg-white rounded-3xl p-6 sm:p-9 shadow-[0_10px_36px_rgb(76,29,149,0.07)] border border-purple-100/90"><div class="flex flex-col items-center text-center space-y-3 mb-6"><div class="inline-flex items-center gap-2"><svg class="w-6 h-6 text-club-violet shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 01-10 0V4zM7 5H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"/></svg><h3 id="podium-main-title" class="font-display font-black text-xl sm:text-2xl text-club-ink">
+</button></div></div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6"><div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 19H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5"/></svg></div><div id="live-kpi-km" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div><div class="text-sm font-bold text-slate-500 mt-2.5">Kilometers Logged</div></div><div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><div id="live-kpi-workouts" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div><div class="text-sm font-bold text-slate-500 mt-2.5">Recorded Workouts</div></div><div class="bg-white rounded-3xl py-7 px-6 shadow-[0_8px_30px_rgb(76,29,149,0.06)] border border-purple-100/90 flex flex-col items-center text-center hover:-translate-y-0.5 transition-transform"><div class="w-12 h-12 rounded-2xl bg-club-lavender text-club-violet flex items-center justify-center mb-3.5"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg></div><div id="live-kpi-hours" class="font-display font-black text-4xl sm:text-[2.75rem] tracking-tight text-club-gradient-dark leading-none">—</div><div class="text-sm font-bold text-slate-500 mt-2.5">Running Hours</div></div></div><div class="bg-white rounded-3xl p-6 sm:p-9 shadow-[0_10px_36px_rgb(76,29,149,0.07)] border border-purple-100/90"><div class="flex flex-col items-center text-center space-y-3 mb-6"><div class="inline-flex items-center gap-2"><svg class="w-6 h-6 text-club-violet shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 01-10 0V4zM7 5H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"/></svg><h3 id="podium-main-title" class="font-display font-black text-xl sm:text-2xl text-club-ink">
 Weekly Mileage King — Top 3
 </h3></div><div class="inline-flex flex-wrap justify-center p-1 rounded-2xl bg-club-surface border border-purple-100 gap-1"><button type="button" data-podium-mode="weekly" class="podium-mode-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-club-purple text-white shadow-sm whitespace-nowrap">
 👑 Weekly King
@@ -669,11 +160,15 @@ Next Week &rarr;
 Loading live RunLog leaderboard...
 </p></div><div id="podium-stage" class="max-w-md mx-auto flex items-end justify-center gap-3 sm:gap-5 pt-4 pb-2 min-h-[235px]"><div id="podium-slot-2" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500"><div id="podium-val-2" class="font-display font-extrabold text-base sm:text-lg text-slate-600 mb-1.5">—</div><div id="podium-bar-2" class="w-full max-w-[108px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-slate-200 to-slate-300 text-slate-800 flex items-start justify-center pt-3.5 shadow-inner transition-all duration-500" style="height: 98px;"><span class="font-display font-black text-lg">2</span></div><div id="podium-name-2" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[125px]">—</div><div id="podium-sub-2" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div></div><div id="podium-slot-1" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500"><div class="text-2xl sm:text-3xl leading-none mb-1 select-none" aria-hidden="true">👑</div><div id="podium-val-1" class="font-display font-black text-xl sm:text-2xl text-club-violet mb-1.5">—</div><div id="podium-bar-1" class="w-full max-w-[116px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-orange-500 to-club-magenta text-white flex items-start justify-center pt-4 shadow-glow-club transition-all duration-500" style="height: 142px;"><span class="font-display font-black text-xl">1</span></div><div id="podium-name-1" class="font-display font-extrabold text-base sm:text-lg text-club-ink mt-2.5 truncate max-w-[135px]">—</div><div id="podium-sub-1" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div></div><div id="podium-slot-3" class="flex-1 flex flex-col items-center opacity-0 translate-y-3 transition-all duration-500"><div id="podium-val-3" class="font-display font-extrabold text-base sm:text-lg text-amber-800 mb-1.5">—</div><div id="podium-bar-3" class="w-full max-w-[108px] rounded-t-2xl rounded-b-md bg-gradient-to-b from-amber-700 to-amber-800 text-white flex items-start justify-center pt-3 shadow-sm transition-all duration-500" style="height: 72px;"><span class="font-display font-black text-lg">3</span></div><div id="podium-name-3" class="font-display font-bold text-sm sm:text-base text-club-ink mt-2.5 truncate max-w-[125px]">—</div><div id="podium-sub-3" class="text-[11px] font-semibold text-slate-400 mt-0.5"></div></div></div><div id="weeks-battle-container" class="hidden max-w-3xl mx-auto pt-2 space-y-3"></div><p id="podium-empty-msg" class="hidden text-center text-sm text-slate-500 py-6">
 No runs logged yet for this week — choose an earlier week from the selector above!
-</p></div></div></section><section id="training" class="py-20 lg:py-28 bg-white border-y border-purple-100"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center max-w-3xl mx-auto mb-14 space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Our Training Framework</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
+</p></div></div>
+</section>
+<section id="training" class="py-20 lg:py-28 bg-white border-y border-purple-100">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center max-w-3xl mx-auto mb-14 space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Our Training Framework</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
 Coached Sessions Built for Strong, Healthy Runners
 </h2><p class="text-slate-600 text-base sm:text-lg">
 Combining precision speedwork on the track with the elevation and scenery of Jerusalem.
-</p></div><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6"><div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden"><div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div><div><div class="flex items-center justify-between mb-6"><div class="w-13 h-13 p-3 rounded-2xl bg-club-lavender text-club-purple group-hover:bg-club-purple group-hover:text-white transition-colors"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><span class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100/80 text-club-purple">Speed &amp; Form</span></div><h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
+</p></div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6"><div class="relative rounded-3xl p-7 bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 overflow-hidden"><div class="absolute top-0 inset-x-0 h-1.5 bg-club-gradient"></div><div><div class="flex items-center justify-between mb-6"><div class="w-13 h-13 p-3 rounded-2xl bg-club-lavender text-club-purple group-hover:bg-club-purple group-hover:text-white transition-colors"><svg class="w-7 h-7"><use href="#cr-runner-icon"></use></svg></div><span class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100/80 text-club-purple">Speed &amp; Form</span></div><h3 class="font-display font-bold text-xl text-club-ink mb-2.5">
 Stadium Track Workouts
 </h3><p class="text-slate-600 text-sm leading-relaxed">
 Monday intervals, fartlek, and threshold sessions at Givat Ram Stadium to build VO2max, running economy, and race-pace discipline.
@@ -685,7 +180,8 @@ Weekend group long runs across Jerusalem's iconic paths and Judean Hills — bui
 Marathon &amp; Half Prep
 </h3><p class="text-slate-600 text-sm leading-relaxed mb-4">
 Dedicated build-ups for Jerusalem, Tiberias, and Tel Aviv marathons, plus organized club trips to Seville, Amsterdam, Valencia, and beyond.
-</p><div class="rounded-2xl overflow-hidden h-28 border border-purple-100 relative cursor-pointer"
+</p>
+<div class="rounded-2xl overflow-hidden h-28 border border-purple-100 relative cursor-pointer"
 onclick="openLightbox(this.querySelector('img').currentSrc || '../race.jpeg', 'Capital Runners at the Amsterdam Marathon')"><img src="../race.jpeg"
 alt="Capital Runners Marathon Team"
 class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
@@ -693,45 +189,24 @@ onerror="this.style.opacity='0'" width="900" height="1200"><div class="absolute 
 Matched Pace Groups
 </h3><p class="text-slate-600 text-sm leading-relaxed">
 Train alongside runners at your exact pace, enjoy post-run coffee &amp; refreshments, and share every milestone on our club RunLog.
-</p></div><div class="mt-6 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-club-magenta"><span>All Distance Levels</span><span>Team RunLog</span></div></div></div><div class="mt-10 rounded-3xl bg-gradient-to-r from-[#1A0B2E] via-[#2e1065] to-[#4C1D95] text-white p-6 sm:p-8 shadow-xl border border-purple-300/25">
-<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-purple-300/20">
-<div>
-<span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-pink-500/25 text-pink-200 border border-pink-300/30 mb-2 uppercase tracking-wider">Official Weekly Schedule &amp; Trial Info</span>
-<h3 class="font-display font-extrabold text-2xl sm:text-3xl">Days, Times &amp; Meeting Points in Jerusalem</h3>
-</div>
-<div class="flex flex-wrap items-center gap-2.5">
-<span class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-xs sm:text-sm font-extrabold">✓ Free Trial Workout by Prior Arrangement</span>
-<a href="https://wa.me/972528775680?text=Hi%20Capital%20Runners%20Jerusalem!%20I%27d%20love%20to%20coordinate%20a%20free%20trial%20workout." target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-display font-extrabold text-xs sm:text-sm shadow-md transition">💬 WhatsApp: 052-877-5680</a>
-</div>
-</div>
+</p></div><div class="mt-6 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-club-magenta"><span>All Distance Levels</span><span>Team RunLog</span></div></div></div><div class="mt-10 rounded-3xl bg-gradient-to-r from-[#1A0B2E] via-[#2e1065] to-[#4C1D95] text-white p-6 sm:p-8 shadow-xl border border-purple-300/25"><div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-purple-300/20"><div><span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-pink-500/25 text-pink-200 border border-pink-300/30 mb-2 uppercase tracking-wider">Official Weekly Schedule &amp; Trial Info</span><h3 class="font-display font-extrabold text-2xl sm:text-3xl">Days, Times &amp; Meeting Points in Jerusalem</h3></div><div class="flex flex-wrap items-center gap-2.5"><span class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-xs sm:text-sm font-extrabold">✓ Free Trial Workout by Prior Arrangement</span><a href="https://wa.me/972528775680?text=Hi%20Capital%20Runners%20Jerusalem!%20I%27d%20love%20to%20coordinate%20a%20free%20trial%20workout." target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-display font-extrabold text-xs sm:text-sm shadow-md transition">💬 WhatsApp: 052-877-5680</a></div></div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-<div class="rounded-2xl bg-white/10 border border-purple-300/25 p-5 space-y-1.5">
-<div class="text-xs font-extrabold text-pink-300 uppercase">Mondays • 18:00</div>
-<div class="font-display font-extrabold text-lg text-white">Givat Ram Athletics Stadium</div>
-<p class="text-xs sm:text-sm text-purple-100/85">Coached track intervals, speedwork &amp; threshold repeats in matched pace groups.</p>
-</div>
-<div class="rounded-2xl bg-white/10 border border-purple-300/25 p-5 space-y-1.5">
-<div class="text-xs font-extrabold text-purple-300 uppercase">Wednesdays • 06:00</div>
-<div class="font-display font-extrabold text-lg text-white">Oranim Junction (Tzomet Oranim)</div>
-<p class="text-xs sm:text-sm text-purple-100/85">Crisp mid-week Jerusalem morning tempo, hills &amp; aerobic group run.</p>
-</div>
-<div class="rounded-2xl bg-white/10 border border-purple-300/25 p-5 space-y-1.5">
-<div class="text-xs font-extrabold text-amber-300 uppercase">Fridays • 06:00</div>
-<div class="font-display font-extrabold text-lg text-white">Beit Zayit Dam / Biblical Zoo</div>
-<p class="text-xs sm:text-sm text-purple-100/85">Weekend group long run across scenic Jerusalem hills followed by team coffee.</p>
-</div>
-</div>
-<div class="rounded-2xl bg-plum-950/60 border border-purple-300/20 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm text-purple-100">
-<div><strong>👟 Who is it for?</strong> Open to all runners, primarily suited for those able to run at least <strong>5–10 km continuously</strong> (not a couch-to-5K beginner group).</div>
-<a href="#contact" class="text-pink-300 hover:text-white font-extrabold underline shrink-0">Book your free trial below &rarr;</a>
-</div>
-</div></div></section><section id="runlog" class="py-20 lg:py-28 bg-plum-900 singlet-facets text-white relative overflow-hidden"><svg class="absolute bottom-0 right-10 w-[420px] h-[200px] text-white/[0.04] pointer-events-none"><use href="#cr-skyline-runner"></use></svg><div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="grid lg:grid-cols-12 gap-12 items-center"><div class="lg:col-span-6 space-y-6"><div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-club-lilac/30 text-club-lilac text-xs font-bold uppercase tracking-wider"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>OUR DIGITAL TRAINING HUB • CP-RUNNERS RUNLOG</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight">
+<div class="rounded-2xl bg-white/10 border border-purple-300/25 p-5 space-y-1.5"><div class="text-xs font-extrabold text-pink-300 uppercase">Mondays • 18:00</div><div class="font-display font-extrabold text-lg text-white">Givat Ram Athletics Stadium</div><p class="text-xs sm:text-sm text-purple-100/85">Coached track intervals, speedwork &amp; threshold repeats in matched pace groups.</p></div>
+<div class="rounded-2xl bg-white/10 border border-purple-300/25 p-5 space-y-1.5"><div class="text-xs font-extrabold text-purple-300 uppercase">Wednesdays • 06:00</div><div class="font-display font-extrabold text-lg text-white">Oranim Junction (Tzomet Oranim)</div><p class="text-xs sm:text-sm text-purple-100/85">Crisp mid-week Jerusalem morning tempo, hills &amp; aerobic group run.</p></div>
+<div class="rounded-2xl bg-white/10 border border-purple-300/25 p-5 space-y-1.5"><div class="text-xs font-extrabold text-amber-300 uppercase">Fridays • 06:00</div><div class="font-display font-extrabold text-lg text-white">Beit Zayit Dam / Biblical Zoo</div><p class="text-xs sm:text-sm text-purple-100/85">Weekend group long run across scenic Jerusalem hills followed by team coffee.</p></div></div>
+<div class="rounded-2xl bg-plum-950/60 border border-purple-300/20 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm text-purple-100"><div><strong>👟 Who is it for?</strong> Open to all runners, primarily suited for those able to run at least <strong>5–10 km continuously</strong> (not a couch-to-5K beginner group).</div><a href="#contact" class="text-pink-300 hover:text-white font-extrabold underline shrink-0">Book your free trial below &rarr;</a></div></div></div>
+</section>
+<section id="runlog" class="py-20 lg:py-28 bg-plum-900 singlet-facets text-white relative overflow-hidden"><svg class="absolute bottom-0 right-10 w-[420px] h-[200px] text-white/[0.04] pointer-events-none"><use href="#cr-skyline-runner"></use></svg><div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="grid lg:grid-cols-12 gap-12 items-center"><div class="lg:col-span-6 space-y-6"><div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-club-lilac/30 text-club-lilac text-xs font-bold uppercase tracking-wider"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>OUR DIGITAL TRAINING HUB • CP-RUNNERS RUNLOG</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight">
 The Capital Runners RunLog —
 <span class="text-club-gradient">Every Kilometer in One Place</span></h2><p class="text-purple-100/90 text-base sm:text-lg leading-relaxed">
 Our custom in-house training platform connects the entire squad daily. Members sync workouts from Garmin &amp; Apple Watch, track shoe mileage and marathon build-ups, and receive real-time feedback from coaches and teammates.
-</p><ul class="space-y-3.5 text-purple-100 text-sm sm:text-base"><li class="flex items-center gap-3"><span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><span>Live social workout feed with reactions, threads, and coach notes</span></li><li class="flex items-center gap-3"><span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><span>Weekly mileage analytics, pace calculator, and race-day countdowns</span></li><li class="flex items-center gap-3"><span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><span>Over 2.1 million kilometers logged together by Jerusalem runners</span></li></ul><div class="pt-3 flex flex-wrap items-center gap-3.5"><a href="https://cp-runners.com/runlog/dashboard.php"
+</p>
+<ul class="space-y-3.5 text-purple-100 text-sm sm:text-base"><li class="flex items-center gap-3"><span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><span>Live social workout feed with reactions, threads, and coach notes</span></li><li class="flex items-center gap-3"><span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><span>Weekly mileage analytics, pace calculator, and race-day countdowns</span></li><li class="flex items-center gap-3"><span class="w-7 h-7 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><span>Over 2.1 million kilometers logged together by Jerusalem runners</span></li>
+</ul><div class="pt-3 flex flex-wrap items-center gap-3.5"><a href="https://cp-runners.com/runlog/dashboard.php"
 class="inline-flex items-center gap-3 bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base sm:text-lg px-7 py-4 rounded-2xl shadow-glow-club transition-all transform hover:-translate-y-0.5"><svg class="w-6 h-6"><use href="#cr-runner-icon"></use></svg><span>Open Team RunLog</span></a><a href="../pace.html?lang=en"
-class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-purple-300/35 text-white font-extrabold text-base px-6 py-4 rounded-2xl transition-all transform hover:-translate-y-0.5"><span>⏱️ Pace &amp; Splits Calculator</span></a></div></div><div class="lg:col-span-6"><div class="rounded-3xl bg-plum-800/90 border border-purple-300/20 shadow-2xl overflow-hidden backdrop-blur-md"><div class="px-5 sm:px-6 py-4 bg-plum-950/80 border-b border-purple-300/15 flex items-center justify-between gap-2"><div class="flex items-center gap-3"><div class="bg-white rounded-lg px-2 py-0.5 shrink-0 flex items-center"><img src="../logo.jpeg"
+class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-purple-300/35 text-white font-extrabold text-base px-6 py-4 rounded-2xl transition-all transform hover:-translate-y-0.5"><span>⏱️ Pace &amp; Splits Calculator</span></a></div></div><div class="lg:col-span-6">
+<div class="rounded-3xl bg-plum-800/90 border border-purple-300/20 shadow-2xl overflow-hidden backdrop-blur-md"><div class="px-5 sm:px-6 py-4 bg-plum-950/80 border-b border-purple-300/15 flex items-center justify-between gap-2"><div class="flex items-center gap-3"><div class="bg-white rounded-lg px-2 py-0.5 shrink-0 flex items-center"><img src="../logo.jpeg"
 alt="Capital Runners"
 class="h-6 w-auto object-contain"
 onerror="this.style.opacity='0'" width="120" height="40"><svg class="w-8 h-5 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg></div><a href="https://cp-runners.com/runlog/dashboard.php"
@@ -746,23 +221,38 @@ Mid-Week
 </span></div><a href="https://cp-runners.com/runlog/dashboard.php"
 class="block text-center py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-extrabold text-white transition">
 Member Login to Full Team Feed &rarr;
-</a></div></div></div></div></div></section><section id="articles" class="py-20 lg:py-28 bg-white border-b border-purple-100 relative"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10"><div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6"><div class="max-w-2xl space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Capital Runners Magazine • Stories &amp; Guides</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink leading-tight">
+</a></div></div></div></div></div>
+</section>
+<section id="articles" class="py-20 lg:py-28 bg-white border-b border-purple-100 relative">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10"><div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+<div class="max-w-2xl space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Capital Runners Magazine • Stories &amp; Guides</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink leading-tight">
 Member Stories &amp; Jerusalem Running Guides
 </h2><p class="text-slate-600 text-base sm:text-lg">
 Race reports and marathon takeaways from our runners, alongside practical guides to running routes in Jerusalem, marathon fueling, and shoe rotation.
 </p></div><a href="../articles.html" class="px-5 py-3 rounded-2xl bg-club-gradient text-white font-extrabold text-sm shadow-md self-start lg:self-auto whitespace-nowrap">
 📚 Open Full Club Magazine (HE) &rarr;
-</a></div><div class="grid md:grid-cols-3 gap-6"><article class="rounded-3xl bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between"><div class="space-y-3"><span class="px-3 py-1 rounded-full bg-purple-100 text-club-purple text-xs font-extrabold">⛰️ Where to Run in Jerusalem</span><h3 class="font-display font-extrabold text-xl text-club-ink">Best Running Routes in Jerusalem: HaMesila Park, Givat Ram &amp; Hills</h3><p class="text-slate-600 text-sm leading-relaxed">
+</a></div>
+<div class="grid md:grid-cols-3 gap-6">
+<article class="rounded-3xl bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between"><div class="space-y-3"><span class="px-3 py-1 rounded-full bg-purple-100 text-club-purple text-xs font-extrabold">⛰️ Where to Run in Jerusalem</span><h3 class="font-display font-extrabold text-xl text-club-ink">Best Running Routes in Jerusalem: HaMesila Park, Givat Ram &amp; Hills</h3><p class="text-slate-600 text-sm leading-relaxed">
 From flat tempo kilometers along the Old Railway Park (HaMesila) and Monday track repeats at Givat Ram Stadium to scenic Friday trail climbs at Har Eitan and Sataf.
-</p></div><a href="../articles.html#jerusalem-routes" class="mt-5 pt-4 border-t border-purple-100 text-xs font-extrabold text-club-purple hover:underline">Read Route Guide &rarr;</a></article><article class="rounded-3xl bg-club-surface hover:bg-white border border-purple-100 hover:border-club-pink/60 p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between"><div class="space-y-3"><span class="px-3 py-1 rounded-full bg-pink-100 text-club-magenta text-xs font-extrabold">💜 Member Stories</span><h3 class="font-display font-extrabold text-xl text-club-ink">From Givat Ram Mornings to Amsterdam, Seville &amp; Tiberias Finish Lines</h3><p class="text-slate-600 text-sm leading-relaxed">
+</p></div><a href="../articles.html#jerusalem-routes" class="mt-5 pt-4 border-t border-purple-100 text-xs font-extrabold text-club-purple hover:underline">Read Route Guide &rarr;</a>
+</article>
+<article class="rounded-3xl bg-club-surface hover:bg-white border border-purple-100 hover:border-club-pink/60 p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between"><div class="space-y-3"><span class="px-3 py-1 rounded-full bg-pink-100 text-club-magenta text-xs font-extrabold">💜 Member Stories</span><h3 class="font-display font-extrabold text-xl text-club-ink">From Givat Ram Mornings to Amsterdam, Seville &amp; Tiberias Finish Lines</h3><p class="text-slate-600 text-sm leading-relaxed">
 How training in a disciplined pace group through Jerusalem winters — and logging every run together in RunLog — powers our marathon delegations abroad.
-</p></div><a href="../articles.html#member-marathon-journey" class="mt-5 pt-4 border-t border-purple-100 text-xs font-extrabold text-club-magenta hover:underline">Read Member Story &rarr;</a></article><article class="rounded-3xl bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between"><div class="space-y-3"><span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">🏁 Marathon Strategy</span><h3 class="font-display font-extrabold text-xl text-club-ink">Jerusalem Marathon Pacing, Gels Fueling &amp; Sub-3 Training Principles</h3><p class="text-slate-600 text-sm leading-relaxed">
+</p></div><a href="../articles.html#member-marathon-journey" class="mt-5 pt-4 border-t border-purple-100 text-xs font-extrabold text-club-magenta hover:underline">Read Member Story &rarr;</a>
+</article>
+<article class="rounded-3xl bg-club-surface hover:bg-white border border-purple-100 hover:border-club-lilac p-6 shadow-sm hover:shadow-xl transition flex flex-col justify-between"><div class="space-y-3"><span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">🏁 Marathon Strategy</span><h3 class="font-display font-extrabold text-xl text-club-ink">Jerusalem Marathon Pacing, Gels Fueling &amp; Sub-3 Training Principles</h3><p class="text-slate-600 text-sm leading-relaxed">
 Flat-to-Jerusalem pace adjustments (+720m climb), 60–90g/hr carb fueling without GI distress, and smart 3-shoe rotation.
-</p></div><a href="../jerusalem-marathon-pace.html" class="mt-5 pt-4 border-t border-purple-100 text-xs font-extrabold text-club-purple hover:underline">Read Pacing Guide &rarr;</a></article></div></div></section><section id="gallery" class="py-20 lg:py-28 bg-club-surface"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16"><div><div class="text-center max-w-3xl mx-auto mb-12 space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Club Gallery</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
+</p></div><a href="../jerusalem-marathon-pace.html" class="mt-5 pt-4 border-t border-purple-100 text-xs font-extrabold text-club-purple hover:underline">Read Pacing Guide &rarr;</a>
+</article></div></div>
+</section>
+<section id="gallery" class="py-20 lg:py-28 bg-club-surface">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16"><div><div class="text-center max-w-3xl mx-auto mb-12 space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Club Gallery</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">
 Our Purple Singlets in Jerusalem &amp; Around the World
 </h2><p class="text-slate-600 text-base sm:text-lg">
 Click any photo to enlarge — moments from Givat Ram, Jerusalem hills, and international marathons.
-</p></div><div class="grid md:grid-cols-3 gap-6"><button type="button"
+</p></div>
+<div class="grid md:grid-cols-3 gap-6"><button type="button"
 onclick="openLightbox(this.querySelector('img').currentSrc || '../hero.jpeg', 'Capital Runners Jerusalem — Full Squad')"
 class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-left focus:outline-none"><img src="../hero.jpeg"
 onerror="this.style.opacity='0'"
@@ -777,11 +267,17 @@ onclick="openLightbox(this.querySelector('img').currentSrc || '../race.jpeg', 'C
 class="group relative rounded-3xl overflow-hidden shadow-lg border-2 border-white h-72 text-left focus:outline-none"><img src="../race.jpeg"
 onerror="this.style.opacity='0'"
 alt="Amsterdam Marathon - Capital Runners"
-class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" width="900" height="1200"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div><div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white"><div><span class="text-[11px] font-bold text-club-lilac">MARATHONS ABROAD</span><p class="font-display font-bold text-base">Racing the Amsterdam Marathon</p></div></div></button></div></div></div></section><section id="faq" class="py-20 bg-white border-t border-purple-100"><div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center mb-12 space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Frequently Asked Questions</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">Everything You Need to Know Before Joining</h2></div><div class="space-y-4">
-<div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden"><button type="button" class="faq-trigger w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus:outline-none"><span class="font-display font-bold text-lg text-club-ink">Where and when do workouts take place in Jerusalem?</span><span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></span></button><div class="faq-content"><div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">Our official weekly Jerusalem schedule: <strong>Mondays at 18:00</strong> track speedwork at <strong>Givat Ram Athletics Stadium</strong>, <strong>Wednesdays at 06:00</strong> morning run from <strong>Oranim Junction (Tzomet Oranim)</strong>, and <strong>Fridays at 06:00</strong> weekend long run from <strong>Beit Zayit Dam</strong> or the <strong>Jerusalem Biblical Zoo</strong>.</div></div></div>
-<div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden"><button type="button" class="faq-trigger w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus:outline-none"><span class="font-display font-bold text-lg text-club-ink">What running levels does Capital Runners welcome?</span><span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></span></button><div class="faq-content"><div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">We welcome all runners, and the club is primarily suited for those able to run at least <strong>5–10 km continuously</strong> (not a couch-to-5K beginner program). Workouts are organized into matched pace pods from 10K and Half Marathon runners up to Sub-3 marathoners.</div></div></div>
-<div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden"><button type="button" class="faq-trigger w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus:outline-none"><span class="font-display font-bold text-lg text-club-ink">How much does a trial workout cost, and are English speakers welcome?</span><span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></span></button><div class="faq-content"><div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4"><strong>Your trial workout is completely free by prior arrangement!</strong> Many of our members speak fluent English (including olim, academics, diplomats, and visiting marathoners). Message us on WhatsApp at <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-club-purple font-extrabold underline">052-877-5680</a> or fill out the form below.</div></div></div>
-</div></div></section><section id="contact" class="py-20 lg:py-28 bg-club-surface"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="rounded-3xl bg-plum-900 text-white overflow-hidden shadow-2xl border border-purple-300/20 grid lg:grid-cols-12"><div class="lg:col-span-5 p-8 sm:p-12 bg-gradient-to-br from-plum-950 via-plum-900 to-club-purpleDark flex flex-col justify-between space-y-8 relative overflow-hidden"><svg class="absolute -bottom-10 -right-10 w-64 h-64 text-white/[0.05] pointer-events-none"><use href="#cr-runner-icon"></use></svg><div class="space-y-5 relative z-10"><div class="inline-flex bg-white rounded-2xl px-3.5 py-2 logo-pill-shadow items-center"><img src="../logo.jpeg"
+class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" width="900" height="1200"><div class="absolute inset-0 bg-gradient-to-t from-plum-950/85 via-plum-950/20 to-transparent"></div><div class="absolute bottom-4 inset-x-5 flex items-end justify-between text-white"><div><span class="text-[11px] font-bold text-club-lilac">MARATHONS ABROAD</span><p class="font-display font-bold text-base">Racing the Amsterdam Marathon</p></div></div></button></div></div></div>
+</section>
+<section id="faq" class="py-20 bg-white border-t border-purple-100">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center mb-12 space-y-3"><div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-club-lavender text-club-purple font-bold text-xs uppercase tracking-wider"><svg class="w-4 h-4 text-club-magenta"><use href="#cr-runner-icon"></use></svg><span>Frequently Asked Questions</span></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl text-club-ink">Everything You Need to Know Before Joining</h2></div><div class="space-y-4">
+<div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden"><button type="button" class="faq-trigger w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus:outline-none"><span class="font-display font-bold text-lg text-club-ink">Where and when do workouts take place in Jerusalem?</span><span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0"><svg class="w-4 h-4"><use href="#cr-icon-chev"/></svg></span></button><div class="faq-content"><div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">Our official weekly Jerusalem schedule: <strong>Mondays at 18:00</strong> track speedwork at <strong>Givat Ram Athletics Stadium</strong>, <strong>Wednesdays at 06:00</strong> morning run from <strong>Oranim Junction (Tzomet Oranim)</strong>, and <strong>Fridays at 06:00</strong> weekend long run from <strong>Beit Zayit Dam</strong> or the <strong>Jerusalem Biblical Zoo</strong>.</div></div></div>
+<div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden"><button type="button" class="faq-trigger w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus:outline-none"><span class="font-display font-bold text-lg text-club-ink">What running levels does Capital Runners welcome?</span><span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0"><svg class="w-4 h-4"><use href="#cr-icon-chev"/></svg></span></button><div class="faq-content"><div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4">We welcome all runners, and the club is primarily suited for those able to run at least <strong>5–10 km continuously</strong> (not a couch-to-5K beginner program). Workouts are organized into matched pace pods from 10K and Half Marathon runners up to Sub-3 marathoners.</div></div></div>
+<div class="faq-item active bg-club-surface rounded-2xl border border-purple-100 shadow-sm overflow-hidden"><button type="button" class="faq-trigger w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus:outline-none"><span class="font-display font-bold text-lg text-club-ink">How much does a trial workout cost, and are English speakers welcome?</span><span class="faq-chevron w-8 h-8 rounded-full bg-white text-club-purple border border-purple-100 flex items-center justify-center transition-transform duration-300 shrink-0"><svg class="w-4 h-4"><use href="#cr-icon-chev"/></svg></span></button><div class="faq-content"><div class="px-6 pb-6 text-slate-600 text-sm sm:text-base leading-relaxed border-t border-purple-100/80 pt-4"><strong>Your trial workout is completely free by prior arrangement!</strong> Many of our members speak fluent English (including olim, academics, diplomats, and visiting marathoners). Message us on WhatsApp at <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-club-purple font-extrabold underline">052-877-5680</a> or fill out the form below.</div></div></div></div></div>
+</section>
+<section id="contact" class="py-20 lg:py-28 bg-club-surface">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="rounded-3xl bg-plum-900 text-white overflow-hidden shadow-2xl border border-purple-300/20 grid lg:grid-cols-12"><div class="lg:col-span-5 p-8 sm:p-12 bg-gradient-to-br from-plum-950 via-plum-900 to-club-purpleDark flex flex-col justify-between space-y-8 relative overflow-hidden"><svg class="absolute -bottom-10 -right-10 w-64 h-64 text-white/[0.05] pointer-events-none"><use href="#cr-runner-icon"></use></svg><div class="space-y-5 relative z-10"><div class="inline-flex bg-white rounded-2xl px-3.5 py-2 logo-pill-shadow items-center"><img src="../logo.jpeg"
 alt="Capital Runners Logo"
 class="h-11 w-auto object-contain"
 onerror="this.style.opacity='0'" width="120" height="40"><svg class="w-14 h-9 text-club-purple hidden"><use href="#cr-skyline-runner"></use></svg></div><h2 class="font-display font-extrabold text-3xl sm:text-4xl leading-tight">
@@ -791,12 +287,32 @@ Leave your details to schedule a trial workout with Capital Runners Jerusalem �
 </p></div><div class="space-y-3 pt-2 relative z-10"><a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer"
 class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition"><span class="w-10 h-10 rounded-xl bg-club-magenta/25 text-pink-300 flex items-center justify-center shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></span><div><p class="text-xs text-purple-200/75">DM us on Instagram</p><p class="font-bold text-sm text-white">@capitalrunners8</p></div></a><a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer"
 class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition"><span class="w-10 h-10 rounded-xl bg-club-violet/30 text-purple-200 flex items-center justify-center shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></span><div><p class="text-xs text-purple-200/75">Official Facebook Page</p><p class="font-bold text-sm text-white">Capital Runners • Ratzey HaBira</p></div></a><a href="https://cp-runners.com/runlog/dashboard.php"
-class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-club-gradient shadow-glow-club transition hover:opacity-95"><span class="w-10 h-10 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><p class="text-xs text-purple-100">Already a club member?</p><p class="font-bold text-sm text-white">Log in to Team RunLog &rarr;</p></div></a></div></div><div class="lg:col-span-7 p-8 sm:p-12 bg-white text-club-ink"><h3 class="font-display font-extrabold text-2xl mb-1.5">Book a Trial Workout</h3><p class="text-slate-500 text-sm mb-6">Fill in your details and we'll invite you to an upcoming Jerusalem session:</p><form id="join-form" class="space-y-5"><div class="grid sm:grid-cols-2 gap-5"><div><label for="fullName" class="block text-sm font-bold text-slate-700 mb-1.5">Full Name *</label><input type="text" id="fullName" name="fullName" required placeholder="e.g. Daniel Levy"
+class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-club-gradient shadow-glow-club transition hover:opacity-95"><span class="w-10 h-10 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg></span><div><p class="text-xs text-purple-100">Already a club member?</p><p class="font-bold text-sm text-white">Log in to Team RunLog &rarr;</p></div></a></div></div><div class="lg:col-span-7 p-8 sm:p-12 bg-white text-club-ink"><h3 class="font-display font-extrabold text-2xl mb-1.5">Book a Trial Workout</h3><p class="text-slate-500 text-sm mb-6">Fill in your details and we'll invite you to an upcoming Jerusalem session:</p>
+<form id="join-form" class="space-y-5">
+<div class="grid sm:grid-cols-2 gap-5"><div><label for="fullName" class="block text-sm font-bold text-slate-700 mb-1.5">Full Name *</label><input type="text" id="fullName" name="fullName" required placeholder="e.g. Daniel Levy"
 class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition"></div><div><label for="phone" class="block text-sm font-bold text-slate-700 mb-1.5">Mobile / WhatsApp *</label><input type="tel" id="phone" name="phone" required placeholder="+972-50-0000000"
 class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition"></div></div><div><label for="goal" class="block text-sm font-bold text-slate-700 mb-1.5">Running Experience &amp; Goal</label><select id="goal" name="goal"
 class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition"><option value="5K–10K runner looking for a Jerusalem group">Running 5K–10K &amp; looking for a team in Jerusalem</option><option value="Half Marathon preparation (21.1K)">Half Marathon training (21.1 km)</option><option value="Full Marathon preparation (42.2K)">Full Marathon training in Israel or abroad (42.2 km)</option><option value="Experienced runner — track & PR improvement">Experienced runner — track speedwork &amp; new PRs</option></select></div><div><label for="message" class="block text-sm font-bold text-slate-700 mb-1.5">Short Note (Optional)</label><textarea id="message" name="message" rows="3" placeholder="Tell us briefly about your current weekly mileage or recent races..."
 class="w-full px-4 py-3 rounded-xl bg-club-surface border border-purple-200 focus:border-club-purple focus:bg-white focus:ring-2 focus:ring-club-purple/20 outline-none transition"></textarea></div><button type="submit"
-class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-4 px-6 rounded-xl shadow-glow-club transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg><span>Send &amp; Connect via WhatsApp</span></button></form><div id="form-feedback" class="hidden mt-5 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-club-ink"><div class="flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0 mt-0.5"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><div class="text-sm space-y-1"><p class="font-bold text-base text-club-purpleDark">Awesome! Your request is ready.</p><p id="feedback-summary" class="text-slate-700"></p></div></div></div></div></div></div></section><footer class="no-print bg-plum-950 text-purple-100/90 pt-14 pb-10 border-t border-purple-400/20 relative overflow-hidden">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-purple-400/15">
-            <div class
+class="w-full bg-club-gradient bg-club-gradient-hover text-white font-extrabold text-base py-4 px-6 rounded-xl shadow-glow-club transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5"><svg class="w-5 h-5"><use href="#cr-runner-icon"></use></svg><span>Send &amp; Connect via WhatsApp</span></button>
+</form><div id="form-feedback" class="hidden mt-5 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-club-ink"><div class="flex items-start gap-3"><span class="w-8 h-8 rounded-xl bg-club-gradient text-white flex items-center justify-center shrink-0 mt-0.5"><svg class="w-4 h-4"><use href="#cr-runner-icon"></use></svg></span><div class="text-sm space-y-1"><p class="font-bold text-base text-club-purpleDark">Awesome! Your request is ready.</p><p id="feedback-summary" class="text-slate-700"></p></div></div></div></div></div></div>
+</section>
+<footer class="no-print bg-plum-950 text-purple-100/90 pt-14 pb-10 border-t border-purple-400/20 relative overflow-hidden">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-purple-400/15"><div class="md:col-span-5 space-y-3"><div class="flex items-center gap-3"><div class="bg-white rounded-2xl px-2.5 py-1.5 shadow-md shrink-0 flex items-center"><img src="../logo.jpeg" alt="Capital Runners Jerusalem - מועדון רצי הבירה" width="110" height="36" class="h-9 w-auto object-contain" loading="lazy" onerror="this.style.display='none'"></div><div><div class="font-display font-extrabold text-lg sm:text-xl text-white leading-tight">Capital Runners • מועדון רצי הבירה</div><div class="text-xs font-bold text-club-lilac">Jerusalem Running Club • Registered Non-Profit (Amuta) #580681351</div></div></div><p class="text-xs sm:text-sm text-purple-200/90 leading-relaxed">
+                    Open to all runners, primarily suited for those able to run at least 5–10 km continuously. <strong>Free trial workout by prior arrangement.</strong></p>
+<ul class="text-xs sm:text-sm text-purple-100 space-y-1.5 pt-1"><li>🏟️ <strong>Mondays 18:00:</strong> Givat Ram Athletics Stadium, Jerusalem</li><li>🌅 <strong>Wednesdays 06:00:</strong> Oranim Junction (Tzomet Oranim), Jerusalem</li><li>⛰️ <strong>Fridays 06:00:</strong> Beit Zayit Dam or the Jerusalem Biblical Zoo</li><li>📱 <strong>WhatsApp:</strong><a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-emerald-300 hover:underline font-extrabold">052-877-5680 (+972-52-877-5680)</a></li>
+</ul></div><div class="md:col-span-4 space-y-3"><h4 class="font-display font-extrabold text-sm sm:text-base text-white">Pages &amp; Runner Tools</h4>
+<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:text-sm font-bold text-purple-200"><li><a href="https://cp-runners.com/" class="hover:text-white transition">🏠 Hebrew Home (ראשי)</a></li><li><a href="https://cp-runners.com/pace.html?lang=en" class="hover:text-white transition">⏱️ Pace Calculator</a></li><li><a href="https://cp-runners.com/jerusalem-marathon-pace.html" class="hover:text-white transition">⛰️ Jerusalem Marathon Guide</a></li><li><a href="https://cp-runners.com/articles.html" class="hover:text-white transition">📚 Running Articles</a></li><li><a href="https://cp-runners.com/en/" class="hover:text-white transition">🌐 English Home</a></li><li><a href="https://cp-runners.com/runlog/dashboard.php" class="text-club-lilac hover:text-white transition">📊 Member RunLog</a></li>
+</ul></div><div class="md:col-span-3 space-y-3"><h4 class="font-display font-extrabold text-sm sm:text-base text-white">Community &amp; Trial Run</h4>
+<ul class="space-y-2 text-xs sm:text-sm font-bold text-purple-200"><li><a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">👍 Official Facebook Page</a></li><li><a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">👥 Runners Facebook Group</a></li><li><a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">📸 Instagram (@capitalrunners8)</a></li>
+</ul><div class="pt-2"><a href="#contact"
+                       class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-display font-extrabold text-xs sm:text-sm shadow-lg transition">
+                        🏃 Book a Free Trial Run
+                    </a></div></div></div><div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-purple-300/75"><p>© <strong class="text-purple-100">Capital Runners Jerusalem (מועדון רצי הבירה)</strong> • Registered Non-Profit #580681351</p><div class="flex items-center gap-4"><a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="hover:text-white font-bold transition">WhatsApp: 052-877-5680</a><span>•</span><a href="https://cp-runners.com/" class="hover:text-white font-bold transition">עברית</a></div></div></div>
+</footer><a href="https://wa.me/972528775680?text=Hi%20Capital%20Runners%20Jerusalem!%20I%27d%20love%20to%20coordinate%20a%20free%20trial%20workout."
+   target="_blank" rel="noopener noreferrer"
+   data-ga-event="whatsapp_click"
+   aria-label="Message Capital Runners Jerusalem on WhatsApp"
+   class="no-print fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-2xl border-2 border-white/95 transition transform hover:-translate-y-0.5"><svg class="w-5 h-5 fill-current shrink-0" aria-hidden="true"><use href="#cr-icon-wa"/></svg><span>WhatsApp Trial Run</span></a><div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-plum-950/92 backdrop-blur-md flex items-center justify-center p-4" onclick="closeLightbox()"><div class="relative max-w-4xl w-full animate-lightbox" onclick="event.stopPropagation()"><button type="button" onclick="closeLightbox()" aria-label="Close photo"
+class="absolute -top-12 right-0 px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-club-magenta text-white text-sm font-bold flex items-center gap-1.5 transition"><span>Close</span><span>✕</span></button><img id="lightbox-img" src="" alt="" class="w-full max-h-[78vh] object-contain rounded-2xl shadow-2xl border border-white/15 bg-plum-900"><p id="lightbox-caption" class="text-center text-white font-bold text-sm sm:text-base mt-3 bg-plum-900/90 rounded-xl px-4 py-2"></p></div></div></body></html>
