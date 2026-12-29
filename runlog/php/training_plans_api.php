@@ -457,13 +457,21 @@ function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
     $details  = trim((string)$workoutRow['details']);
     $paceHint = trim((string)$workoutRow['target_pace_hint']);
 
-    // אם המאמן כתב בטקסט תבנית כמו 6x1000 או 8X400 ולא מילא שדות חזרות מפורשים — נזהה אוטומטית!
-    if ($reps <= 0 && preg_match('/(\d{1,2})\s*[xX×*]\s*(\d{3,4})/', $title . ' ' . $details, $m)) {
-        $reps = (int)$m[1];
-        $repDistM = (int)$m[2];
-        if ($restSec <= 0) $restSec = ($repDistM >= 1000) ? 90 : 60;
-        if ($warmKm <= 0 && $totalKm >= 6) $warmKm = 2.0;
-        if ($coolKm <= 0 && $totalKm >= 6) $coolKm = 2.0;
+    // זיהוי אוטומטי של אינטרוולים מהכותרת/תיאור — כולל "6x1000", "6×1000", וגם עם רווח כמו "אצטדיון 6 1000"
+    if ($reps <= 0) {
+        $combinedTxt = $title . ' ' . $details;
+        if (preg_match('/(\d{1,2})\s*[xX×*]\s*(\d{3,4})/', $combinedTxt, $m)) {
+            $reps = (int)$m[1];
+            $repDistM = (int)$m[2];
+        } elseif (preg_match('/(?:^|\s)(\d{1,2})\s+(200|300|400|500|600|800|1000|1200|1500|1600|2000|3000)(?:\s|$)/u', $combinedTxt, $m2)) {
+            $reps = (int)$m2[1];
+            $repDistM = (int)$m2[2];
+        }
+        if ($reps > 0 && $repDistM > 0) {
+            if ($restSec <= 0) $restSec = ($repDistM >= 1000) ? 90 : 60;
+            if ($warmKm <= 0) $warmKm = ($totalKm >= 6 || $totalKm == 0) ? 2.0 : 0.0;
+            if ($coolKm <= 0) $coolKm = ($totalKm >= 6 || $totalKm == 0) ? 2.0 : 0.0;
+        }
     }
 
     // חישוב טווח מהירות מטרה ב-m/s אם יש רמז קצב מפורש (למשל 4:00 או 3:55-4:05)
@@ -491,27 +499,25 @@ function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
 
     if ($warmKm > 0) {
         $steps[] = array(
-            'type'               => 'WorkoutStep',
-            'stepOrder'          => $order++,
-            'intensity'          => 'WARMUP',
-            'description'        => 'חימום',
-            'durationType'       => 'DISTANCE',
-            'durationValue'      => round($warmKm * 1000),
-            'durationValueType'  => 'METER',
-            'targetType'         => 'OPEN'
+            'type'          => 'WorkoutStep',
+            'stepOrder'     => $order++,
+            'intensity'     => 'WARMUP',
+            'description'   => 'חימום',
+            'durationType'  => 'DISTANCE',
+            'durationValue' => (int)round($warmKm * 1000),
+            'targetType'    => 'OPEN'
         );
     }
 
     if ($reps > 0 && $repDistM > 0) {
         $workStep = array(
-            'type'              => 'WorkoutStep',
-            'stepOrder'         => 1,
-            'intensity'         => 'INTERVAL',
-            'description'       => $paceHint !== '' ? $paceHint : 'מקטע איכות',
-            'durationType'      => 'DISTANCE',
-            'durationValue'     => $repDistM,
-            'durationValueType' => 'METER',
-            'targetType'        => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
+            'type'          => 'WorkoutStep',
+            'stepOrder'     => 1,
+            'intensity'     => 'ACTIVE',
+            'description'   => $paceHint !== '' ? $paceHint : 'מקטע איכות',
+            'durationType'  => 'DISTANCE',
+            'durationValue' => (int)$repDistM,
+            'targetType'    => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
         );
         if ($speedLow && $speedHigh) {
             $workStep['targetValueLow']  = $speedLow;
@@ -520,37 +526,35 @@ function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
         $innerSteps = array($workStep);
         if ($restSec > 0) {
             $innerSteps[] = array(
-                'type'              => 'WorkoutStep',
-                'stepOrder'         => 2,
-                'intensity'         => 'RECOVERY',
-                'description'       => 'התאוששות',
-                'durationType'      => 'TIME',
-                'durationValue'     => $restSec,
-                'durationValueType' => 'SECOND',
-                'targetType'        => 'OPEN'
+                'type'          => 'WorkoutStep',
+                'stepOrder'     => 2,
+                'intensity'     => 'RECOVERY',
+                'description'   => 'התאוששות',
+                'durationType'  => 'TIME',
+                'durationValue' => (int)$restSec,
+                'targetType'    => 'OPEN'
             );
         }
         $steps[] = array(
-            'type'            => 'WorkoutRepeatStep',
-            'stepOrder'       => $order++,
-            'repeatType'      => 'REPEAT_UNTIL_STEPS_CMPLT',
-            'repeatValue'     => $reps,
-            'steps'           => $innerSteps
+            'type'        => 'WorkoutRepeatStep',
+            'stepOrder'   => $order++,
+            'repeatType'  => 'REPEAT_UNTIL_STEPS_CMPLT',
+            'repeatValue' => (int)$reps,
+            'steps'       => $innerSteps
         );
     } else {
         $mainKm = max(0.0, $totalKm - $warmKm - $coolKm);
         if ($mainKm <= 0 && $totalKm > 0) $mainKm = $totalKm;
         $mainStep = array(
-            'type'          => 'WorkoutStep',
-            'stepOrder'     => $order++,
-            'intensity'     => 'ACTIVE',
-            'description'   => mb_substr($details !== '' ? $details : $title, 0, 120, 'UTF-8'),
-            'durationType'  => ($mainKm > 0) ? 'DISTANCE' : 'OPEN',
-            'targetType'    => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
+            'type'         => 'WorkoutStep',
+            'stepOrder'    => $order++,
+            'intensity'    => 'ACTIVE',
+            'description'  => mb_substr($details !== '' ? $details : $title, 0, 120, 'UTF-8'),
+            'durationType' => ($mainKm > 0) ? 'DISTANCE' : 'OPEN',
+            'targetType'   => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
         );
         if ($mainKm > 0) {
-            $mainStep['durationValue']     = round($mainKm * 1000);
-            $mainStep['durationValueType'] = 'METER';
+            $mainStep['durationValue'] = (int)round($mainKm * 1000);
         }
         if ($speedLow && $speedHigh) {
             $mainStep['targetValueLow']  = $speedLow;
@@ -561,24 +565,30 @@ function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
 
     if ($coolKm > 0) {
         $steps[] = array(
-            'type'               => 'WorkoutStep',
-            'stepOrder'          => $order++,
-            'intensity'          => 'COOLDOWN',
-            'description'        => 'שחרור',
-            'durationType'       => 'DISTANCE',
-            'durationValue'      => round($coolKm * 1000),
-            'durationValueType'  => 'METER',
-            'targetType'         => 'OPEN'
+            'type'          => 'WorkoutStep',
+            'stepOrder'     => $order++,
+            'intensity'     => 'COOLDOWN',
+            'description'   => 'שחרור',
+            'durationType'  => 'DISTANCE',
+            'durationValue' => (int)round($coolKm * 1000),
+            'targetType'    => 'OPEN'
         );
     }
 
     $descFull = trim(($paceHint !== '' ? ('קצב יעד: ' . $paceHint . "\n") : '') . $details);
 
+    // Garmin Training API V2 מחייב עטיפת כל ה-steps בתוך מערך segments עם segmentOrder ו-sport!
     return array(
         'workoutName' => 'רצי הבירה: ' . $title,
         'description' => mb_substr($descFull, 0, 480, 'UTF-8'),
         'sport'       => 'RUNNING',
-        'steps'       => $steps
+        'segments'    => array(
+            array(
+                'segmentOrder' => 1,
+                'sport'        => 'RUNNING',
+                'steps'        => $steps
+            )
+        )
     );
 }
 
@@ -1183,17 +1193,27 @@ try {
                         'workoutId' => is_numeric($gWorkoutId) ? (int)$gWorkoutId : $gWorkoutId,
                         'date'      => $wk['workout_date']
                     );
+                    $scheduleUrls = array(
+                        'https://apis.garmin.com/training-api/schedule/',
+                        'https://apis.garmin.com/workoutportal/schedule/v2',
+                        'https://apis.garmin.com/training-api/schedule/v2',
+                        'https://apis.garmin.com/workoutportal/workout/v2/schedule'
+                    );
                     $sCode = 0;
                     $sResp = '';
-                    $okSched = tpCallGarminTrainingApi($conn, $tid, 'POST', 'https://apis.garmin.com/training-api/schedule/', $schedPayload, $gConn, $sCode, $sResp);
-                    if (!$okSched && ($sCode === 404 || $sCode === 405)) {
-                        $okSched = tpCallGarminTrainingApi($conn, $tid, 'POST', 'https://apis.garmin.com/workoutportal/schedule/v2', $schedPayload, $gConn, $sCode, $sResp);
+                    $okSched = false;
+                    foreach ($scheduleUrls as $sUrl) {
+                        $okSched = tpCallGarminTrainingApi($conn, $tid, 'POST', $sUrl, $schedPayload, $gConn, $sCode, $sResp);
+                        if ($okSched || ($sCode !== 404 && $sCode !== 405)) {
+                            break;
+                        }
                     }
                     if ($okSched) {
                         $sDec = @json_decode($sResp, true);
                         if (is_array($sDec)) {
                             if (!empty($sDec['workoutScheduleId'])) $gSchedId = (string)$sDec['workoutScheduleId'];
                             elseif (!empty($sDec['scheduleId'])) $gSchedId = (string)$sDec['scheduleId'];
+                            elseif (!empty($sDec['id'])) $gSchedId = (string)$sDec['id'];
                         }
                     }
                 }
