@@ -1124,6 +1124,83 @@ if (!$isCoach && !$isAdmin) {
     background: #f3e8ff;
 }
 
+
+/* === תגית תוכנית אימון משויכת וסינון לפי תוכנית במכ״ם === */
+.cr_runner_plan_tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #ede9fe;
+    color: #4c1d95;
+    border: 1px solid #c4b5fd;
+    cursor: pointer;
+    width: fit-content;
+    margin-top: 2px;
+}
+.cr_runner_plan_tag:hover {
+    background: #ddd6fe;
+}
+.cr_runner_plan_add {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: transparent;
+    color: #7c3aed;
+    border: 1px dashed #c4b5fd;
+    cursor: pointer;
+    width: fit-content;
+    margin-top: 2px;
+}
+.cr_runner_plan_add:hover {
+    background: #faf5ff;
+    border-style: solid;
+}
+.cr_bulk_action_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid #f9a8d4;
+    background: linear-gradient(135deg, #be185d 0%, #6d28d9 100%);
+    color: #ffffff !important;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(190, 24, 93, 0.22);
+    transition: transform 0.13s ease, opacity 0.13s ease;
+}
+.cr_bulk_action_btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.94;
+}
+.cr_garmin_push_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #7dd3fc;
+    background: #0284c7;
+    color: #ffffff !important;
+    font-family: "Assistant", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.cr_garmin_push_btn:hover {
+    background: #0369a1;
+}
+
 </style>
 </head>
 <body>
@@ -1135,7 +1212,8 @@ if (!$isCoach && !$isAdmin) {
             <h1 class="rl_dash_h1">📡 מכ״ם קבוצה למאמן</h1>
             <span class="cr_role_badge">🔒 תצוגת מאמן ואדמין בלבד</span>
         </div>
-        <div class="rl_dash_header_left">
+        <div class="rl_dash_header_left" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <a href="training_plans.php" class="cr_act_btn cr_act_btn_primary" style="padding:6px 14px; font-size:13px;">📋 בנייה וניהול תוכניות אימון ←</a>
             <div class="cr_week_nav" aria-label="בחירת שבוע לניתוח">
                 <button type="button" id="crPrevWeekBtn" class="cr_week_btn">שבוע קודם →</button>
                 <span id="crWeekLabel" class="cr_week_label">--/-- – --/--</span>
@@ -1231,14 +1309,19 @@ if (!$isCoach && !$isAdmin) {
 
     <!-- טבלת המכ"ם הראשית -->
     <section class="rl_dash_card">
-        <!-- סרגל סינון וניהול קבוצות מאמן מותאמות אישית -->
-        <div class="cr_groups_bar" aria-label="סינון לפי קבוצות מאמן">
+        <!-- סרגל סינון וניהול קבוצות מאמן + תוכניות אימון + שליחה מרוכזת בלחיצה אחת -->
+        <div class="cr_groups_bar" aria-label="סינון לפי קבוצות מאמן ותוכניות אימון">
             <div class="cr_groups_pills_wrap">
                 <span class="cr_groups_label">👥 קבוצות מאמן:</span>
                 <div id="crCoachGroupsPills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <button type="button" id="crEditActiveGroupBtn" class="cr_act_btn" style="display:none;" onclick="openGroupsModalForCurrent();">✏️ ערוך קבוצה מסוננת</button>
+                <select id="crPlanFilterSelect" class="cr_bulk_select" style="border-color:#d8b4fe; height:32px; font-size:12.5px;" onchange="setTrainingPlanFilter(this.value);" title="סינון לפי תוכנית אימון משויכת">
+                    <option value="0">📋 כל תוכניות האימון</option>
+                </select>
+                <button type="button" id="crGroupBulkMsgBtn" class="cr_bulk_action_btn" style="display:none;" onclick="openBulkActionModal('group');">📣 עדכון מרוץ / תוכנית לכל הקבוצה</button>
+                <button type="button" id="crGroupGarminPushBtn" class="cr_garmin_push_btn" style="display:none;" onclick="pushGarminWeekForTarget('group');" title="דחיפת אימוני השבוע הקרוב ב-Garmin לכל חברי הקבוצה המסוננת">⌚ דחוף השבוע ל-Garmin</button>
+                <button type="button" id="crEditActiveGroupBtn" class="cr_act_btn" style="display:none;" onclick="openGroupsModalForCurrent();">✏️ ערוך קבוצה</button>
                 <button type="button" class="cr_act_btn" onclick="openCoachGroupsModal(0);">⚙️ יצירה / ניהול קבוצות</button>
             </div>
         </div>
@@ -1266,6 +1349,8 @@ if (!$isCoach && !$isAdmin) {
                     <button type="button" class="cr_act_btn" onclick="appendSelectedToExistingGroup();">צרף +</button>
                 </span>
 
+                <button type="button" class="cr_act_btn" style="background:#fdf2f8; color:#9d174d !important; border-color:#f9a8d4;" onclick="openBulkActionModal('selected');">📣 שלח מרוץ / תוכנית למסומנים</button>
+                <button type="button" class="cr_garmin_push_btn" onclick="pushGarminWeekForTarget('selected');" title="דחיפת אימוני השבוע הקרוב לשעוני Garmin של המתאמנים המסומנים">⌚ דחוף ל-Garmin</button>
                 <button type="button" id="crRemoveFromCurrentGrpBtn" class="cr_act_btn" style="display:none; background:#fff1f2; color:#be123c !important; border-color:#fda4af;" onclick="removeSelectedFromActiveGroup();">הסר מהקבוצה הנוכחית ✕</button>
             </div>
         </div>
@@ -1357,10 +1442,21 @@ if (!$isCoach && !$isAdmin) {
                 <button type="button" onclick="closeRacePlanModal();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
             </div>
 
-            <!-- בחירת מתאמן -->
-            <div class="cr_field_group" style="margin-bottom:12px;">
-                <label for="crRaceRunnerSelect">מתאמן:</label>
-                <select id="crRaceRunnerSelect" class="cr_field_input" onchange="onRaceModalRunnerChanged();"></select>
+            <!-- בחירת מתאמן + שיוך לתוכנית אימון פעילה אחת -->
+            <div class="cr_form_grid" style="margin-bottom:12px; align-items:end;">
+                <div class="cr_field_group">
+                    <label for="crRaceRunnerSelect">מתאמן:</label>
+                    <select id="crRaceRunnerSelect" class="cr_field_input" onchange="onRaceModalRunnerChanged();"></select>
+                </div>
+                <div class="cr_field_group">
+                    <label for="crSingleRunnerPlanSelect">📋 תוכנית אימון משויכת (תוכנית אחת בלבד):</label>
+                    <div style="display:flex; gap:6px;">
+                        <select id="crSingleRunnerPlanSelect" class="cr_field_input">
+                            <option value="0">-- ללא תוכנית משויכת --</option>
+                        </select>
+                        <button type="button" id="crSaveSinglePlanAssignBtn" class="cr_act_btn cr_act_btn_primary" style="flex-shrink:0;" onclick="saveSingleRunnerTrainingPlan();">שייך ✓</button>
+                    </div>
+                </div>
             </div>
 
             <!-- טאבים: מרוץ מטרה מרכזי מול מרוצים ותחרויות קרובים -->
@@ -1549,6 +1645,140 @@ if (!$isCoach && !$isAdmin) {
         </div>
     </div>
 
+
+    <!-- מודאל 4: שליחה מרוכזת בלחיצה אחת לכל חברי קבוצה / מתאמנים מסומנים (שיוך לתוכנית אימון / הערת ותוכנית מרוץ / תחרות קרובה) -->
+    <div id="crBulkActionModal" class="cr_modal_backdrop" onclick="if(event.target===this) closeBulkActionModal();">
+        <div class="cr_modal_box cr_modal_box_wide">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:10px;">
+                <div>
+                    <h3 id="crBulkModalTitle" style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">📣 עדכון מרוכז לקבוצת מתאמנים</h3>
+                    <div id="crBulkModalSub" style="font-size:12.5px; color:#6d28d9; font-weight:800; margin-top:2px;"></div>
+                </div>
+                <button type="button" onclick="closeBulkActionModal();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
+            </div>
+
+            <div class="cr_modal_tabs" role="tablist">
+                <button type="button" id="crBulkTabPlanBtn" class="cr_modal_tab active" onclick="switchBulkModalTab('plan');">📋 שיוך לתוכנית אימון</button>
+                <button type="button" id="crBulkTabTargetBtn" class="cr_modal_tab" onclick="switchBulkModalTab('target');">🎯 הערה / תוכנית מרוץ מטרה</button>
+                <button type="button" id="crBulkTabSecBtn" class="cr_modal_tab" onclick="switchBulkModalTab('sec');">🏁 הוספת תחרות קרובה</button>
+            </div>
+
+            <!-- לשונית א: שיוך מרוכז של כל הקבוצה לתוכנית אימון אחת -->
+            <div id="crBulkPanelPlan">
+                <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:13px; padding:12px 14px; margin-bottom:12px;">
+                    <div class="cr_field_group" style="margin-bottom:10px;">
+                        <label for="crBulkPlanSelect">בחר תוכנית אימון לשיוך לכל המתאמנים שנבחרו:</label>
+                        <select id="crBulkPlanSelect" class="cr_field_input">
+                            <option value="0">-- הסר שיוך מתוכנית אימון --</option>
+                        </select>
+                    </div>
+                    <label style="display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:#3b0764; cursor:pointer;">
+                        <input type="checkbox" id="crBulkPlanSyncRacesChk" checked>
+                        סנכרן אוטומטית את מרוץ המטרה, תוכנית המרוץ ומרוצי הביניים של התוכנית לדשבורד האישי של כל מתאמן (מבלי לדרוס יעד ק״מ שבועי אישי)
+                    </label>
+                    <div style="font-size:12px; color:#64748b; margin-top:8px;">
+                        * כל מתאמן משויך בכל רגע נתון לתוכנית אחת בלבד — שיוך חדש יחליף אוטומטית תוכנית קודמת אם הייתה.
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                    <a href="training_plans.php" class="cr_act_btn">➕ בניית / עריכת תוכניות אימון ←</a>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="cr_act_btn" onclick="closeBulkActionModal();">ביטול</button>
+                        <button type="button" id="crBulkSavePlanBtn" class="rl_save_pill_btn" onclick="submitBulkAssignPlan();">שייך את כל הקבוצה לתוכנית ✓</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- לשונית ב: שליחת מרוץ מטרה ו/או הערת ותוכנית מרוץ מרוכזת לכל חברי הקבוצה -->
+            <div id="crBulkPanelTarget" style="display:none;">
+                <div style="font-size:12.5px; color:#475569; margin-bottom:8px;">
+                    ניתן לעדכן מרוץ מטרה משותף לכל הקבוצה, או להשאיר את שם המרוץ ריק כדי לשלוח <strong>הערת / תוכנית מרוץ מרוכזת</strong> למרוץ המטרה הקיים של כל מתאמן:
+                </div>
+                <div class="cr_form_grid">
+                    <div class="cr_field_group">
+                        <label for="crBulkTargetOfficial">בחירה מלוח מרוצים (אופציונלי):</label>
+                        <select id="crBulkTargetOfficial" class="cr_field_input">
+                            <option value="">-- השאר ללא שינוי או בחר מרוץ --</option>
+                        </select>
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crBulkTargetName">שם מרוץ מטרה (אופציונלי):</label>
+                        <input type="text" id="crBulkTargetName" class="cr_field_input" placeholder="השאר ריק אם תרצה לעדכן רק דגש/תוכנית מרוץ">
+                    </div>
+                </div>
+                <div class="cr_form_grid">
+                    <div class="cr_field_group">
+                        <label for="crBulkTargetDist">מרחק המרוץ:</label>
+                        <select id="crBulkTargetDist" class="cr_field_input">
+                            <option value="42.195">מרתון (42.2)</option>
+                            <option value="21.097">חצי מרתון (21.1)</option>
+                            <option value="15">15 ק״מ</option>
+                            <option value="10">10 ק״מ</option>
+                            <option value="5">5 ק״מ</option>
+                        </select>
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crBulkTargetDate">תאריך המרוץ:</label>
+                        <input type="date" id="crBulkTargetDate" class="cr_field_input">
+                    </div>
+                </div>
+
+                <div class="cr_field_group" style="margin-top:6px;">
+                    <label for="crBulkTargetNoteTxt">📝 תוכנית מרוץ / דגש מרוכז מהמאמן (יופיע בדשבורד של כל חברי הקבוצה):</label>
+                    <textarea id="crBulkTargetNoteTxt" rows="4" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #d8b4fe; border-radius:12px; font-family:'Assistant',sans-serif; font-size:14.5px;" placeholder="כתוב כאן דגש מרוכז, חלוקת קצב או הנחיות תזונה וג׳לים לכל חברי הקבוצה..."></textarea>
+                </div>
+                <div style="display:flex; align-items:center; gap:14px; margin:8px 0 12px; font-size:13px; font-weight:700; color:#3b0764;">
+                    <label style="cursor:pointer;"><input type="radio" name="crBulkNoteMode" value="replace" checked> החלף תוכנית מרוץ קיימת</label>
+                    <label style="cursor:pointer;"><input type="radio" name="crBulkNoteMode" value="append"> הוסף שורה בסוף ההערה הקיימת של כל מתאמן</label>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="cr_act_btn" onclick="closeBulkActionModal();">ביטול</button>
+                    <button type="button" id="crBulkSaveTargetBtn" class="rl_save_pill_btn" onclick="submitBulkTargetRaceNote();">שלח לכל חברי הקבוצה ✓</button>
+                </div>
+            </div>
+
+            <!-- לשונית ג: הוספת תחרות ביניים / מרוץ קרוב + דגשי מאמן לכל חברי הקבוצה -->
+            <div id="crBulkPanelSec" style="display:none;">
+                <div class="cr_form_grid">
+                    <div class="cr_field_group">
+                        <label for="crBulkSecOfficial">בחירה מלוח מרוצים (אופציונלי):</label>
+                        <select id="crBulkSecOfficial" class="cr_field_input">
+                            <option value="">-- בחר מרוץ או הקלד חופשי --</option>
+                        </select>
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crBulkSecName">שם התחרות / מרוץ הביניים *:</label>
+                        <input type="text" id="crBulkSecName" class="cr_field_input" placeholder="למשל: חצי מרתון ירושלים / מרוץ הכנה 15 ק״מ">
+                    </div>
+                </div>
+                <div class="cr_form_grid">
+                    <div class="cr_field_group">
+                        <label for="crBulkSecDist">מרחק:</label>
+                        <select id="crBulkSecDist" class="cr_field_input">
+                            <option value="21.097">חצי מרתון (21.1)</option>
+                            <option value="15">15 ק״מ</option>
+                            <option value="10">10 ק״מ</option>
+                            <option value="5">5 ק״מ</option>
+                            <option value="42.195">מרתון (42.2)</option>
+                        </select>
+                    </div>
+                    <div class="cr_field_group">
+                        <label for="crBulkSecDate">תאריך:</label>
+                        <input type="date" id="crBulkSecDate" class="cr_field_input">
+                    </div>
+                </div>
+                <div class="cr_field_group" style="margin-top:6px; margin-bottom:12px;">
+                    <label for="crBulkSecNotesTxt">📝 דגשי מאמן לתחרות זו (יופיע בדשבורד של כל חברי הקבוצה):</label>
+                    <textarea id="crBulkSecNotesTxt" rows="3" style="width:100%; box-sizing:border-box; padding:9px 11px; border:1.5px solid #d8b4fe; border-radius:11px; font-family:'Assistant',sans-serif; font-size:14px;" placeholder="למשל: מרוץ הכנה קבוצתי כחלק מבלוק המרתון — לרוץ בקצב מבוקר..."></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="cr_act_btn" onclick="closeBulkActionModal();">ביטול</button>
+                    <button type="button" id="crBulkSaveSecBtn" class="rl_save_pill_btn" onclick="submitBulkSecondaryRaceNote();">הוסף תחרות לכל הקבוצה ✓</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </main>
 
 <script type="text/javascript">
@@ -1564,6 +1794,9 @@ var gRadarState = {
     runners: [],
     racesList: [],
     coachGroups: [],
+    trainingPlans: [],
+    planIdFilter: 0, // 0 = כל תוכניות האימון, >0 = סינון לפי תוכנית אימון משויכת
+    bulkTargetRunnerIds: [],
     selectedRunners: {}, // map of runner_id -> true
     quickGroupColor: '#6d28d9',
     modalGroupColor: '#6d28d9',
@@ -1631,7 +1864,9 @@ function loadCoachRadar() {
             gRadarState.runners = d.runners || [];
             gRadarState.racesList = d.races_list || [];
             gRadarState.coachGroups = d.coach_groups || [];
+            gRadarState.trainingPlans = d.training_plans || [];
             syncRunnerGroupsFromList();
+            populateTrainingPlansDropdowns();
             renderCoachGroupsBar();
             populateOfficialRaceDropdowns();
 
@@ -1673,15 +1908,45 @@ function loadCoachRadar() {
 function populateOfficialRaceDropdowns() {
     var $sel1 = $('#crTargetOfficialSelect');
     var $sel2 = $('#crSecOfficialSelect');
+    var $sel3 = $('#crBulkTargetOfficial');
+    var $sel4 = $('#crBulkSecOfficial');
     $sel1.find('option:not(:first)').remove();
     $sel2.find('option:not(:first)').remove();
+    $sel3.find('option:not(:first)').remove();
+    $sel4.find('option:not(:first)').remove();
 
     $.each(gRadarState.racesList, function (_, r) {
         var lbl = r.race_name + (r.race_date ? (' (' + fmtHebShortDate(r.race_date) + ')') : '');
         var $opt = $('<option></option>').val(r.id).attr('data-name', r.race_name).attr('data-date', r.race_date || '').text(lbl);
         $sel1.append($opt);
         $sel2.append($opt.clone());
+        $sel3.append($opt.clone());
+        $sel4.append($opt.clone());
     });
+}
+
+function populateTrainingPlansDropdowns() {
+    var $fSel = $('#crPlanFilterSelect');
+    var $sSel = $('#crSingleRunnerPlanSelect');
+    var $bSel = $('#crBulkPlanSelect');
+
+    $fSel.find('option:not(:first)').remove();
+    $fSel.append('<option value="-1">ללא תוכנית משויכת</option>');
+    $sSel.find('option:not(:first)').remove();
+    $bSel.find('option:not(:first)').remove();
+
+    $.each(gRadarState.trainingPlans, function (_, p) {
+        var lbl = p.plan_name + (p.target_race_name ? (' (' + p.target_race_name + ')') : '');
+        $fSel.append($('<option></option>').val(p.id).text('📋 ' + lbl));
+        $sSel.append($('<option></option>').val(p.id).text(lbl));
+        $bSel.append($('<option></option>').val(p.id).text(lbl));
+    });
+    $fSel.val(String(gRadarState.planIdFilter || 0));
+}
+
+function setTrainingPlanFilter(val) {
+    gRadarState.planIdFilter = parseInt(val, 10) || 0;
+    renderRadarTable();
 }
 
 function renderInactiveAlertStrip(list) {
@@ -1755,6 +2020,11 @@ function renderRadarTable() {
             if ($.inArray(gRadarState.groupIdFilter, gids) === -1) {
                 return false;
             }
+        }
+        if (gRadarState.planIdFilter > 0) {
+            if (Number(r.assigned_plan_id || 0) !== gRadarState.planIdFilter) return false;
+        } else if (gRadarState.planIdFilter === -1) {
+            if (Number(r.assigned_plan_id || 0) > 0) return false;
         }
         // בשני פילטרי המרוצים — מוצגים רק מתאמנים שיש להם מרוץ מוגדר
         if (gRadarState.filter === 'target_race') {
@@ -1872,6 +2142,24 @@ function renderRadarTable() {
                 $gTags.append($tag);
             });
             $nameCell.append($gTags);
+        }
+        if (Number(r.assigned_plan_id || 0) > 0 && r.assigned_plan_name) {
+            var pCol = r.assigned_plan_color || '#6d28d9';
+            var $pTag = $('<span class="cr_runner_plan_tag" title="תוכנית אימון משויכת — לחץ להחלפת תוכנית"></span>')
+                .css({ borderColor: pCol, color: pCol })
+                .text('📋 ' + r.assigned_plan_name);
+            $pTag.on('click', function (ev) {
+                ev.stopPropagation();
+                openRacePlanModal(r.runner_id, 'target', 0);
+            });
+            $nameCell.append($pTag);
+        } else if (gRadarState.trainingPlans.length > 0) {
+            var $pAdd = $('<button type="button" class="cr_runner_plan_add" title="שיוך המתאמן לתוכנית אימון">+ שייך תוכנית</button>');
+            $pAdd.on('click', function (ev) {
+                ev.stopPropagation();
+                openRacePlanModal(r.runner_id, 'target', 0);
+            });
+            $nameCell.append($pAdd);
         }
         $tr.append($('<td></td>').append($nameCell));
 
@@ -2252,6 +2540,8 @@ function populateRaceModalForSelectedRunner(editSecRaceId) {
     var r = findRunnerById(rid);
     if (!r) return;
 
+    $('#crSingleRunnerPlanSelect').val(String(r.assigned_plan_id || 0));
+
     // מילוי לשונית 1: מרוץ מטרה ותוכנית מרוץ
     $('#crTargetOfficialSelect').val(r.target_race_id ? String(r.target_race_id) : '');
     $('#crTargetRaceName').val(r.target_race_name || '');
@@ -2513,7 +2803,7 @@ function renderCoachGroupsBar() {
         });
     }
 
-    $('#crEditActiveGroupBtn').toggle(activeGid > 0);
+    $('#crEditActiveGroupBtn, #crGroupBulkMsgBtn, #crGroupGarminPushBtn').toggle(activeGid > 0);
     updateBulkSelectionBar();
 }
 
@@ -2845,6 +3135,199 @@ function deleteCurrentModalCoachGroup() {
     }, 'json');
 }
 
+
+function saveSingleRunnerTrainingPlan() {
+    var rid = parseInt($('#crRaceRunnerSelect').val(), 10) || 0;
+    var pid = parseInt($('#crSingleRunnerPlanSelect').val(), 10) || 0;
+    if (!rid) return;
+
+    $('#crSaveSinglePlanAssignBtn').prop('disabled', true).text('שומר...');
+    $.post('php/coach_radar_api.php', {
+        action: 'bulk_group_action',
+        sub_action: 'assign_training_plan',
+        runner_ids: String(rid),
+        plan_id: pid,
+        sync_races: 1
+    }, function (res) {
+        $('#crSaveSinglePlanAssignBtn').prop('disabled', false).text('שייך ✓');
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('השיוך לתוכנית נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        closeRacePlanModal();
+        loadCoachRadar();
+    }, 'json');
+}
+
+// === פעולות מרוכזות לקבוצת מאמן או למתאמנים מסומנים (שיוך תוכנית / הערת מרוץ / תחרות קרובה / Garmin Push) ===
+function resolveTargetRunnerIdsForBulk(sourceMode) {
+    if (sourceMode === 'selected') {
+        return getSelectedRunnerIdsArray();
+    }
+    if (gRadarState.groupIdFilter > 0) {
+        for (var i = 0; i < gRadarState.coachGroups.length; i++) {
+            if (Number(gRadarState.coachGroups[i].id) === gRadarState.groupIdFilter) {
+                return $.map(gRadarState.coachGroups[i].runner_ids || [], function (x) { return Number(x); });
+            }
+        }
+    }
+    return [];
+}
+
+function openBulkActionModal(sourceMode) {
+    var ids = resolveTargetRunnerIdsForBulk(sourceMode);
+    if (!ids.length) {
+        alert('אין מתאמנים בקבוצה זו או בבחירה הנוכחית.');
+        return;
+    }
+    gRadarState.bulkTargetRunnerIds = ids;
+
+    var labelDesc = '';
+    if (sourceMode === 'group' && gRadarState.groupIdFilter > 0) {
+        $.each(gRadarState.coachGroups, function (_, g) {
+            if (Number(g.id) === gRadarState.groupIdFilter) {
+                labelDesc = 'קבוצה נבחרת: "' + g.group_name + '" (' + ids.length + ' מתאמנים)';
+            }
+        });
+    } else {
+        labelDesc = 'מתאמנים מסומנים בטבלה: ' + ids.length + ' מתאמנים';
+    }
+    $('#crBulkModalSub').text(labelDesc);
+
+    $('#crBulkTargetOfficial, #crBulkSecOfficial').val('');
+    $('#crBulkTargetName, #crBulkTargetDate, #crBulkTargetNoteTxt, #crBulkSecName, #crBulkSecDate, #crBulkSecNotesTxt').val('');
+    switchBulkModalTab(gRadarState.trainingPlans.length > 0 ? 'plan' : 'target');
+    $('#crBulkActionModal').css('display', 'flex');
+}
+
+function closeBulkActionModal() {
+    $('#crBulkActionModal').hide();
+}
+
+function switchBulkModalTab(tab) {
+    $('#crBulkTabPlanBtn').toggleClass('active', tab === 'plan');
+    $('#crBulkTabTargetBtn').toggleClass('active', tab === 'target');
+    $('#crBulkTabSecBtn').toggleClass('active', tab === 'sec');
+    $('#crBulkPanelPlan').toggle(tab === 'plan');
+    $('#crBulkPanelTarget').toggle(tab === 'target');
+    $('#crBulkPanelSec').toggle(tab === 'sec');
+}
+
+function submitBulkAssignPlan() {
+    var ids = gRadarState.bulkTargetRunnerIds || [];
+    if (!ids.length) return;
+    var pid = parseInt($('#crBulkPlanSelect').val(), 10) || 0;
+    var syncRaces = $('#crBulkPlanSyncRacesChk').is(':checked') ? 1 : 0;
+
+    $('#crBulkSavePlanBtn').prop('disabled', true).text('משייך קבוצה...');
+    $.post('php/coach_radar_api.php', {
+        action: 'bulk_group_action',
+        sub_action: 'assign_training_plan',
+        runner_ids: ids.join(','),
+        plan_id: pid,
+        sync_races: syncRaces
+    }, function (res) {
+        $('#crBulkSavePlanBtn').prop('disabled', false).text('שייך את כל הקבוצה לתוכנית ✓');
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('השיוך המרוכז נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        gRadarState.selectedRunners = {};
+        closeBulkActionModal();
+        loadCoachRadar();
+    }, 'json');
+}
+
+function submitBulkTargetRaceNote() {
+    var ids = gRadarState.bulkTargetRunnerIds || [];
+    if (!ids.length) return;
+    var rName = $.trim($('#crBulkTargetName').val());
+    var note  = $.trim($('#crBulkTargetNoteTxt').val());
+    if (!rName && !note) {
+        alert('נא להזין שם מרוץ מטרה או תוכנית/הערת מרוץ לשליחה לקבוצה.');
+        return;
+    }
+    var mode = $('input[name="crBulkNoteMode"]:checked').val() || 'replace';
+
+    $('#crBulkSaveTargetBtn').prop('disabled', true).text('שולח לקבוצה...');
+    $.post('php/coach_radar_api.php', {
+        action: 'bulk_group_action',
+        sub_action: 'bulk_target_race_note',
+        runner_ids: ids.join(','),
+        target_race_id: $('#crBulkTargetOfficial').val(),
+        target_race_name: rName,
+        target_race_date: $('#crBulkTargetDate').val(),
+        target_race_distance: $('#crBulkTargetDist').val(),
+        coach_race_plan: note,
+        note_mode: mode
+    }, function (res) {
+        $('#crBulkSaveTargetBtn').prop('disabled', false).text('שלח לכל חברי הקבוצה ✓');
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('העדכון המרוכז נכשל: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        gRadarState.selectedRunners = {};
+        closeBulkActionModal();
+        loadCoachRadar();
+    }, 'json');
+}
+
+function submitBulkSecondaryRaceNote() {
+    var ids = gRadarState.bulkTargetRunnerIds || [];
+    if (!ids.length) return;
+    var rName = $.trim($('#crBulkSecName').val());
+    if (!rName) {
+        alert('נא להזין את שם התחרות הקרובה.');
+        return;
+    }
+
+    $('#crBulkSaveSecBtn').prop('disabled', true).text('מוסיף לקבוצה...');
+    $.post('php/coach_radar_api.php', {
+        action: 'bulk_group_action',
+        sub_action: 'bulk_secondary_race_note',
+        runner_ids: ids.join(','),
+        race_name: rName,
+        race_date: $('#crBulkSecDate').val(),
+        race_distance: $('#crBulkSecDist').val(),
+        coach_notes: $('#crBulkSecNotesTxt').val()
+    }, function (res) {
+        $('#crBulkSaveSecBtn').prop('disabled', false).text('הוסף תחרות לכל הקבוצה ✓');
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert('הוספת התחרות נכשלה: ' + (res && res.status ? res.status.emessage : ''));
+            return;
+        }
+        gRadarState.selectedRunners = {};
+        closeBulkActionModal();
+        loadCoachRadar();
+    }, 'json');
+}
+
+function pushGarminWeekForTarget(sourceMode) {
+    var ids = resolveTargetRunnerIdsForBulk(sourceMode);
+    if (!ids.length) {
+        alert('לא נבחרו מתאמנים לדחיפת אימונים.');
+        return;
+    }
+    if (!confirm('לדחוף את אימוני 7 הימים הקרובים (לפי תוכנית האימון המשויכת לכל מתאמן) ישירות לשעוני ה-Garmin המחוברים של ' + ids.length + ' המתאמנים?')) {
+        return;
+    }
+    $.post('php/training_plans_api.php', {
+        action: 'push_to_garmin',
+        scope: 'week',
+        runner_ids: ids.join(',')
+    }, function (res) {
+        if (!res || !res.status || res.status.ecode !== 1) {
+            alert((res && res.status && res.status.emessage) ? res.status.emessage : 'לא נשלחו אימונים ל-Garmin.');
+            return;
+        }
+        var msg = '✓ נדחפו בהצלחה ' + (res.data.pushed_count || 0) + ' אימונים מתוכננים לשעוני Garmin!';
+        if (res.data.skipped_no_garmin > 0) {
+            msg += '\n(' + res.data.skipped_no_garmin + ' מהמתאמנים טרם חיברו שעון Garmin).';
+        }
+        alert(msg);
+    }, 'json');
+}
+
 $(document).ready(function () {
     loadCoachRadar();
 
@@ -2935,6 +3418,22 @@ $(document).ready(function () {
         var dt = $opt.attr('data-date') || '';
         if (nm) $('#crSecRaceName').val(nm);
         if (dt) $('#crSecRaceDate').val(dt);
+    });
+
+    $('#crBulkTargetOfficial').on('change', function () {
+        var $opt = $(this).find('option:selected');
+        var nm = $opt.attr('data-name') || '';
+        var dt = $opt.attr('data-date') || '';
+        if (nm) $('#crBulkTargetName').val(nm);
+        if (dt) $('#crBulkTargetDate').val(dt);
+    });
+
+    $('#crBulkSecOfficial').on('change', function () {
+        var $opt = $(this).find('option:selected');
+        var nm = $opt.attr('data-name') || '';
+        var dt = $opt.attr('data-date') || '';
+        if (nm) $('#crBulkSecName').val(nm);
+        if (dt) $('#crBulkSecDate').val(dt);
     });
 
     bindModalPaceTimeSync('#crTargetPace', '#crTargetTime', '#crTargetRaceDist');
