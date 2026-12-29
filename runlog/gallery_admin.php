@@ -376,17 +376,21 @@ if (!$isAdmin) {
 .ga_mini_btn.is-del:hover { background: #fee2e2; }
 .ga_toast {
     position: fixed;
-    bottom: 20px;
-    left: 20px;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 99999;
-    background: #1e1035;
+    background: linear-gradient(135deg, #059669, #047857);
     color: #ffffff;
-    padding: 11px 18px;
-    border-radius: 14px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: 2px solid #a7f3d0;
+    font-family: "Rubik", sans-serif;
     font-weight: 800;
-    font-size: 14px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    font-size: 14.5px;
+    box-shadow: 0 14px 34px rgba(5, 150, 105, 0.35);
     display: none;
+    white-space: nowrap;
 }
 </style>
 </head>
@@ -692,16 +696,32 @@ var GalAdm = (function () {
             show_on_home: $('#albShowHome').is(':checked') ? 1 : 0,
             is_published: $('#albPublished').is(':checked') ? 1 : 0
         };
-        $('#btnSaveAlbumMeta').prop('disabled', true);
-        $.post(API_URL, payload, function (res) {
-            $('#btnSaveAlbumMeta').prop('disabled', false);
-            if (!res || res.status.ecode !== 0) {
-                alert(res && res.status ? res.status.emessage : 'שגיאה בשמירה');
-                return;
+        var $btn = $('#btnSaveAlbumMeta').prop('disabled', true).text('⏳ שומר...');
+        $('#albSavedHint').text('');
+        $.ajax({
+            url: API_URL,
+            type: 'POST',
+            data: payload,
+            dataType: 'json',
+            success: function (res) {
+                $btn.prop('disabled', false);
+                if (!res || !res.status || res.status.ecode !== 0) {
+                    $btn.text('💾 שמירת פרטי האירוע');
+                    alert(res && res.status ? res.status.emessage : 'שגיאה בשמירה');
+                    return;
+                }
+                var nowStr = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                $btn.text('✓ נשמר בהצלחה!');
+                $('#albSavedHint').html('✓ נשמר ומפורסם בדף הבית (' + nowStr + ')');
+                setTimeout(function () { $btn.text('💾 שמירת פרטי האירוע'); }, 2400);
+                toast('✓ השינויים נשמרו בתיקיית האירוע!');
+                loadAll(res.data.album_id);
+            },
+            error: function (xhr) {
+                $btn.prop('disabled', false).text('💾 שמירת פרטי האירוע');
+                alert('שגיאת תקשורת בשמירה (HTTP ' + (xhr ? xhr.status : '?') + ')');
             }
-            toast('✓ תיקיית האירוע נשמרה! כעת ניתן להעלות אליה תמונות.');
-            loadAll(res.data.album_id);
-        }, 'json');
+        });
         return false;
     }
 
