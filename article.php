@@ -144,16 +144,106 @@ $schemaJson = json_encode(array(
         'name'  => ($authorName !== '' ? $authorName : 'מועדון רצי הבירה')
     ),
     'publisher'     => array(
-        '@type' => 'SportsClub',
-        'name'  => 'מועדון רצי הבירה - Capital Runners Jerusalem',
-        'url'   => 'https://cp-runners.com/',
-        'logo'  => array('@type' => 'ImageObject', 'url' => 'https://cp-runners.com/logo.jpeg')
+        '@type'     => 'SportsClub',
+        '@id'       => 'https://cp-runners.com/#sportsclub',
+        'name'      => 'מועדון רצי הבירה - Capital Runners Jerusalem',
+        'taxID'     => '580681351',
+        'telephone' => '+972-52-877-5680',
+        'url'       => 'https://cp-runners.com/',
+        'logo'      => array('@type' => 'ImageObject', 'url' => 'https://cp-runners.com/logo.jpeg'),
+        'address'   => array(
+            '@type'           => 'PostalAddress',
+            'streetAddress'   => 'אצטדיון האתלטיקה גבעת רם',
+            'addressLocality' => 'ירושלים',
+            'addressCountry'  => 'IL'
+        ),
+        'sameAs'    => array(
+            'https://www.facebook.com/profile.php?id=61551070708110',
+            'https://www.facebook.com/groups/1027057358478243',
+            'https://www.instagram.com/capitalrunners8/'
+        )
     )
 ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 ?>
 <!DOCTYPE html>
 <html lang="he" dir="rtl" class="scroll-smooth">
 <head>
+<!-- Google Analytics 4 (G-T5V02YCFG6) + מדידת פניות וואטסאפ, טפסים וכניסות מכלי AI -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-T5V02YCFG6"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-T5V02YCFG6');
+(function () {
+    function detectAiSource() {
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var utmSrc = (params.get('utm_source') || '').toLowerCase();
+            var ref = (document.referrer || '').toLowerCase();
+            var aiHosts = [
+                { match: 'chatgpt.com', name: 'ChatGPT' },
+                { match: 'chat.openai.com', name: 'ChatGPT' },
+                { match: 'openai.com', name: 'OpenAI' },
+                { match: 'perplexity.ai', name: 'Perplexity' },
+                { match: 'claude.ai', name: 'Claude' },
+                { match: 'gemini.google.com', name: 'Gemini' },
+                { match: 'copilot.microsoft.com', name: 'Copilot' }
+            ];
+            for (var i = 0; i < aiHosts.length; i++) {
+                if (utmSrc.indexOf(aiHosts[i].match) !== -1 || utmSrc === aiHosts[i].name.toLowerCase() || ref.indexOf(aiHosts[i].match) !== -1) {
+                    return aiHosts[i].name;
+                }
+            }
+        } catch (_e) {}
+        return '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var aiSrc = detectAiSource();
+        if (aiSrc) {
+            gtag('event', 'ai_assistant_visit', {
+                ai_platform: aiSrc,
+                landing_page: window.location.pathname + window.location.search
+            });
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href], button[id], button[onclick]') : null;
+        if (!link) return;
+        var href = String(link.getAttribute('href') || '');
+        var elId = String(link.getAttribute('id') || '');
+        var onClk = String(link.getAttribute('onclick') || '');
+
+        if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1 || link.getAttribute('data-ga-event') === 'whatsapp_click') {
+            var isClubDirect = href.indexOf('972528775680') !== -1;
+            var placement = elId || (link.className.indexOf('fixed') !== -1 ? 'floating_whatsapp' : (link.closest('footer') ? 'footer_whatsapp' : 'inline_whatsapp'));
+            gtag('event', 'whatsapp_click', {
+                event_category: 'engagement',
+                link_placement: placement,
+                is_club_lead: isClubDirect ? 'yes' : 'share',
+                page_path: window.location.pathname + window.location.search
+            });
+            if (isClubDirect) {
+                gtag('event', 'generate_lead', {
+                    method: 'whatsapp',
+                    link_placement: placement,
+                    page_path: window.location.pathname + window.location.search
+                });
+            }
+        } else if (onClk.indexOf('SingleArt.shareWhatsApp') !== -1 || onClk.indexOf('SingleArt.shareFacebook') !== -1 || elId === 'btnCopyShareUrl' || elId === 'btnNativeShare') {
+            var method = onClk.indexOf('shareWhatsApp') !== -1 ? 'whatsapp' : (onClk.indexOf('shareFacebook') !== -1 ? 'facebook' : (elId === 'btnNativeShare' ? 'native' : 'copy_link'));
+            gtag('event', 'share', {
+                method: method,
+                content_type: 'article',
+                item_id: (window.ARTICLE_META && window.ARTICLE_META.id) ? String(window.ARTICLE_META.id) : ''
+            });
+        }
+    }, true);
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php echo singleArtEsc($ogTitle); ?></title>
@@ -216,7 +306,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
             <a href="./" class="flex items-center gap-3 shrink-0 whitespace-nowrap">
                 <div class="bg-white rounded-2xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
-                    <img src="logo.jpeg" alt="מועדון רצי הבירה" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
+                    <img src="logo.jpeg" alt="מועדון רצי הבירה" width="120" height="36" class="h-9 w-auto object-contain" onerror="this.style.display='none'">
                 </div>
                 <div class="hidden sm:flex flex-col">
                     <span class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight">רצי הבירה</span>
@@ -231,6 +321,9 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
                 <a href="./" class="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
                     לעמוד הבית
                 </a>
+                <a href="./#contact" class="hidden md:inline-flex px-3.5 py-2 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 text-xs sm:text-sm font-extrabold transition shadow">
+                    אימון ניסיון בירושלים
+                </a>
                 <a href="https://cp-runners.com/runlog/dashboard.php" class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full shadow-md transition">
                     <span>RunLog</span>
                 </a>
@@ -244,7 +337,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
             <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-purple-100">
                 <div class="flex items-center gap-3.5">
                     <?php if ($authorPhoto !== '') { ?>
-                        <img src="<?php echo singleArtEsc($authorPhoto); ?>" alt="<?php echo singleArtEsc($authorName); ?>" class="w-14 h-14 rounded-full object-cover border-2 border-purple-300 shadow-sm shrink-0">
+                        <img src="<?php echo singleArtEsc($authorPhoto); ?>" alt="<?php echo singleArtEsc($authorName); ?>" width="56" height="56" class="w-14 h-14 rounded-full object-cover border-2 border-purple-300 shadow-sm shrink-0">
                     <?php } else { ?>
                         <div class="w-14 h-14 rounded-full bg-club-gradient text-white font-['Rubik'] font-extrabold text-lg flex items-center justify-center shrink-0 shadow-sm">
                             <?php echo singleArtEsc(function_exists('mb_substr') ? mb_substr($authorName, 0, 2, 'UTF-8') : 'ר'); ?>
@@ -273,7 +366,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
 
             <?php if ($coverImage !== '') { ?>
                 <div class="rounded-2xl overflow-hidden border border-purple-100 max-h-[440px]">
-                    <img src="<?php echo singleArtEsc($coverImage); ?>" alt="<?php echo singleArtEsc($title); ?>" class="w-full h-full object-cover">
+                    <img src="<?php echo singleArtEsc($coverImage); ?>" alt="<?php echo singleArtEsc($title); ?>" width="1200" height="630" class="w-full h-full object-cover">
                 </div>
             <?php } ?>
 
@@ -329,6 +422,26 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
             </div>
         </section>
         <?php } ?>
+
+
+        <section class="rounded-3xl bg-club-gradient text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
+            <div class="space-y-1">
+                <h2 class="font-['Rubik'] font-extrabold text-xl sm:text-2xl">רוצים לרוץ איתנו בירושלים? אימון ניסיון ללא עלות!</h2>
+                <p class="text-purple-100 text-xs sm:text-sm">
+                    שני 18:00 אצטדיון גבעת רם • רביעי 06:00 צומת אורנים • שישי 06:00 סכר בית זית או גן החיות (לרצים המסוגלים לרוץ לפחות 5–10 ק״מ ברצף).
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%A7%D7%A8%D7%90%D7%AA%D7%99%20%D7%9E%D7%90%D7%9E%D7%A8%20%D7%91%D7%9E%D7%92%D7%96%D7%99%D7%9F%20%D7%A8%D7%A6%D7%99%20%D7%94%D7%91%D7%99%D7%A8%D7%94%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%91%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D"
+                   target="_blank" rel="noopener noreferrer"
+                   class="px-5 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-lg transition whitespace-nowrap">
+                    💬 תיאום בוואטסאפ
+                </a>
+                <a href="./#contact" class="px-5 py-3 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-lg transition whitespace-nowrap">
+                    לטופס הצטרפות
+                </a>
+            </div>
+        </section>
 
     </main>
 
@@ -642,5 +755,79 @@ var ARTICLE_META = <?php echo json_encode(array(
     });
 })();
 </script>
+
+<footer class="no-print bg-[#120721] text-purple-100/90 pt-14 pb-10 border-t border-purple-400/20 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-purple-400/15">
+            <div class="md:col-span-5 space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white rounded-2xl px-2.5 py-1.5 shadow-md shrink-0 flex items-center">
+                        <img src="logo.jpeg" alt="מועדון רצי הבירה Capital Runners" width="110" height="36" class="h-9 w-auto object-contain" loading="lazy" onerror="this.style.display='none'">
+                    </div>
+                    <div>
+                        <div class="font-['Rubik'] font-extrabold text-lg sm:text-xl text-white leading-tight">מועדון רצי הבירה • Capital Runners</div>
+                        <div class="text-xs font-bold text-purple-300">קבוצת ריצה בירושלים • עמותה רשומה (ע״ר) 580681351</div>
+                    </div>
+                </div>
+                <p class="text-xs sm:text-sm text-purple-200/90 leading-relaxed">
+                    מיועד לכלל הרצים, ובעיקר לכאלו המסוגלים לרוץ לפחות 5–10 ק״מ ברצף. <strong>אימון ניסיון ללא עלות בתיאום מראש.</strong>
+                </p>
+                <ul class="text-xs sm:text-sm text-purple-100 space-y-1.5 pt-1">
+                    <li>🏟️ <strong>שני 18:00:</strong> אצטדיון האתלטיקה גבעת רם, ירושלים</li>
+                    <li>🌅 <strong>רביעי 06:00:</strong> צומת אורנים, ירושלים</li>
+                    <li>⛰️ <strong>שישי 06:00:</strong> סכר בית זית או גן החיות בירושלים</li>
+                    <li>📱 <strong>וואטסאפ לתיאום:</strong> <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-emerald-300 hover:underline font-extrabold" dir="ltr">052-877-5680</a></li>
+                </ul>
+            </div>
+
+            <div class="md:col-span-4 space-y-3">
+                <h4 class="font-['Rubik'] font-extrabold text-sm sm:text-base text-white">דפי האתר וכלים לרצים</h4>
+                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:text-sm font-bold text-purple-200">
+                    <li><a href="https://cp-runners.com/" class="hover:text-white transition">🏠 ראשי (דף הבית)</a></li>
+                    <li><a href="https://cp-runners.com/pace.html" class="hover:text-white transition">⏱️ מחשבון קצב ריצה</a></li>
+                    <li><a href="https://cp-runners.com/jerusalem-marathon-pace.html" class="hover:text-white transition">⛰️ מדריך מרתון ירושלים</a></li>
+                    <li><a href="https://cp-runners.com/articles.html" class="hover:text-white transition">📚 מאמרים ומסלולים</a></li>
+                    <li><a href="https://cp-runners.com/en/" class="hover:text-white transition" dir="ltr">🌐 English (/en/)</a></li>
+                    <li><a href="https://cp-runners.com/runlog/dashboard.php" class="text-purple-300 hover:text-white transition">📊 יומן ריצות (RunLog)</a></li>
+                </ul>
+            </div>
+
+            <div class="md:col-span-3 space-y-3">
+                <h4 class="font-['Rubik'] font-extrabold text-sm sm:text-base text-white">קהילה והצטרפות</h4>
+                <ul class="space-y-2 text-xs sm:text-sm font-bold text-purple-200">
+                    <li><a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">👍 עמוד הפייסבוק הרשמי</a></li>
+                    <li><a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">👥 קבוצת הפייסבוק של המועדון</a></li>
+                    <li><a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">📸 אינסטגרם (<span dir="ltr">@capitalrunners8</span>)</a></li>
+                </ul>
+                <div class="pt-2">
+                    <a href="./#contact"
+                       class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-lg transition">
+                        🏃 לתיאום אימון ניסיון
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-purple-300/75">
+            <p>© כל הזכויות שמורות ל<strong class="text-purple-100">מועדון רצי הבירה ירושלים (Capital Runners)</strong> • עמותה רשומה 580681351</p>
+            <div class="flex items-center gap-4">
+                <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="hover:text-white font-bold transition" dir="ltr">WhatsApp: 052-877-5680</a>
+                <span>•</span>
+                <a href="https://cp-runners.com/en/" class="hover:text-white font-bold transition">English</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- כפתור וואטסאפ ישיר גלוי בנייד ובמחשב ללא גלילה -->
+<a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%94%D7%92%D7%A2%D7%AA%D7%99%20%D7%93%D7%A8%D7%9A%20%D7%9E%D7%90%D7%9E%D7%A8%20%D7%91%D7%90%D7%AA%D7%A8%20%D7%A8%D7%A6%D7%99%20%D7%94%D7%91%D7%99%D7%A8%D7%94%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%91%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D"
+   target="_blank" rel="noopener noreferrer"
+   data-ga-event="whatsapp_click"
+   aria-label="שליחת הודעת וואטסאפ למועדון רצי הבירה"
+   class="no-print fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-2xl border-2 border-white/95 transition transform hover:-translate-y-0.5">
+    <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.06c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.43-.15-.2-1.2-1.59-1.2-3.04 0-1.45.76-2.16 1.03-2.45.27-.29.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.29.15.46.12.64-.07.17-.2.74-.86.93-1.15.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+    <span>וואטסאפ לתיאום אימון</span>
+</a>
+
 </body>
 </html>
