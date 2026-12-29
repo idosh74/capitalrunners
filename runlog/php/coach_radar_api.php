@@ -142,6 +142,72 @@ function crEnsureDashboardRaceTables($conn) {
         PRIMARY KEY (group_id, runner_id),
         INDEX idx_cgm_runner (runner_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_training_plans (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        plan_name VARCHAR(180) NOT NULL,
+        description TEXT NULL,
+        plan_color VARCHAR(24) NOT NULL DEFAULT '#6d28d9',
+        start_date DATE NOT NULL,
+        end_date DATE NOT NULL,
+        target_race_id INT NULL,
+        target_race_name VARCHAR(255) NOT NULL DEFAULT '',
+        target_race_date DATE NULL,
+        target_race_distance DECIMAL(6,3) NOT NULL DEFAULT 42.195,
+        coach_race_plan TEXT NULL,
+        is_active TINYINT(1) NOT NULL DEFAULT 1,
+        created_by INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_training_plan_races (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        plan_id INT NOT NULL,
+        race_name VARCHAR(255) NOT NULL,
+        race_date DATE NULL,
+        race_distance DECIMAL(6,3) NOT NULL DEFAULT 21.097,
+        coach_notes TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_tpr_plan (plan_id, race_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_plan_assignments (
+        runner_id INT NOT NULL PRIMARY KEY,
+        plan_id INT NOT NULL,
+        assigned_by INT NOT NULL DEFAULT 0,
+        assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_rpa_plan (plan_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function crLoadTrainingPlansData($conn) {
+    $plans = array();
+    $assignByRunner = array();
+    try {
+        $stP = $conn->query("SELECT id, plan_name, COALESCE(plan_color, '#6d28d9') AS plan_color, start_date, end_date, target_race_name, DATE_FORMAT(target_race_date, '%Y-%m-%d') AS target_race_date, is_active FROM tl_training_plans WHERE is_active = 1 ORDER BY start_date DESC, id DESC");
+        while ($stP && ($p = $stP->fetch(PDO::FETCH_ASSOC))) {
+            $pid = (int)$p['id'];
+            $plans[$pid] = array(
+                'id'               => $pid,
+                'plan_name'        => trim((string)$p['plan_name']),
+                'plan_color'       => $p['plan_color'],
+                'start_date'       => $p['start_date'],
+                'end_date'         => $p['end_date'],
+                'target_race_name' => (string)$p['target_race_name'],
+                'target_race_date' => ($p['target_race_date'] && $p['target_race_date'] !== '0000-00-00') ? $p['target_race_date'] : ''
+            );
+        }
+        $stA = $conn->query("SELECT a.runner_id, a.plan_id, p.plan_name, COALESCE(p.plan_color, '#6d28d9') AS plan_color FROM tl_runner_plan_assignments a INNER JOIN tl_training_plans p ON p.id = a.plan_id");
+        while ($stA && ($a = $stA->fetch(PDO::FETCH_ASSOC))) {
+            $assignByRunner[(int)$a['runner_id']] = array(
+                'plan_id'    => (int)$a['plan_id'],
+                'plan_name'  => (string)$a['plan_name'],
+                'plan_color' => (string)$a['plan_color']
+            );
+        }
+    } catch (Exception $e) {}
+    return array('plans' => array_values($plans), 'by_runner' => $assignByRunner);
 }
 
 function crLoadCoachGroups($conn) {
@@ -836,6 +902,204 @@ try {
         exit;
     }
 
+    // 2ו. פעולה מרוכזת בלחיצה אחת לכל חברי קבוצה / מתאמנים מסומנים (שיוך לתוכנית אימון / שליחת תוכנית מרוץ והערה / הוספת תחרות ביניים)
+    if ($action === 'bulk_group_action') {
+        $subAction = isset($_POST['sub_action']) ? trim((string)$_POST['sub_action']) : '';
+        $rawIds = isset($_POST['runner_ids']) ? trim((string)$_POST['runner_ids']) : '';
+        $runnerIds = array();
+        foreach (explode(',', $rawIds) as $part) {
+            $iv = (int)trim($part);
+            if ($iv > 0) $runnerIds[$iv] = $iv;
+        }
+        if (empty($runnerIds)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'לא נבחרו מתאמנים לעדכון המרוכז.'), 'data' => null));
+            exit;
+        }
+
+        // א) שיוך מרוכז לתוכנית אימון אחת (מחליף תוכנית קודמת אוטומטית ומסנכרן את מרוצי התוכנית לדשבורד!)
+        if ($subAction === 'assign_training_plan') {
+            $planId = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
+            $syncRaces = !isset($_POST['sync_races']) || ((int)$_POST['sync_races'] === 1);
+
+            if ($planId <= 0) {
+                $stDel = $conn->prepare("DELETE FROM tl_runner_plan_assignments WHERE runner_id = :rid");
+                foreach ($runnerIds as $ridVal) {
+                    $stDel->execute(array(':rid' => $ridVal));
+                }
+                echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('updated_count' => count($runnerIds))));
+                exit;
+            }
+
+            $stP = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :pid LIMIT 1");
+            $stP->execute(array(':pid' => $planId));
+            $planRow = $stP->fetch(PDO::FETCH_ASSOC);
+            if (!$planRow) {
+                echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'תוכנית האימון שנבחרה לא נמצאה.'), 'data' => null));
+                exit;
+            }
+            $stIr = $conn->prepare("SELECT * FROM tl_training_plan_races WHERE plan_id = :pid");
+            $stIr->execute(array(':pid' => $planId));
+            $intermRaces = $stIr->fetchAll(PDO::FETCH_ASSOC);
+
+            $stAssign = $conn->prepare("
+                INSERT INTO tl_runner_plan_assignments (runner_id, plan_id, assigned_by)
+                VALUES (:rid, :pid, :by)
+                ON DUPLICATE KEY UPDATE plan_id = VALUES(plan_id), assigned_by = VALUES(assigned_by), assigned_at = NOW()
+            ");
+
+            $stExGoal = $conn->prepare("SELECT weekly_km_goal, target_pace_sec, target_race_name, coach_race_plan FROM tl_runner_dashboard_goals WHERE runner_id = :rid LIMIT 1");
+            $stUpGoal = $conn->prepare("
+                INSERT INTO tl_runner_dashboard_goals
+                    (runner_id, weekly_km_goal, target_pace_sec, target_race_id, target_race_name, target_race_date, target_race_distance, coach_race_plan)
+                VALUES
+                    (:rid, :wkm, :psec, :tid, :tname, :tdate, :tdist, :cplan)
+                ON DUPLICATE KEY UPDATE
+                    target_race_id = VALUES(target_race_id),
+                    target_race_name = VALUES(target_race_name),
+                    target_race_date = VALUES(target_race_date),
+                    target_race_distance = VALUES(target_race_distance),
+                    coach_race_plan = VALUES(coach_race_plan)
+            ");
+            $stChkSec = $conn->prepare("SELECT id FROM tl_runner_secondary_races WHERE runner_id = :rid AND race_name = :rn AND COALESCE(race_date, '') = COALESCE(:rd, '') LIMIT 1");
+            $stInsSec = $conn->prepare("INSERT INTO tl_runner_secondary_races (runner_id, race_name, race_date, race_distance, target_pace_sec, coach_notes) VALUES (:rid, :rn, :rd, :dist, 0, :cn)");
+
+            foreach ($runnerIds as $ridVal) {
+                $stAssign->execute(array(':rid' => $ridVal, ':pid' => $planId, ':by' => $auth['runner_id']));
+                if ($syncRaces) {
+                    $tName = trim((string)$planRow['target_race_name']);
+                    $cPlan = trim((string)$planRow['coach_race_plan']);
+                    if ($tName !== '' || $cPlan !== '') {
+                        $stExGoal->execute(array(':rid' => $ridVal));
+                        $ex = $stExGoal->fetch(PDO::FETCH_ASSOC);
+                        $wkm  = ($ex && (float)$ex['weekly_km_goal'] > 0) ? (float)$ex['weekly_km_goal'] : 80.0;
+                        $psec = ($ex && (int)$ex['target_pace_sec'] > 0) ? (int)$ex['target_pace_sec'] : 270;
+                        $tDate = (!empty($planRow['target_race_date']) && $planRow['target_race_date'] !== '0000-00-00') ? $planRow['target_race_date'] : null;
+                        $tDist = (float)$planRow['target_race_distance'] > 0 ? (float)$planRow['target_race_distance'] : 42.195;
+                        $stUpGoal->execute(array(
+                            ':rid'   => $ridVal,
+                            ':wkm'   => $wkm,
+                            ':psec'  => $psec,
+                            ':tid'   => !empty($planRow['target_race_id']) ? (int)$planRow['target_race_id'] : null,
+                            ':tname' => $tName !== '' ? $tName : ($ex ? (string)$ex['target_race_name'] : ''),
+                            ':tdate' => $tDate,
+                            ':tdist' => $tDist,
+                            ':cplan' => $cPlan !== '' ? $cPlan : ($ex ? (string)$ex['coach_race_plan'] : '')
+                        ));
+                    }
+                    foreach ($intermRaces as $ir) {
+                        $rn = trim((string)$ir['race_name']);
+                        if ($rn === '') continue;
+                        $rd = (!empty($ir['race_date']) && $ir['race_date'] !== '0000-00-00') ? $ir['race_date'] : null;
+                        $stChkSec->execute(array(':rid' => $ridVal, ':rn' => $rn, ':rd' => $rd));
+                        if (!$stChkSec->fetch(PDO::FETCH_ASSOC)) {
+                            $stInsSec->execute(array(
+                                ':rid'  => $ridVal,
+                                ':rn'   => $rn,
+                                ':rd'   => $rd,
+                                ':dist' => (float)$ir['race_distance'] > 0 ? (float)$ir['race_distance'] : 21.097,
+                                ':cn'   => trim((string)$ir['coach_notes'])
+                            ));
+                        }
+                    }
+                }
+            }
+
+            echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('updated_count' => count($runnerIds))));
+            exit;
+        }
+
+        // ב) שליחת מרוץ מטרה ו/או הערת ותוכנית מרוץ מרוכזת לכל חברי הקבוצה בלחיצה אחת!
+        if ($subAction === 'bulk_target_race_note') {
+            $raceName = isset($_POST['target_race_name']) ? trim((string)$_POST['target_race_name']) : '';
+            $raceId   = !empty($_POST['target_race_id']) ? (int)$_POST['target_race_id'] : null;
+            $raceDate = (!empty($_POST['target_race_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$_POST['target_race_date']))) ? trim((string)$_POST['target_race_date']) : null;
+            $raceDist = (isset($_POST['target_race_distance']) && (float)$_POST['target_race_distance'] > 0) ? (float)$_POST['target_race_distance'] : 0;
+            $noteText = isset($_POST['coach_race_plan']) ? trim((string)$_POST['coach_race_plan']) : '';
+            $noteMode = isset($_POST['note_mode']) ? trim((string)$_POST['note_mode']) : 'replace'; // 'replace' | 'append'
+
+            if ($raceName === '' && $noteText === '') {
+                echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא להזין שם מרוץ מטרה או תוכנית/הערת מרוץ לשליחה.'), 'data' => null));
+                exit;
+            }
+
+            $stEx = $conn->prepare("SELECT * FROM tl_runner_dashboard_goals WHERE runner_id = :rid LIMIT 1");
+            $stUp = $conn->prepare("
+                INSERT INTO tl_runner_dashboard_goals
+                    (runner_id, weekly_km_goal, target_pace_sec, target_race_id, target_race_name, target_race_date, target_race_distance, coach_race_plan)
+                VALUES
+                    (:rid, :wkm, :psec, :tid, :tname, :tdate, :tdist, :cplan)
+                ON DUPLICATE KEY UPDATE
+                    target_race_id = VALUES(target_race_id),
+                    target_race_name = VALUES(target_race_name),
+                    target_race_date = VALUES(target_race_date),
+                    target_race_distance = VALUES(target_race_distance),
+                    coach_race_plan = VALUES(coach_race_plan)
+            ");
+
+            foreach ($runnerIds as $ridVal) {
+                $stEx->execute(array(':rid' => $ridVal));
+                $ex = $stEx->fetch(PDO::FETCH_ASSOC);
+
+                $wkm   = ($ex && (float)$ex['weekly_km_goal'] > 0) ? (float)$ex['weekly_km_goal'] : 80.0;
+                $psec  = ($ex && (int)$ex['target_pace_sec'] > 0) ? (int)$ex['target_pace_sec'] : 270;
+                $fId   = ($raceName !== '') ? $raceId : ($ex ? $ex['target_race_id'] : null);
+                $fName = ($raceName !== '') ? $raceName : ($ex ? (string)$ex['target_race_name'] : '');
+                $fDate = ($raceName !== '') ? $raceDate : (($ex && !empty($ex['target_race_date']) && $ex['target_race_date'] !== '0000-00-00') ? $ex['target_race_date'] : null);
+                $fDist = ($raceName !== '' && $raceDist > 0) ? $raceDist : (($ex && (float)$ex['target_race_distance'] > 0) ? (float)$ex['target_race_distance'] : 42.195);
+
+                $oldPlan = $ex ? trim((string)$ex['coach_race_plan']) : '';
+                if ($noteText === '') {
+                    $fPlan = $oldPlan;
+                } elseif ($noteMode === 'append' && $oldPlan !== '') {
+                    $fPlan = $oldPlan . "
+" . $noteText;
+                } else {
+                    $fPlan = $noteText;
+                }
+
+                $stUp->execute(array(
+                    ':rid' => $ridVal, ':wkm' => $wkm, ':psec' => $psec,
+                    ':tid' => $fId, ':tname' => $fName, ':tdate' => $fDate, ':tdist' => $fDist, ':cplan' => $fPlan
+                ));
+            }
+
+            echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('updated_count' => count($runnerIds))));
+            exit;
+        }
+
+        // ג) הוספת תחרות ביניים / מרוץ קרוב + דגשי מאמן לכל חברי הקבוצה בלחיצה אחת!
+        if ($subAction === 'bulk_secondary_race_note') {
+            $raceName = isset($_POST['race_name']) ? trim((string)$_POST['race_name']) : '';
+            if ($raceName === '') {
+                echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא להזין את שם התחרות הקרובה.'), 'data' => null));
+                exit;
+            }
+            $raceDate = (!empty($_POST['race_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$_POST['race_date']))) ? trim((string)$_POST['race_date']) : null;
+            $raceDist = (isset($_POST['race_distance']) && (float)$_POST['race_distance'] > 0) ? (float)$_POST['race_distance'] : 21.097;
+            $coachNotes = isset($_POST['coach_notes']) ? trim((string)$_POST['coach_notes']) : '';
+
+            $stChk = $conn->prepare("SELECT id FROM tl_runner_secondary_races WHERE runner_id = :rid AND race_name = :rn AND COALESCE(race_date, '') = COALESCE(:rd, '') LIMIT 1");
+            $stUpd = $conn->prepare("UPDATE tl_runner_secondary_races SET race_distance = :dist, coach_notes = :cn WHERE id = :id");
+            $stIns = $conn->prepare("INSERT INTO tl_runner_secondary_races (runner_id, race_name, race_date, race_distance, target_pace_sec, coach_notes) VALUES (:rid, :rn, :rd, :dist, 0, :cn)");
+
+            foreach ($runnerIds as $ridVal) {
+                $stChk->execute(array(':rid' => $ridVal, ':rn' => $raceName, ':rd' => $raceDate));
+                $found = $stChk->fetch(PDO::FETCH_ASSOC);
+                if ($found) {
+                    $stUpd->execute(array(':dist' => $raceDist, ':cn' => $coachNotes, ':id' => (int)$found['id']));
+                } else {
+                    $stIns->execute(array(':rid' => $ridVal, ':rn' => $raceName, ':rd' => $raceDate, ':dist' => $raceDist, ':cn' => $coachNotes));
+                }
+            }
+
+            echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('updated_count' => count($runnerIds))));
+            exit;
+        }
+
+        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'פעולה מרוכזת לא מוכרת.'), 'data' => null));
+        exit;
+    }
+
     // 3. שליחת פרגון / הערת מאמן מהירה ישירות מתוך טבלת המכ"ם על אימון האיכות האחרון של המתאמן
     if ($action === 'quick_comment') {
         $eventId = isset($_POST['event_id']) ? (int)$_POST['event_id'] : 0;
@@ -983,6 +1247,9 @@ try {
     $coachGroupsData = crLoadCoachGroups($conn);
     $coachGroupsList = $coachGroupsData['groups'];
     $runnerGroupsMap = $coachGroupsData['by_runner'];
+    $tpData          = crLoadTrainingPlansData($conn);
+    $trainingPlansList = $tpData['plans'];
+    $runnerPlanMap   = $tpData['by_runner'];
 
     // 2. אימוני השבוע הנבחר
     $evCols = crGetTableColumns($conn, 'tl_events');
@@ -1384,6 +1651,9 @@ try {
             'runner_id'                    => $rid,
             'runner_name'                  => $rBase['runner_name'],
             'group_ids'                    => isset($runnerGroupsMap[$rid]) ? $runnerGroupsMap[$rid] : array(),
+            'assigned_plan_id'             => isset($runnerPlanMap[$rid]) ? $runnerPlanMap[$rid]['plan_id'] : 0,
+            'assigned_plan_name'           => isset($runnerPlanMap[$rid]) ? $runnerPlanMap[$rid]['plan_name'] : '',
+            'assigned_plan_color'          => isset($runnerPlanMap[$rid]) ? $runnerPlanMap[$rid]['plan_color'] : '#6d28d9',
             'is_dormant_archive'           => $isDormantArchive,
             'week_km'                      => $weekKm,
             'goal_km'                      => $goalKm,
@@ -1455,8 +1725,9 @@ try {
         'status' => array('ecode' => 1, 'emessage' => ''),
         'data'   => array(
             'week'         => $weekInfo,
-            'races_list'   => $officialRacesList,
-            'coach_groups' => $coachGroupsList,
+            'races_list'     => $officialRacesList,
+            'coach_groups'   => $coachGroupsList,
+            'training_plans' => $trainingPlansList,
             'summary'      => $summary,
             'runners'      => $rowsOut
         )
