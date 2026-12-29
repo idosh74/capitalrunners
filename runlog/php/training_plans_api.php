@@ -144,8 +144,17 @@ function tpEnsureTables($conn) {
         garmin_workout_id VARCHAR(64) NOT NULL DEFAULT '',
         garmin_schedule_id VARCHAR(64) NOT NULL DEFAULT '',
         pushed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        UNIQUE KEY uq_gpw_runner_pw (runner_id, plan_workout_id)
+        cleaned_at DATETIME NULL DEFAULT NULL,
+        UNIQUE KEY uq_gpw_runner_pw (runner_id, plan_workout_id),
+        INDEX idx_gpw_cleanup (runner_id, cleaned_at, workout_date)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    try {
+        $chkCleanCol = $conn->query("SHOW COLUMNS FROM tl_garmin_pushed_workouts LIKE 'cleaned_at'");
+        if ($chkCleanCol && $chkCleanCol->fetchColumn() === false) {
+            $conn->exec("ALTER TABLE tl_garmin_pushed_workouts ADD COLUMN cleaned_at DATETIME NULL DEFAULT NULL");
+        }
+    } catch (Exception $ignore) {}
 
     // וידוא טבלאות הדשבורד לסנכרון מרוץ מטרה ומרוצי ביניים
     $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_dashboard_goals (
@@ -345,7 +354,7 @@ function tpLoadRunnerPlanSnapshot($conn, $runnerId, $weekOffset = 0) {
     // בדיקת אילו אימונים כבר נשלחו ל-Garmin עבור מתאמן זה
     $pushedMap = array();
     try {
-        $stP = $conn->prepare("SELECT plan_workout_id, pushed_at FROM tl_garmin_pushed_workouts WHERE runner_id = :rid");
+        $stP = $conn->prepare("SELECT plan_workout_id, pushed_at FROM tl_garmin_pushed_workouts WHERE runner_id = :rid AND cleaned_at IS NULL");
         $stP->execute(array(':rid' => $runnerId));
         while ($pr = $stP->fetch(PDO::FETCH_ASSOC)) {
             $pushedMap[(int)$pr['plan_workout_id']] = $pr['pushed_at'];
@@ -762,6 +771,116 @@ function tpCallGarminTrainingApi($conn, $runnerId, $method, $url, $jsonPayload, 
     return ($httpCodeOut >= 200 && $httpCodeOut < 300);
 }
 
+
+/**
+ * העברה אוטומטית לארכיון של תוכניות אימון שהסתיימו לפני יותר משבוע (ההיסטוריה נשמרת במלואה למאמן ולאדמין)
+ */
+function tpAutoArchiveExpiredPlans($conn) {
+    try {
+        $conn->exec("
+            UPDATE tl_training_plans
+            SET is_active = 0
+            WHERE is_active = 1
+              AND end_date < DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+        ");
+    } catch (Exception $ignore) {}
+}
+
+/**
+ * ניקוי אוטומטי מ-Garmin Connect ומהשעון של אימונים מתוכננים שעבר שבוע מתאריך היעד שלהם
+ * (מונע התמלאות מגבלת ~25 האימונים בשעוני Forerunner, תוך שמירה מלאה על היסטוריית האימונים באתר)
+ */
+function tpCleanupExpiredGarminWorkouts($conn, $runnerId, &$garminConnRow = null, $retentionDays = 7, $maxPerRun = 6) {
+    $runnerId = (int)$runnerId;
+    $retentionDays = max(1, (int)$retentionDays);
+    $maxPerRun = max(1, min(25, (int)$maxPerRun));
+    if ($runnerId <= 0) return 0;
+
+    try {
+        $cutoffDate = date('Y-m-d', strtotime('-' . $retentionDays . ' days'));
+        $stExp = $conn->prepare("
+            SELECT id, plan_workout_id, workout_date, garmin_workout_id, garmin_schedule_id
+            FROM tl_garmin_pushed_workouts
+            WHERE runner_id = :rid
+              AND cleaned_at IS NULL
+              AND workout_date < :cutoff
+            ORDER BY workout_date ASC, id ASC
+            LIMIT $maxPerRun
+        ");
+        $stExp->execute(array(':rid' => $runnerId, ':cutoff' => $cutoffDate));
+        $expiredRows = $stExp->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($expiredRows)) {
+            return 0;
+        }
+
+        if ($garminConnRow === null) {
+            $garminConnRow = tpFindRunnerGarminConnection($conn, $runnerId);
+        }
+        if (!$garminConnRow) {
+            return 0;
+        }
+
+        $cleanedCount = 0;
+        $stMarkClean = $conn->prepare("
+            UPDATE tl_garmin_pushed_workouts
+            SET cleaned_at = NOW(), garmin_workout_id = '', garmin_schedule_id = ''
+            WHERE id = :id
+        ");
+
+        foreach ($expiredRows as $er) {
+            $rowId = (int)$er['id'];
+            $gwId  = trim((string)$er['garmin_workout_id']);
+            $gsId  = trim((string)$er['garmin_schedule_id']);
+
+            if ($gwId === '' && $gsId === '') {
+                $stMarkClean->execute(array(':id' => $rowId));
+                $cleanedCount++;
+                continue;
+            }
+
+            // 1. מחיקת השיבוץ מלוח השנה ב-Garmin אם נשמר מזהה שיבוץ
+            if ($gsId !== '') {
+                $scCode = 0; $scResp = '';
+                tpCallGarminTrainingApi($conn, $runnerId, 'DELETE', 'https://apis.garmin.com/training-api/schedule/' . rawurlencode($gsId), null, $garminConnRow, $scCode, $scResp);
+                if ($scCode === 404 || $scCode === 405) {
+                    tpCallGarminTrainingApi($conn, $runnerId, 'DELETE', 'https://apis.garmin.com/workoutportal/schedule/v2/' . rawurlencode($gsId), null, $garminConnRow, $scCode, $scResp);
+                }
+            }
+
+            // 2. מחיקת האימון המתוכנן עצמו מספריית האימונים ב-Garmin Connect ומהשעון (הריצה שבוצעה ונשמרה כפעילות אינה נמחקת!)
+            $canMarkCleaned = false;
+            if ($gwId !== '') {
+                $delCode = 0; $delResp = '';
+                $okDel = tpCallGarminTrainingApi($conn, $runnerId, 'DELETE', 'https://apis.garmin.com/workoutportal/workout/v2/' . rawurlencode($gwId), null, $garminConnRow, $delCode, $delResp);
+                if (!$okDel && $delCode === 404) {
+                    // ננסה גם את הנתיב החלופי; אם גם בו 404 סימן שהאימון כבר נמחק ידנית בשעון/באפליקציה
+                    $delCode2 = 0; $delResp2 = '';
+                    $okDel2 = tpCallGarminTrainingApi($conn, $runnerId, 'DELETE', 'https://apis.garmin.com/training-api/workout/v2/' . rawurlencode($gwId), null, $garminConnRow, $delCode2, $delResp2);
+                    if ($okDel2 || $delCode2 === 404) {
+                        $canMarkCleaned = true;
+                    }
+                } elseif ($okDel) {
+                    $canMarkCleaned = true;
+                } elseif ($delCode === 401 || $delCode === 403) {
+                    // אין טוקן תקף כרגע — נעצור וננסה שוב בפעם הבאה
+                    break;
+                }
+            } else {
+                $canMarkCleaned = true;
+            }
+
+            if ($canMarkCleaned) {
+                $stMarkClean->execute(array(':id' => $rowId));
+                $cleanedCount++;
+            }
+        }
+
+        return $cleanedCount;
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
 function tpFindRunnerGarminConnection($conn, $runnerId) {
     $candidates = array('tl_garmin_connections', 'tl_garmin_tokens', 'tl_garmin_users');
     foreach ($candidates as $tbl) {
@@ -860,6 +979,7 @@ try {
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $conn->exec("SET NAMES utf8");
     tpEnsureTables($conn);
+    tpAutoArchiveExpiredPlans($conn);
 
     $auth = tpGetAuth($conn);
     if ($auth['runner_id'] <= 0) {
@@ -910,17 +1030,23 @@ try {
             );
         }
 
-        $snapshot = tpLoadRunnerPlanSnapshot($conn, $targetRunnerId, $weekOffset);
         $garminConn = tpFindRunnerGarminConnection($conn, $targetRunnerId);
+        $autoCleanedCount = 0;
+        if ($garminConn !== null) {
+            // ניקוי שקט ברקע של אימונים מתוכננים שעבר עליהם מעל שבוע מיומן Garmin ומהשעון
+            $autoCleanedCount = tpCleanupExpiredGarminWorkouts($conn, $targetRunnerId, $garminConn, 7, 4);
+        }
+        $snapshot = tpLoadRunnerPlanSnapshot($conn, $targetRunnerId, $weekOffset);
 
         echo json_encode(array(
             'status' => array('ecode' => 1, 'emessage' => ''),
             'data'   => array(
-                'is_staff'         => $isStaff,
-                'runner_id'        => $targetRunnerId,
-                'garmin_connected' => ($garminConn !== null),
-                'plans'            => $plansList,
-                'active_snapshot'  => $snapshot
+                'is_staff'             => $isStaff,
+                'runner_id'            => $targetRunnerId,
+                'garmin_connected'     => ($garminConn !== null),
+                'garmin_auto_cleaned'  => $autoCleanedCount,
+                'plans'                => $plansList,
+                'active_snapshot'      => $snapshot
             )
         ));
         exit;
@@ -1098,6 +1224,7 @@ try {
         }
 
         $pushedCount = 0;
+        $cleanedOldCount = 0;
         $skippedNoGarmin = 0;
         $errors = array();
 
@@ -1107,6 +1234,9 @@ try {
                 $skippedNoGarmin++;
                 continue;
             }
+
+            // לפני דחיפת אימונים חדשים לשעון — ננקה אוטומטית אימונים ישנים שעבר שבוע מתאריך האימון שלהם!
+            $cleanedOldCount += tpCleanupExpiredGarminWorkouts($conn, $tid, $gConn, 7, 15);
 
             // שליפת קצב המטרה האישי של המתאמן מהדשבורד (לחישוב אזורי קצב)
             $stGoal = $conn->prepare("SELECT target_pace_sec FROM tl_runner_dashboard_goals WHERE runner_id = :rid LIMIT 1");
@@ -1143,7 +1273,7 @@ try {
 
             // שליפת מזהי אימונים שכבר נדחפו בעבר כדי למנוע כפילויות בעדכון אימון קיים
             $prevPushedByWid = array();
-            $stPrevP = $conn->prepare("SELECT plan_workout_id, garmin_workout_id, garmin_schedule_id FROM tl_garmin_pushed_workouts WHERE runner_id = :rid");
+            $stPrevP = $conn->prepare("SELECT plan_workout_id, garmin_workout_id, garmin_schedule_id FROM tl_garmin_pushed_workouts WHERE runner_id = :rid AND cleaned_at IS NULL");
             $stPrevP->execute(array(':rid' => $tid));
             while ($ppr = $stPrevP->fetch(PDO::FETCH_ASSOC)) {
                 $prevPushedByWid[(int)$ppr['plan_workout_id']] = $ppr;
@@ -1219,9 +1349,9 @@ try {
                 }
 
                 $stLog = $conn->prepare("
-                    INSERT INTO tl_garmin_pushed_workouts (runner_id, plan_workout_id, workout_date, garmin_workout_id, garmin_schedule_id)
-                    VALUES (:rid, :pwid, :wdt, :gwid, :gsid)
-                    ON DUPLICATE KEY UPDATE workout_date = VALUES(workout_date), garmin_workout_id = VALUES(garmin_workout_id), garmin_schedule_id = VALUES(garmin_schedule_id), pushed_at = NOW()
+                    INSERT INTO tl_garmin_pushed_workouts (runner_id, plan_workout_id, workout_date, garmin_workout_id, garmin_schedule_id, cleaned_at)
+                    VALUES (:rid, :pwid, :wdt, :gwid, :gsid, NULL)
+                    ON DUPLICATE KEY UPDATE workout_date = VALUES(workout_date), garmin_workout_id = VALUES(garmin_workout_id), garmin_schedule_id = VALUES(garmin_schedule_id), pushed_at = NOW(), cleaned_at = NULL
                 ");
                 $stLog->execute(array(
                     ':rid'  => $tid,
@@ -1253,9 +1383,23 @@ try {
             'status' => array('ecode' => 1, 'emessage' => ''),
             'data'   => array(
                 'pushed_count'      => $pushedCount,
+                'cleaned_old_count' => $cleanedOldCount,
                 'skipped_no_garmin' => $skippedNoGarmin,
                 'warnings'          => $errors
             )
+        ));
+        exit;
+    }
+
+    // 4ב. ניקוי יזום של אימוני Garmin ישנים (ברירת מחדל: מעל 7 ימים מתאריך האימון)
+    if ($action === 'cleanup_garmin_old') {
+        $days = isset($_POST['days']) ? max(1, (int)$_POST['days']) : 7;
+        $targetRid = (isset($_POST['runner_id']) && (int)$_POST['runner_id'] > 0 && $isStaff) ? (int)$_POST['runner_id'] : $loggedId;
+        $gConn = null;
+        $cleaned = tpCleanupExpiredGarminWorkouts($conn, $targetRid, $gConn, $days, 25);
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array('cleaned_count' => $cleaned, 'retention_days' => $days)
         ));
         exit;
     }
