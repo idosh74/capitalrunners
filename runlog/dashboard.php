@@ -840,12 +840,20 @@ function loadDashboardTrainingPlan(runnerId) {
 function renderDashboardTrainingPlan(tpData, runnerId) {
     var plans = tpData.plans || [];
     var snap = tpData.active_snapshot || null;
-    var canChange = (Number(runnerId) === Number(memberId)) || !!tpData.is_staff;
+    var isStaff = !!tpData.is_staff; // רק מאמן ואדמין רשאים לשייך או להחליף תוכנית אימון!
+    var canPushGarmin = (Number(runnerId) === Number(memberId)) || isStaff; // המתאמן עצמו (או מאמן/אדמין) יכול לדחוף את אימוני התוכנית המשויכת לשעון ה-Garmin שלו
     var $card = $('#dashTrainingPlanCard');
     var $mount = $('#dashTrainingPlanMount').empty();
 
-    if (!plans.length && !snap) {
-        if (tpData.is_staff) {
+    // אם למתאמן אין תוכנית משויכת כרגע:
+    // - מתאמן רגיל: לא מוצגת קוביית בחירת תוכנית כלל (השיוך נעשה ע"י המאמן/אדמין בלבד)
+    // - מאמן / אדמין: מוצג סרגל מהיר לשיוך המתאמן לתוכנית או מעבר לבניית תוכנית
+    if (!snap || !snap.plan) {
+        if (!isStaff) {
+            $card.hide();
+            return;
+        }
+        if (!plans.length) {
             $mount.html(
                 '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
                     '<div><strong style="font-family:Rubik,sans-serif; color:#2e1065; font-size:16px;">📋 תוכניות אימון קבוצתיות</strong>' +
@@ -854,50 +862,43 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
                 '</div>'
             );
             $card.show();
-        } else {
-            $card.hide();
+            return;
         }
+
+        var $selEmpty = $('<select id="dashQuickPlanSelect" class="rl_dash_select" style="min-width:210px;"></select>');
+        $selEmpty.append('<option value="0">-- בחר תוכנית לשיוך למתאמן --</option>');
+        $.each(plans, function (_, pl) {
+            $selEmpty.append($('<option></option>').val(pl.id).text(pl.plan_name + (pl.target_race_name ? (' (' + pl.target_race_name + ')') : '')));
+        });
+
+        var $emptyWrap = $('<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;"></div>');
+        $emptyWrap.append(
+            '<div>' +
+                '<strong style="font-family:Rubik,sans-serif; font-size:16.5px; color:#2e1065;">📋 שיוך מתאמן לתוכנית אימון (מאמן / אדמין)</strong>' +
+                '<div style="font-size:13.5px; color:#64748b; margin-top:2px;">למתאמן זה טרם שויכה תוכנית אימון. בחר תוכנית מהרשימה כדי לשייך אותו:</div>' +
+            '</div>'
+        );
+        var $pickRow = $('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"></div>');
+        var $applyBtn = $('<button type="button" class="rl_save_pill_btn">שייך לתוכנית ✓</button>');
+        $applyBtn.on('click', function () {
+            var chosen = parseInt($('#dashQuickPlanSelect').val(), 10) || 0;
+            if (!chosen) { alert('נא לבחור תוכנית מהרשימה.'); return; }
+            assignPlanFromDashboard(runnerId, chosen);
+        });
+        $pickRow.append($selEmpty, $applyBtn, '<a href="training_plans.php" class="rl_up_all_link">ניהול כל התוכניות ←</a>');
+        $emptyWrap.append($pickRow);
+        $mount.append($emptyWrap);
+        $card.show();
         return;
     }
 
     $card.show();
 
-    // בורר תוכנית אימון (אחת פעילה בכל רגע נתון)
-    var curPlanId = (snap && snap.plan) ? Number(snap.plan.id) : 0;
-    var $selHtml = $('<select id="dashQuickPlanSelect" class="rl_dash_select" style="min-width:210px;"></select>');
-    $selHtml.append('<option value="0">-- ללא תוכנית משויכת --</option>');
-    $.each(plans, function (_, pl) {
-        $selHtml.append($('<option></option>').val(pl.id).text(pl.plan_name + (pl.target_race_name ? (' (' + pl.target_race_name + ')') : '')));
-    });
-    $selHtml.val(String(curPlanId));
-
-    if (!snap || !snap.plan) {
-        var $emptyWrap = $('<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;"></div>');
-        $emptyWrap.append(
-            '<div>' +
-                '<strong style="font-family:Rubik,sans-serif; font-size:16.5px; color:#2e1065;">📋 בחירת תוכנית אימון אישית</strong>' +
-                '<div style="font-size:13.5px; color:#64748b; margin-top:2px;">בחר תוכנית אימון כדי לראות כאן מדי יום את האימון המתוכנן להיום ולשבוע הקרוב ולדחוף אותו לשעון ה-Garmin שלך:</div>' +
-            '</div>'
-        );
-        if (canChange) {
-            var $pickRow = $('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"></div>');
-            var $applyBtn = $('<button type="button" class="rl_save_pill_btn">שייך לתוכנית ✓</button>');
-            $applyBtn.on('click', function () {
-                var chosen = parseInt($('#dashQuickPlanSelect').val(), 10) || 0;
-                if (!chosen) { alert('נא לבחור תוכנית מהרשימה.'); return; }
-                assignPlanFromDashboard(runnerId, chosen);
-            });
-            $pickRow.append($selHtml, $applyBtn, '<a href="training_plans.php" class="rl_up_all_link">צפייה בכל התוכניות ←</a>');
-            $emptyWrap.append($pickRow);
-        }
-        $mount.append($emptyWrap);
-        return;
-    }
-
     var p = snap.plan;
+    var curPlanId = Number(p.id) || 0;
     var $topHead = $('<div class="rl_card_head rl_card_head_flex" style="margin-bottom:12px;"></div>');
     var $leftInfo = $('<div></div>');
-    $leftInfo.append($('<h2 class="rl_card_title" style="margin:0;"></h2>').text('📋 התוכנית שלי: ' + p.plan_name + ' (שבוע ' + p.current_week_num + ' מתוך ' + p.total_weeks + ')'));
+    $leftInfo.append($('<h2 class="rl_card_title" style="margin:0;"></h2>').text('📋 תוכנית האימונים: ' + p.plan_name + ' (שבוע ' + p.current_week_num + ' מתוך ' + p.total_weeks + ')'));
     $leftInfo.append($('<p class="rl_card_subtitle" style="margin:2px 0 0;"></p>').text('שבוע ' + snap.week_label + ' • סה״כ מתוכנן השבוע: ' + snap.planned_week_km + ' ק״מ'));
     $topHead.append($leftInfo);
 
@@ -907,11 +908,18 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
     var $nextW = $('<button type="button" class="rl_preset_btn" title="שבוע הבא בתוכנית">← שבוע הבא</button>').on('click', function () { gDashPlanWeekOffset++; loadDashboardTrainingPlan(runnerId); });
     $rightControls.append($prevW, $currW, $nextW);
 
-    if (canChange && plans.length > 0) {
+    // רק מאמן ואדמין רואים את בורר החלפת / הסרת השיוך של התוכנית
+    if (isStaff && plans.length > 0) {
+        var $selHtml = $('<select id="dashQuickPlanSelect" class="rl_dash_select" style="min-width:210px;" title="שינוי שיוך תוכנית (מאמן/אדמין בלבד)"></select>');
+        $selHtml.append('<option value="0">-- הסר שיוך מתוכנית --</option>');
+        $.each(plans, function (_, pl) {
+            $selHtml.append($('<option></option>').val(pl.id).text(pl.plan_name + (pl.target_race_name ? (' (' + pl.target_race_name + ')') : '')));
+        });
+        $selHtml.val(String(curPlanId));
         $selHtml.on('change', function () {
             var nextPid = parseInt($(this).val(), 10) || 0;
             if (nextPid === curPlanId) return;
-            var msg = nextPid > 0 ? 'לעבור לתוכנית האימון שנבחרה? (התוכנית הקודמת תוחלף ומרוץ המטרה יעודכן בדשבורד)' : 'לבטל את השיוך לתוכנית האימון הנוכחית?';
+            var msg = nextPid > 0 ? 'להעביר את המתאמן לתוכנית האימון שנבחרה? (התוכנית הקודמת תוחלף ומרוץ המטרה יעודכן בדשבורד)' : 'להסיר את שיוך המתאמן מתוכנית האימון הנוכחית?';
             if (!confirm(msg)) {
                 $(this).val(String(curPlanId));
                 return;
@@ -941,7 +949,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
         $todayBar.append('<div style="font-size:15px; font-weight:700;">🧘 היום (' + formatHebDayMonthYear(snap.today_date) + '): יום מנוחה / ללא אימון רשום בתוכנית</div>');
     }
 
-    if (canChange) {
+    if (canPushGarmin) {
         var $gBtns = $('<div style="display:flex; gap:7px; flex-wrap:wrap;"></div>');
         if (todayW.length) {
             var $pDay = $('<button type="button" class="rl_plan_garmin_btn">⌚ שלח אימון היום ל-Garmin</button>');
