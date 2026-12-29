@@ -182,6 +182,221 @@ function tpEnsureTables($conn) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
 }
 
+
+/**
+ * שליפת רשימת מרוצים עתידיים בלבד מתוך tl_races (כולל חיבור ל-tl_race_type להסקת מרחק אוטומטית)
+ */
+function tpLoadFutureOfficialRaces($conn) {
+    $out = array();
+    $seenKeys = array();
+
+    try {
+        $hasRaces = false;
+        $stChk = $conn->query("SHOW TABLES LIKE 'tl_races'");
+        if ($stChk && $stChk->fetchColumn() !== false) $hasRaces = true;
+
+        if ($hasRaces) {
+            $hasRaceType = false;
+            $stRt = $conn->query("SHOW TABLES LIKE 'tl_race_type'");
+            if ($stRt && $stRt->fetchColumn() !== false) $hasRaceType = true;
+
+            $rCols = array();
+            $stCols = $conn->query("SHOW COLUMNS FROM tl_races");
+            while ($stCols && ($cr = $stCols->fetch(PDO::FETCH_ASSOC))) {
+                $rCols[strtolower($cr['Field'])] = $cr['Field'];
+            }
+
+            $distSelect = "0 AS raw_dist";
+            foreach (array('distance', 'race_distance', 'distance_km', 'km') as $dc) {
+                if (isset($rCols[$dc])) {
+                    $distSelect = "COALESCE(tl_races.`" . $rCols[$dc] . "`, 0) AS raw_dist";
+                    break;
+                }
+            }
+
+            if ($hasRaceType && isset($rCols['type_id'])) {
+                $sql = "
+                    SELECT tl_races.id,
+                           tl_races.race_name AS base_name,
+                           COALESCE(tl_race_type.type, '') AS type_label,
+                           CONCAT(tl_races.race_name, COALESCE(CONCAT(' - ', tl_race_type.type), '')) AS full_name,
+                           DATE_FORMAT(tl_races.race_date, '%Y-%m-%d') AS race_date,
+                           $distSelect
+                    FROM tl_races
+                    LEFT JOIN tl_race_type ON tl_races.type_id = tl_race_type.id
+                    WHERE DATE(tl_races.race_date) >= CURDATE()
+                    ORDER BY tl_races.race_date ASC, tl_races.id ASC
+                    LIMIT 150
+                ";
+            } else {
+                $sql = "
+                    SELECT tl_races.id,
+                           tl_races.race_name AS base_name,
+                           '' AS type_label,
+                           tl_races.race_name AS full_name,
+                           DATE_FORMAT(tl_races.race_date, '%Y-%m-%d') AS race_date,
+                           $distSelect
+                    FROM tl_races
+                    WHERE DATE(tl_races.race_date) >= CURDATE()
+                    ORDER BY tl_races.race_date ASC, tl_races.id ASC
+                    LIMIT 150
+                ";
+            }
+
+            $st = $conn->query($sql);
+            while ($st && ($r = $st->fetch(PDO::FETCH_ASSOC))) {
+                $fullName = trim((string)$r['full_name']);
+                $baseName = trim((string)$r['base_name']);
+                $typeLbl  = trim((string)$r['type_label']);
+                $rDate    = trim((string)$r['race_date']);
+                if ($fullName === '' || $rDate === '' || $rDate < date('Y-m-d')) continue;
+
+                $distKm = (float)$r['raw_dist'];
+                if ($distKm <= 0) {
+                    $distKm = tpInferDistanceFromRaceText($typeLbl . ' ' . $fullName);
+                }
+
+                $dedupKey = mb_strtolower($baseName, 'UTF-8') . '|' . $rDate . '|' . round($distKm, 1);
+                $seenKeys[$dedupKey] = true;
+
+                $out[] = array(
+                    'id'            => (int)$r['id'],
+                    'race_name'     => $fullName,
+                    'base_name'     => $baseName !== '' ? $baseName : $fullName,
+                    'race_date'     => $rDate,
+                    'race_distance' => $distKm
+                );
+            }
+        }
+    } catch (Exception $e) {}
+
+    return $out;
+}
+
+function tpInferDistanceFromRaceText($txt) {
+    $txt = trim((string)$txt);
+    if (preg_match('/חצי\s*מרתון|21\.1|21\.097|half/iu', $txt)) return 21.097;
+    if (preg_match('/מרתון|42\.2|42\.195|marathon/iu', $txt)) return 42.195;
+    if (preg_match('/(?<!\d)15(?:\s*ק|\s*km|k|\b)/iu', $txt)) return 15.0;
+    if (preg_match('/(?<!\d)10(?:\s*ק|\s*km|k|\b)/iu', $txt)) return 10.0;
+    if (preg_match('/(?<!\d)5(?:\s*ק|\s*km|k|\b)/iu', $txt)) return 5.0;
+    if (preg_match('/(?<!\d)30(?:\s*ק|\s*km|k|\b)/iu', $txt)) return 30.0;
+    return 42.195;
+}
+
+/**
+ * יצירת מרוץ חדש בטבלת tl_races של המועדון (בצורה בטוחה ודינמית לפי עמודות הטבלה הקיימות)
+ */
+function tpCreateOfficialClubRace($conn, $raceName, $raceDate, $raceDistanceKm) {
+    $raceName = trim((string)$raceName);
+    $raceDate = trim((string)$raceDate);
+    $distKm   = (float)$raceDistanceKm > 0 ? (float)$raceDistanceKm : 42.195;
+
+    if ($raceName === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $raceDate)) {
+        return 0;
+    }
+
+    try {
+        $stChkTbl = $conn->query("SHOW TABLES LIKE 'tl_races'");
+        if (!$stChkTbl || $stChkTbl->fetchColumn() === false) {
+            return 0;
+        }
+
+        $colsMeta = array();
+        $stCols = $conn->query("SHOW COLUMNS FROM tl_races");
+        while ($stCols && ($c = $stCols->fetch(PDO::FETCH_ASSOC))) {
+            $colsMeta[strtolower($c['Field'])] = $c;
+        }
+        if (!isset($colsMeta['race_name']) || !isset($colsMeta['race_date'])) {
+            return 0;
+        }
+
+        // ניסיון להתאים type_id מתוך tl_race_type לפי המרחק שנבחר
+        $matchedTypeId = null;
+        if (isset($colsMeta['type_id'])) {
+            try {
+                $stRtTbl = $conn->query("SHOW TABLES LIKE 'tl_race_type'");
+                if ($stRtTbl && $stRtTbl->fetchColumn() !== false) {
+                    $stTypes = $conn->query("SELECT id, type FROM tl_race_type ORDER BY id ASC");
+                    $allTypes = $stTypes ? $stTypes->fetchAll(PDO::FETCH_ASSOC) : array();
+                    foreach ($allTypes as $tr) {
+                        $tLbl = (string)$tr['type'];
+                        if (abs($distKm - 21.097) < 0.3 && preg_match('/חצי|21/u', $tLbl)) { $matchedTypeId = (int)$tr['id']; break; }
+                        if (abs($distKm - 42.195) < 0.4 && preg_match('/מרתון|42/u', $tLbl) && !preg_match('/חצי/u', $tLbl)) { $matchedTypeId = (int)$tr['id']; break; }
+                        if (abs($distKm - 15.0) < 0.3 && preg_match('/15/u', $tLbl)) { $matchedTypeId = (int)$tr['id']; break; }
+                        if (abs($distKm - 10.0) < 0.3 && preg_match('/10/u', $tLbl)) { $matchedTypeId = (int)$tr['id']; break; }
+                        if (abs($distKm - 5.0) < 0.3 && preg_match('/(?<!1)5/u', $tLbl)) { $matchedTypeId = (int)$tr['id']; break; }
+                    }
+                    if ($matchedTypeId === null && !empty($allTypes)) {
+                        $matchedTypeId = (int)$allTypes[0]['id'];
+                    }
+                }
+            } catch (Exception $ignoreType) {}
+        }
+
+        // בדיקה אם המרוץ כבר קיים באותו תאריך כדי למנוע כפילויות
+        if ($matchedTypeId !== null && isset($colsMeta['type_id'])) {
+            $stEx = $conn->prepare("SELECT id FROM tl_races WHERE race_name = :rn AND DATE(race_date) = :rd AND type_id = :tid LIMIT 1");
+            $stEx->execute(array(':rn' => $raceName, ':rd' => $raceDate, ':tid' => $matchedTypeId));
+        } else {
+            $stEx = $conn->prepare("SELECT id FROM tl_races WHERE race_name = :rn AND DATE(race_date) = :rd LIMIT 1");
+            $stEx->execute(array(':rn' => $raceName, ':rd' => $raceDate));
+        }
+        $exRow = $stEx->fetch(PDO::FETCH_ASSOC);
+        if ($exRow && !empty($exRow['id'])) {
+            return (int)$exRow['id'];
+        }
+
+        $insCols = array();
+        $insPlaceholders = array();
+        $insParams = array();
+
+        foreach ($colsMeta as $lowName => $meta) {
+            $colReal = $meta['Field'];
+            $extra = strtolower((string)$meta['Extra']);
+            if (strpos($extra, 'auto_increment') !== false) continue;
+
+            if ($lowName === 'race_name') {
+                $insCols[] = "`$colReal`";
+                $insPlaceholders[] = ':race_name';
+                $insParams[':race_name'] = $raceName;
+            } elseif ($lowName === 'race_date') {
+                $insCols[] = "`$colReal`";
+                $insPlaceholders[] = ':race_date';
+                $insParams[':race_date'] = $raceDate;
+            } elseif ($lowName === 'type_id' && $matchedTypeId !== null) {
+                $insCols[] = "`$colReal`";
+                $insPlaceholders[] = ':type_id';
+                $insParams[':type_id'] = $matchedTypeId;
+            } elseif (in_array($lowName, array('distance', 'race_distance', 'distance_km', 'km'), true)) {
+                $insCols[] = "`$colReal`";
+                $insPlaceholders[] = ':dist_val';
+                $insParams[':dist_val'] = $distKm;
+            } elseif (strtoupper((string)$meta['Null']) === 'NO' && $meta['Default'] === null) {
+                // מילוי ערך ברירת מחדל בטוח לעמודת חובה ללא Default
+                $colType = strtolower((string)$meta['Type']);
+                $pKey = ':req_' . preg_replace('/[^a-z0-9_]/', '', $lowName);
+                $insCols[] = "`$colReal`";
+                $insPlaceholders[] = $pKey;
+                if (preg_match('/int|decimal|float|double|tinyint/', $colType)) {
+                    $insParams[$pKey] = 0;
+                } elseif (strpos($colType, 'date') !== false) {
+                    $insParams[$pKey] = $raceDate;
+                } else {
+                    $insParams[$pKey] = '';
+                }
+            }
+        }
+
+        $sqlIns = "INSERT INTO tl_races (" . implode(', ', $insCols) . ") VALUES (" . implode(', ', $insPlaceholders) . ")";
+        $stIns = $conn->prepare($sqlIns);
+        $stIns->execute($insParams);
+        return (int)$conn->lastInsertId();
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
 function tpRunTypeLabel($typeId) {
     $map = array(
         1  => 'ריצה קלה',
@@ -1038,6 +1253,8 @@ try {
         }
         $snapshot = tpLoadRunnerPlanSnapshot($conn, $targetRunnerId, $weekOffset);
 
+        $futureRaces = $isStaff ? tpLoadFutureOfficialRaces($conn) : array();
+
         echo json_encode(array(
             'status' => array('ecode' => 1, 'emessage' => ''),
             'data'   => array(
@@ -1046,6 +1263,7 @@ try {
                 'garmin_connected'     => ($garminConn !== null),
                 'garmin_auto_cleaned'  => $autoCleanedCount,
                 'plans'                => $plansList,
+                'official_races'       => $futureRaces,
                 'active_snapshot'      => $snapshot
             )
         ));
@@ -1110,10 +1328,7 @@ try {
             $stAllR = $conn->query("SELECT id, member_name FROM tl_runners WHERE COALESCE(m_show_profile, 1) = 1 ORDER BY member_name ASC");
             if ($stAllR) $allRunners = $stAllR->fetchAll(PDO::FETCH_ASSOC);
 
-            try {
-                $stRc = $conn->query("SELECT id, race_name, DATE(race_date) AS race_date FROM tl_races WHERE DATE(race_date) >= CURDATE() ORDER BY race_date ASC LIMIT 80");
-                if ($stRc) $officialRaces = $stRc->fetchAll(PDO::FETCH_ASSOC);
-            } catch (Exception $e) {}
+            $officialRaces = tpLoadFutureOfficialRaces($conn);
         }
 
         echo json_encode(array(
@@ -1411,6 +1626,37 @@ try {
         exit;
     }
 
+    // 4ג. יצירה מהירה של מרוץ עתידי חדש בלוח המרוצים מתוך בונה תוכנית האימונים
+    if ($action === 'create_official_race') {
+        $rName = isset($_POST['race_name']) ? trim((string)$_POST['race_name']) : '';
+        $rDate = isset($_POST['race_date']) ? trim((string)$_POST['race_date']) : '';
+        $rDist = (isset($_POST['race_distance']) && (float)$_POST['race_distance'] > 0) ? (float)$_POST['race_distance'] : 42.195;
+
+        if ($rName === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $rDate)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא להזין שם מרוץ ותאריך עתידי תקין.'), 'data' => null));
+            exit;
+        }
+        if ($rDate < date('Y-m-d')) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא לבחור תאריך עתידי למרוץ החדש.'), 'data' => null));
+            exit;
+        }
+
+        $newRaceId = tpCreateOfficialClubRace($conn, $rName, $rDate, $rDist);
+        $updatedRaces = tpLoadFutureOfficialRaces($conn);
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array(
+                'race_id'        => $newRaceId,
+                'race_name'      => $rName,
+                'race_date'      => $rDate,
+                'race_distance'  => $rDist,
+                'official_races' => $updatedRaces
+            )
+        ));
+        exit;
+    }
+
     // 5. יצירת / עדכון תוכנית אימון (כולל תקופה, מרוץ מטרה, תוכנית מרוץ ומרוצי ביניים — ניתן לעדכון גם תוך כדי התקופה!)
     if ($action === 'save_plan') {
         $planId    = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
@@ -1439,6 +1685,14 @@ try {
         $tRaceDate = (!empty($_POST['target_race_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$_POST['target_race_date']))) ? trim((string)$_POST['target_race_date']) : null;
         $tRaceDist = (isset($_POST['target_race_distance']) && (float)$_POST['target_race_distance'] > 0) ? (float)$_POST['target_race_distance'] : 42.195;
         $coachPlan = isset($_POST['coach_race_plan']) ? trim((string)$_POST['coach_race_plan']) : '';
+
+        // אם המאמן בחר ליצור מרוץ יעד חדש — נוסיף אותו גם לרשימת המרוצים הרשמית של המועדון (tl_races)
+        if (!empty($_POST['create_new_target_race']) && $tRaceName !== '' && $tRaceDate !== null) {
+            $createdRid = tpCreateOfficialClubRace($conn, $tRaceName, $tRaceDate, $tRaceDist);
+            if ($createdRid > 0) {
+                $tRaceId = $createdRid;
+            }
+        }
 
         if ($planId > 0) {
             $stUpd = $conn->prepare("
@@ -1486,6 +1740,9 @@ try {
                     $rd = (!empty($ir['race_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$ir['race_date']))) ? trim((string)$ir['race_date']) : null;
                     $dist = (isset($ir['race_distance']) && (float)$ir['race_distance'] > 0) ? (float)$ir['race_distance'] : 21.097;
                     $cn = isset($ir['coach_notes']) ? trim((string)$ir['coach_notes']) : '';
+                    if (!empty($ir['is_new_race']) && $rn !== '' && $rd !== null) {
+                        tpCreateOfficialClubRace($conn, $rn, $rd, $dist);
+                    }
                     $stIrIns->execute(array(':pid' => $planId, ':rn' => $rn, ':rd' => $rd, ':dist' => $dist, ':cn' => $cn));
                     $intermRacesSaved[] = array('race_name' => $rn, 'race_date' => $rd, 'race_distance' => $dist, 'coach_notes' => $cn);
                 }
