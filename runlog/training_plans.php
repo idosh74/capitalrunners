@@ -362,7 +362,7 @@ $isStaff = ($isCoach || $isAdmin);
 <main class="rl_dash_wrap tp_page">
     <header class="rl_dash_title_row">
         <div class="rl_dash_title_right">
-            <h1 class="rl_dash_h1">📋 תוכניות אימון • מועדון רצי הבירה</h1>
+            <h1 class="rl_dash_h1"><?php echo $isStaff ? '📋 ניהול תוכניות אימון • מועדון רצי הבירה' : '📋 תוכנית האימונים שלי • מועדון רצי הבירה'; ?></h1>
         </div>
         <div class="rl_dash_header_left" style="display:flex; gap:8px; flex-wrap:wrap;">
             <?php if ($isStaff) { ?>
@@ -376,18 +376,29 @@ $isStaff = ($isCoach || $isAdmin);
     <!-- באנר האימון שלי להיום והשבוע (כאשר המתאמן משויך לתוכנית) -->
     <section id="tpMyActiveHero" class="tp_today_hero" style="display:none;"></section>
 
-    <!-- גלריית תוכניות האימון לבחירה / החלפה / עריכה -->
-    <section class="rl_dash_card" style="margin-bottom:18px;">
+    <?php if ($isStaff) { ?>
+    <!-- גלריית ניהול תוכניות האימון ושיוך מתאמנים — למאמן ולאדמין בלבד -->
+    <section id="tpPlansGallerySection" class="rl_dash_card" style="margin-bottom:18px;">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <div>
-                <h2 class="rl_card_title" style="margin:0;">בחירת תוכנית אימון פעילה</h2>
-                <p class="rl_card_subtitle" style="margin:2px 0 0;">כל מתאמן יכול לבחור תוכנית אימון אחת שמשויכת אליו (וניתן להחליף תוכנית בכל עת). שינויים של המאמן מתעדכנים אצלך בזמן אמת.</p>
+                <h2 class="rl_card_title" style="margin:0;">ניהול תוכניות אימון ושיוך מתאמנים</h2>
+                <p class="rl_card_subtitle" style="margin:2px 0 0;">בניית תוכניות, עריכת אימונים ושיוך מתאמנים לתוכנית מתבצעים על ידי מאמן או אדמין בלבד. כל שינוי מתעדכן מיד בדשבורד של המתאמנים המשויכים.</p>
             </div>
         </div>
         <div id="tpPlansCardsGrid" class="tp_plans_grid">
             <div style="color:#64748b; padding:14px;">טוען תוכניות אימון...</div>
         </div>
     </section>
+    <?php } else { ?>
+    <!-- הודעה למתאמן שטרם שויך לתוכנית אימון ע"י המאמן -->
+    <section id="tpRunnerUnassignedNotice" class="rl_dash_card" style="display:none; text-align:center; padding:28px 20px; margin-bottom:18px;">
+        <div style="font-size:28px; margin-bottom:6px;">📋</div>
+        <h2 class="rl_card_title" style="margin:0 0 6px;">טרם שויכה לך תוכנית אימונים פעילה</h2>
+        <p class="rl_card_subtitle" style="margin:0 auto; max-width:520px; font-size:14.5px; line-height:1.55;">
+            השיוך לתוכנית אימונים מתבצע על ידי צוות המאמנים. ברגע שהמאמן ישייך אותך לתוכנית, יופיעו כאן ובדשבורד האישי לוח האימונים השבועי שלך וכפתורי הדחיפה לשעון ה-Garmin.
+        </p>
+    </section>
+    <?php } ?>
 
     <!-- תצוגת לוח התוכנית שנבחרה (פרטי מרוץ מטרה, מרוצי ביניים ולוח שבועי מלא הניתן לעריכה חיה ע"י המאמן) -->
     <section id="tpSelectedPlanWorkspace" class="rl_dash_card" style="display:none;">
@@ -395,6 +406,7 @@ $isStaff = ($isCoach || $isAdmin);
         <div id="tpPlanWeeksContainer"></div>
     </section>
 
+    <?php if ($isStaff) { ?>
     <!-- מודאל 1 (מאמן/אדמין): יצירה ועריכת פרטי תוכנית, תקופה, מרוץ מטרה ומרוצי ביניים -->
     <div id="tpPlanMetaModal" class="tp_modal_backdrop" onclick="if(event.target===this) $('#tpPlanMetaModal').hide();">
         <div class="tp_modal_box" style="max-width:680px;">
@@ -614,6 +626,7 @@ $isStaff = ($isCoach || $isAdmin);
             </div>
         </div>
     </div>
+    <?php } ?>
 </main>
 
 <script type="text/javascript">
@@ -677,6 +690,19 @@ function loadPlansOverview(preferPlanId) {
 
             renderMyActiveHero();
 
+            if (!IS_STAFF) {
+                var runnerPlanId = gTpState.myPlanId || 0;
+                gTpState.selectedPlanId = runnerPlanId;
+                if (runnerPlanId > 0) {
+                    $('#tpRunnerUnassignedNotice').hide();
+                    loadPlanFullDetail(runnerPlanId);
+                } else {
+                    $('#tpSelectedPlanWorkspace').hide();
+                    $('#tpRunnerUnassignedNotice').show();
+                }
+                return;
+            }
+
             var toOpen = preferPlanId || gTpState.selectedPlanId || gTpState.myPlanId || (gTpState.plans[0] ? Number(gTpState.plans[0].id) : 0);
             gTpState.selectedPlanId = toOpen;
             renderPlansCards();
@@ -725,12 +751,10 @@ function renderMyActiveHero() {
 }
 
 function renderPlansCards() {
+    if (!IS_STAFF) return;
     var $grid = $('#tpPlansCardsGrid').empty();
     if (!gTpState.plans.length) {
-        var msg = IS_STAFF
-            ? 'טרם נוצרו תוכניות אימון. לחץ למעלה על "➕ בניית תוכנית אימון חדשה" כדי ליצור את התוכנית הראשונה!'
-            : 'המאמן טרם פרסם תוכניות אימון פעילות לבחירה.';
-        $grid.html('<div style="grid-column:1/-1; padding:18px; text-align:center; color:#64748b; font-weight:700;">' + escTp(msg) + '</div>');
+        $grid.html('<div style="grid-column:1/-1; padding:18px; text-align:center; color:#64748b; font-weight:700;">טרם נוצרו תוכניות אימון. לחץ למעלה על "➕ בניית תוכנית אימון חדשה" כדי ליצור את התוכנית הראשונה!</div>');
         return;
     }
 
@@ -745,11 +769,12 @@ function renderPlansCards() {
 
         var $top = $('<div></div>');
         var $badges = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;"></div>');
+        var $leftBadges = $('<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"></div>');
+        $leftBadges.append($('<span class="tp_plan_badge"></span>').css({ borderRight: '4px solid ' + p.plan_color }).text('👥 ' + p.members_count + ' מתאמנים'));
         if (isMine) {
-            $badges.append('<span class="tp_plan_badge mine">✓ התוכנית שלי</span>');
-        } else {
-            $badges.append($('<span class="tp_plan_badge"></span>').css({ borderRight: '4px solid ' + p.plan_color }).text('👥 ' + p.members_count + ' מתאמנים'));
+            $leftBadges.append('<span class="tp_plan_badge mine">✓ משויך גם אליי</span>');
         }
+        $badges.append($leftBadges);
         $badges.append($('<span style="font-size:12px; color:#64748b; font-weight:700;"></span>').text(fmtDateShort(p.start_date) + ' – ' + fmtDateHeb(p.end_date)));
         $top.append($badges);
 
@@ -763,63 +788,34 @@ function renderPlansCards() {
         $card.append($top);
 
         var $foot = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:8px; border-top:1px solid #f3e8ff; flex-wrap:wrap;"></div>');
-        $foot.append('<span style="font-size:12px; font-weight:800; color:#5b21b6;">צפייה בלוח האימונים ↓</span>');
+        $foot.append('<span style="font-size:12px; font-weight:800; color:#5b21b6;">עריכת לוח האימונים ↓</span>');
 
         var $footActions = $('<div style="display:flex; align-items:center; gap:6px;"></div>');
-        if (isMine) {
-            var $unBtn = $('<button type="button" class="tp_btn" style="padding:4px 10px; font-size:12px;">בטל שיוך</button>');
-            $unBtn.on('click', function (e) {
-                e.stopPropagation();
-                assignSelfToPlan(0, '');
-            });
-            $footActions.append($unBtn);
-        } else {
-            var btnTxt = gTpState.myPlanId > 0 ? 'עבור לתוכנית זו' : 'שייך אותי לתוכנית ✓';
-            var $joinBtn = $('<button type="button" class="tp_btn tp_btn_primary" style="padding:4px 12px; font-size:12.5px;"></button>').text(btnTxt);
-            $joinBtn.on('click', function (e) {
-                e.stopPropagation();
-                assignSelfToPlan(pid, p.plan_name);
-            });
-            $footActions.append($joinBtn);
-        }
+        var $cardAssignBtn = $('<button type="button" class="tp_btn" style="padding:4px 11px; font-size:12px;" title="שיוך מתאמנים לתוכנית זו">👥 שיוך מתאמנים</button>');
+        $cardAssignBtn.on('click', function (e) {
+            e.stopPropagation();
+            gTpState.selectedPlanId = pid;
+            renderPlansCards();
+            loadPlanFullDetail(pid, true);
+        });
+        $footActions.append($cardAssignBtn);
 
-        if (IS_STAFF) {
-            var $cardDelBtn = $('<button type="button" class="tp_btn tp_btn_danger" style="padding:4px 9px; font-size:12px;" title="מחיקת תוכנית האימון">🗑️</button>');
-            $cardDelBtn.on('click', function (e) {
-                e.stopPropagation();
-                deletePlanById(pid, p.plan_name);
-            });
-            $footActions.append($cardDelBtn);
-        }
+        var $cardDelBtn = $('<button type="button" class="tp_btn tp_btn_danger" style="padding:4px 9px; font-size:12px;" title="מחיקת תוכנית האימון">🗑️</button>');
+        $cardDelBtn.on('click', function (e) {
+            e.stopPropagation();
+            deletePlanById(pid, p.plan_name);
+        });
+        $footActions.append($cardDelBtn);
         $foot.append($footActions);
 
         $card.append($foot);
         $card.on('click', function () {
             gTpState.selectedPlanId = pid;
             renderPlansCards();
-            loadPlanFullDetail(pid);
+            loadPlanFullDetail(pid, false);
         });
         $grid.append($card);
     });
-}
-
-function assignSelfToPlan(planId, planName) {
-    if (planId > 0 && gTpState.myPlanId > 0 && gTpState.myPlanId !== planId) {
-        if (!confirm('לעבור לתוכנית "' + planName + '"? (השיוך הקודם יוחלף בתוכנית זו, ומרוץ המטרה שלה יעודכן בדשבורד שלך)')) {
-            return;
-        }
-    }
-    $.post('php/training_plans_api.php', {
-        action: 'assign_plan',
-        plan_id: planId,
-        sync_races: 1
-    }, function (res) {
-        if (!res || !res.status || res.status.ecode !== 1) {
-            alert('השיוך נכשל: ' + (res && res.status ? res.status.emessage : ''));
-            return;
-        }
-        loadPlansOverview(planId || gTpState.selectedPlanId);
-    }, 'json');
 }
 
 function pushMyPlanToGarmin(scope, workoutId) {
@@ -837,7 +833,7 @@ function pushMyPlanToGarmin(scope, workoutId) {
     }, 'json');
 }
 
-function loadPlanFullDetail(planId) {
+function loadPlanFullDetail(planId, openAssignAfterLoad) {
     $.ajax({
         url: 'php/training_plans_api.php',
         dataType: 'json',
@@ -851,6 +847,9 @@ function loadPlanFullDetail(planId) {
             }
             $('#tpSelectedPlanWorkspace').show();
             renderSelectedPlanDetail();
+            if (openAssignAfterLoad && IS_STAFF) {
+                openAssignMembersModal();
+            }
         }
     });
 }
@@ -868,7 +867,7 @@ function renderSelectedPlanDetail() {
 
     var $info = $('<div></div>');
     $info.append($('<h2 style="margin:0 0 4px; font-family:\'Rubik\',sans-serif; font-size:21px; font-weight:800; color:#2e1065;"></h2>').text('📅 לוח אימונים: ' + p.plan_name));
-    var subMeta = 'תקופת התוכנית: ' + fmtDateHeb(p.start_date) + ' עד ' + fmtDateHeb(p.end_date) + ' • ' + members.length + ' מתאמנים משויכים';
+    var subMeta = 'תקופת התוכנית: ' + fmtDateHeb(p.start_date) + ' עד ' + fmtDateHeb(p.end_date) + (IS_STAFF ? (' • ' + members.length + ' מתאמנים משויכים') : '');
     if (p.target_race_name) {
         subMeta += ' • 🎯 מרוץ מטרה: ' + p.target_race_name + (p.target_race_date && p.target_race_date !== '0000-00-00' ? (' (' + fmtDateHeb(p.target_race_date) + ')') : '');
     }
