@@ -1104,6 +1104,43 @@ $(window).on('resize', function () {
 (function () {
     window.gGarminPendingCache = { items: [], defaultShoeId: 0 };
     var autoApproveHandled = false;
+    var mergeMode = false;
+    var mergeSelection = {};
+
+    function selectedMergeIds() {
+        var ids = [];
+        $.each(window.gGarminPendingCache.items, function (_, item) {
+            if (mergeSelection[item.id]) ids.push(Number(item.id));
+        });
+        return ids;
+    }
+
+    function prepareGarminMerge(ids) {
+        $.ajax({
+            url: 'php/garmin_pending_api.php',
+            type: 'POST',
+            dataType: 'json',
+            data: { action: 'prepare_merge', pending_ids: JSON.stringify(ids) },
+            success: function (res) {
+                if (!res || !res.status || Number(res.status.ecode) !== 1 || !res.data) {
+                    alert(res && res.status ? res.status.emessage : 'לא ניתן להכין את האימונים למיזוג.');
+                    return;
+                }
+                var tries = 0;
+                var waitTimer = setInterval(function () {
+                    tries++;
+                    if (typeof Calendar !== 'undefined' && $('#run_types option').length > 0) {
+                        clearInterval(waitTimer);
+                        Calendar.openGarminPendingDialog(res.data, window.gGarminPendingCache.defaultShoeId);
+                    } else if (tries >= 40) {
+                        clearInterval(waitTimer);
+                        alert('לא ניתן לפתוח את חלון האימון. יש לרענן ולנסות שוב.');
+                    }
+                }, 150);
+            },
+            error: function () { alert('לא ניתן להכין את האימונים למיזוג. יש לנסות שוב.'); }
+        });
+    }
 
     function fmtDurationHeb(sec) {
         sec = parseInt(sec, 10) || 0;
@@ -1282,7 +1319,11 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
         });
     };
 
-    window.refreshGarminPendingBanner = function () {
+    window.refreshGarminPendingBanner = function (resetMerge) {
+        if (resetMerge === true) {
+            mergeMode = false;
+            mergeSelection = {};
+        }
         $.ajax({
             url: 'php/garmin_pending_api.php',
             dataType: 'json',
@@ -1294,6 +1335,10 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
                 window.gGarminPendingCache.items = list;
                 window.gGarminPendingCache.defaultShoeId = Number(res.data.default_shoe_id || 0);
                 window.gGarminPendingCache.status = res.data;
+                if (!res.data.merge_enabled) {
+                    mergeMode = false;
+                    mergeSelection = {};
+                }
                 $(document).trigger('garminStatusLoaded', [res.data]);
 
                 var $tray = $('#garmin_pending_tray').empty();
@@ -1301,6 +1346,52 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
                     $tray.hide();
                     window.syncTopBannersLayout();
                     return;
+                }
+
+                var garminItems = $.grep(list, function (item) {
+                    return String(item.garmin_activity_id || '').indexOf('apple_') !== 0;
+                });
+                var updateMergeActions = null;
+                if (res.data.merge_enabled && garminItems.length) {
+                    var $mergeActions = $('<div class="rl_garmin_merge_actions"></div>');
+                    if (!mergeMode && garminItems.length >= 2) {
+                        $('<button type="button">מיזוג אימונים</button>').on('click', function () {
+                            mergeMode = true;
+                            mergeSelection = {};
+                            window.refreshGarminPendingBanner();
+                        }).appendTo($mergeActions);
+                    } else if (mergeMode) {
+                        var $continue = $('<button type="button">המשך למיזוג</button>').appendTo($mergeActions);
+                        var $message = $('<span class="rl_garmin_merge_message"></span>').appendTo($mergeActions);
+                        updateMergeActions = function () {
+                            var ids = selectedMergeIds();
+                            var day = null;
+                            var sameDay = true;
+                            $.each(list, function (_, item) {
+                                if (!mergeSelection[item.id]) return;
+                                if (day === null) day = item.run_day;
+                                else if (day !== item.run_day) sameDay = false;
+                            });
+                            $continue.prop('disabled', ids.length < 2 || !sameDay);
+                            $continue.text('המשך למיזוג (' + ids.length + ')');
+                            $message.text(sameDay ? 'בחרו לפחות שני אימוני Garmin מאותו יום.' : 'יש לבחור אימונים מאותו יום בלבד.');
+                        };
+                        $continue.on('click', function () {
+                            var ids = selectedMergeIds();
+                            var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1);
+                            if (page === 'runlog.php') {
+                                prepareGarminMerge(ids);
+                            } else {
+                                window.location.href = 'runlog.php?mergeGarmin=' + encodeURIComponent(ids.join(','));
+                            }
+                        });
+                        $('<button type="button">ביטול</button>').on('click', function () {
+                            mergeMode = false;
+                            mergeSelection = {};
+                            window.refreshGarminPendingBanner();
+                        }).appendTo($mergeActions);
+                    }
+                    $tray.append($mergeActions);
                 }
 
                 $.each(list, function (_, item) {
@@ -1316,24 +1407,72 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
                     var noun = isSwimItem ? 'נמצאה שחייה חדשה מהשעון' : (distVal > 0 ? 'נמצאה ריצה חדשה מהשעון' : 'נמצא אימון חדש מהשעון');
 
                     var $pill = $('<div class="rl_garmin_bubble" role="button" tabindex="0"></div>');
-var watchBrand = (String(item.garmin_activity_id || '').indexOf('apple_') === 0) ? 'APPLE WATCH' : 'GARMIN';
-$pill.append('<span class="rl_garmin_badge">' + watchBrand + '</span>');
+                    var isGarmin = String(item.garmin_activity_id || '').indexOf('apple_') !== 0;
+                    var isTestCopy = String(item.garmin_activity_id || '').indexOf('test_copy_') === 0;
+                    var watchBrand = !isGarmin ? 'APPLE WATCH' : (isTestCopy ? 'GARMIN TEST' : 'GARMIN');
+                    $pill.append($('<span class="rl_garmin_badge"></span>').text(watchBrand));
                     $pill.append(
                         $('<span class="rl_garmin_text"></span>').html(
                             noun + ' (<strong>' + summary + '</strong>) — לחץ להשלמת סוג אימון והערות'
                         )
                     );
-                    var $dismiss = $('<button type="button" class="rl_garmin_dismiss" title="התעלם מאימון זה">✕</button>');
-                    $dismiss.on('click', function (e) { window.dismissGarminPendingItem(item.id, e); });
-                    $pill.append($dismiss);
-
-                    $pill.on('click', function () { window.openGarminPendingItem(item.id); });
+                    if (mergeMode && isGarmin) {
+                        var $check = $('<input type="checkbox" class="rl_garmin_merge_check" aria-label="בחירת אימון למיזוג">');
+                        $check.prop('checked', !!mergeSelection[item.id]);
+                        $check.on('click', function (e) { e.stopPropagation(); }).on('change', function () {
+                            if (this.checked) mergeSelection[item.id] = true;
+                            else delete mergeSelection[item.id];
+                            updateMergeActions();
+                        });
+                        $pill.prepend($check);
+                        $pill.on('click', function () { $check.prop('checked', !$check.prop('checked')).trigger('change'); });
+                    } else {
+                        var $dismiss = $('<button type="button" class="rl_garmin_dismiss" title="התעלם מאימון זה">✕</button>');
+                        $dismiss.on('click', function (e) { window.dismissGarminPendingItem(item.id, e); });
+                        $pill.append($dismiss);
+                        $pill.on('click', function () { window.openGarminPendingItem(item.id); });
+                    }
+                    if (res.data.merge_test_enabled && isGarmin && !isTestCopy) {
+                        $('<button type="button" class="rl_garmin_test_copy">עותק לבדיקה</button>').on('click', function (e) {
+                            e.stopPropagation();
+                            if (!confirm('ליצור עותק בדיקה של האימון הממתין?')) return;
+                            $.ajax({
+                                url: 'php/garmin_pending_api.php',
+                                type: 'POST',
+                                dataType: 'json',
+                                data: { action: 'duplicate_for_merge_test', pending_id: item.id },
+                                success: function (reply) {
+                                    if (!reply || !reply.status || Number(reply.status.ecode) !== 1) {
+                                        alert(reply && reply.status ? reply.status.emessage : 'יצירת עותק הבדיקה נכשלה.');
+                                        return;
+                                    }
+                                    window.refreshGarminPendingBanner();
+                                },
+                                error: function () { alert('יצירת עותק הבדיקה נכשלה.'); }
+                            });
+                        }).appendTo($pill);
+                    }
                     $tray.append($pill);
                 });
 
+                if (mergeMode && res.data.merge_enabled && garminItems.length) updateMergeActions();
                 $tray.show();
                 window.syncTopBannersLayout();
 
+                if (!autoApproveHandled && res.data.merge_enabled && $('#create_update_event_dialog').length) {
+                    var mergeQuery = GarminMerge.parseQuery(window.location.search);
+                    if (mergeQuery) {
+                        autoApproveHandled = true;
+                        if (window.history && window.history.replaceState) {
+                            window.history.replaceState({}, document.title, window.location.pathname + mergeQuery.cleanQuery);
+                        }
+                        if (!mergeQuery.ids) {
+                            alert('בחירת האימונים למיזוג אינה תקינה. יש לבחור מחדש.');
+                        } else {
+                            prepareGarminMerge(mergeQuery.ids);
+                        }
+                    }
+                }
                 if (!autoApproveHandled && window.location.search.indexOf('approveGarmin=') !== -1) {
                     autoApproveHandled = true;
                     var m = window.location.search.match(/[?&]approveGarmin=(\d+)/);
