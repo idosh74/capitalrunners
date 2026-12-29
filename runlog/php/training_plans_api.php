@@ -1,0 +1,1399 @@
+<?php
+error_reporting(0);
+date_default_timezone_set('Asia/Jerusalem');
+
+if (file_exists(__DIR__ . '/ajax_page_init.php')) {
+    require_once __DIR__ . '/ajax_page_init.php';
+} elseif (file_exists(__DIR__ . '/html_page_init.php')) {
+    require_once __DIR__ . '/html_page_init.php';
+} else {
+    require_once 'constants.php';
+    require_once 'utils.php';
+}
+
+if (file_exists(__DIR__ . '/garmin_config.php')) {
+    require_once __DIR__ . '/garmin_config.php';
+}
+
+function tpGetConnection() {
+    if (file_exists(__DIR__ . '/db_secure_connect.php')) {
+        require_once __DIR__ . '/db_secure_connect.php';
+    }
+    if (function_exists('rlGetPdoConnection')) {
+        return rlGetPdoConnection();
+    }
+    if (function_exists('getConnection')) {
+        return getConnection();
+    }
+    throw new Exception('חיבור למסד הנתונים אינו זמין.');
+}
+
+function tpGetAuth($conn) {
+    global $memberAuthentication;
+    $runnerId = 0;
+    $isCoach = false;
+    $isAdmin = false;
+
+    if (isset($memberAuthentication) && is_object($memberAuthentication)) {
+        if (method_exists($memberAuthentication, 'getMemberId')) {
+            $runnerId = (int)$memberAuthentication->getMemberId();
+        }
+        if (method_exists($memberAuthentication, 'isCoach')) {
+            $isCoach = ((int)$memberAuthentication->isCoach() === 1);
+        }
+        if (method_exists($memberAuthentication, 'isAdmin')) {
+            $isAdmin = ((int)$memberAuthentication->isAdmin() === 1);
+        }
+    }
+    if ($runnerId <= 0) {
+        if (session_status() === PHP_SESSION_NONE) {
+            @session_start();
+        }
+        foreach (array('member_id', 'runner_id', 'user_id', 'logged_runner_id') as $k) {
+            if (!empty($_SESSION[$k]) && (int)$_SESSION[$k] > 0) {
+                $runnerId = (int)$_SESSION[$k];
+                break;
+            }
+        }
+    }
+    if ($runnerId > 0 && !$isCoach && !$isAdmin) {
+        try {
+            $st = $conn->prepare("SELECT * FROM tl_runners WHERE id = :id LIMIT 1");
+            $st->execute(array(':id' => $runnerId));
+            $r = $st->fetch(PDO::FETCH_ASSOC);
+            if ($r) {
+                foreach (array('m_is_coach', 'is_coach', 'coach') as $cc) {
+                    if (!empty($r[$cc])) $isCoach = true;
+                }
+                foreach (array('m_is_admin', 'is_admin', 'admin') as $ac) {
+                    if (!empty($r[$ac])) $isAdmin = true;
+                }
+            }
+        } catch (Exception $e) {}
+    }
+    return array(
+        'runner_id' => $runnerId,
+        'is_coach'  => $isCoach,
+        'is_admin'  => $isAdmin
+    );
+}
+
+function tpEnsureTables($conn) {
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_training_plans (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        plan_name VARCHAR(180) NOT NULL,
+        description TEXT NULL,
+        plan_color VARCHAR(24) NOT NULL DEFAULT '#6d28d9',
+        start_date DATE NOT NULL,
+        end_date DATE NOT NULL,
+        target_race_id INT NULL,
+        target_race_name VARCHAR(255) NOT NULL DEFAULT '',
+        target_race_date DATE NULL,
+        target_race_distance DECIMAL(6,3) NOT NULL DEFAULT 42.195,
+        coach_race_plan TEXT NULL,
+        is_active TINYINT(1) NOT NULL DEFAULT 1,
+        created_by INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_tp_dates (is_active, start_date, end_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_training_plan_races (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        plan_id INT NOT NULL,
+        race_name VARCHAR(255) NOT NULL,
+        race_date DATE NULL,
+        race_distance DECIMAL(6,3) NOT NULL DEFAULT 21.097,
+        coach_notes TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_tpr_plan (plan_id, race_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_training_plan_workouts (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        plan_id INT NOT NULL,
+        workout_date DATE NOT NULL,
+        run_type_id INT NOT NULL DEFAULT 1,
+        title VARCHAR(220) NOT NULL DEFAULT '',
+        planned_distance_km DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+        warmup_km DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+        cooldown_km DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+        repeats_count INT NOT NULL DEFAULT 0,
+        rep_distance_m INT NOT NULL DEFAULT 0,
+        rest_sec INT NOT NULL DEFAULT 0,
+        target_pace_hint VARCHAR(120) NOT NULL DEFAULT '',
+        details TEXT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_tpw_plan_date (plan_id, workout_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    // PRIMARY KEY על runner_id אוכף שבכל רגע נתון מתאמן משויך לתוכנית אחת בלבד!
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_plan_assignments (
+        runner_id INT NOT NULL PRIMARY KEY,
+        plan_id INT NOT NULL,
+        assigned_by INT NOT NULL DEFAULT 0,
+        assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_rpa_plan (plan_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_garmin_pushed_workouts (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        runner_id INT NOT NULL,
+        plan_workout_id INT NOT NULL,
+        workout_date DATE NOT NULL,
+        garmin_workout_id VARCHAR(64) NOT NULL DEFAULT '',
+        garmin_schedule_id VARCHAR(64) NOT NULL DEFAULT '',
+        pushed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_gpw_runner_pw (runner_id, plan_workout_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    // וידוא טבלאות הדשבורד לסנכרון מרוץ מטרה ומרוצי ביניים
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_dashboard_goals (
+        runner_id INT NOT NULL PRIMARY KEY,
+        weekly_km_goal DECIMAL(6,1) NOT NULL DEFAULT 80.0,
+        target_pace_sec INT NOT NULL DEFAULT 270,
+        target_race_id INT NULL,
+        target_race_name VARCHAR(255) NOT NULL DEFAULT '',
+        target_race_date DATE NULL,
+        target_race_distance DECIMAL(6,3) NOT NULL DEFAULT 42.195,
+        coach_race_plan TEXT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_secondary_races (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        runner_id INT NOT NULL,
+        race_name VARCHAR(255) NOT NULL,
+        race_date DATE NULL,
+        race_distance DECIMAL(6,3) NOT NULL DEFAULT 21.097,
+        target_pace_sec INT NOT NULL DEFAULT 0,
+        coach_notes TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sec_runner (runner_id, race_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+function tpRunTypeLabel($typeId) {
+    $map = array(
+        1  => 'ריצה קלה',
+        2  => 'ריצת קצב בינוני',
+        3  => 'הפוגות',
+        4  => 'ריצת קצב',
+        5  => 'אימון עליות',
+        6  => 'ריצה ארוכה',
+        7  => 'פארטלק',
+        8  => 'תחרות',
+        9  => 'ספורט אחר',
+        10 => 'אימון שבוטל',
+        11 => 'יום מנוחה',
+        12 => 'ריצת שטח',
+        13 => 'אימון כח',
+        14 => 'שחייה',
+        15 => 'קרוספיט',
+        16 => 'פילאטיס מכשירים'
+    );
+    return isset($map[(int)$typeId]) ? $map[(int)$typeId] : 'אימון ריצה';
+}
+
+function tpFormatPace($sec) {
+    if ($sec <= 0) return '';
+    $m = (int)floor($sec / 60);
+    $s = (int)round($sec % 60);
+    if ($s === 60) { $m++; $s = 0; }
+    return $m . ':' . ($s < 10 ? '0' : '') . $s;
+}
+
+function tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $runnerId) {
+    $runnerId = (int)$runnerId;
+    if ($runnerId <= 0 || !$planRow) return;
+
+    $tName = trim((string)$planRow['target_race_name']);
+    $tDate = (!empty($planRow['target_race_date']) && $planRow['target_race_date'] !== '0000-00-00') ? $planRow['target_race_date'] : null;
+    $tDist = (float)$planRow['target_race_distance'] > 0 ? (float)$planRow['target_race_distance'] : 42.195;
+    $tId   = !empty($planRow['target_race_id']) ? (int)$planRow['target_race_id'] : null;
+    $cPlan = trim((string)$planRow['coach_race_plan']);
+
+    if ($tName !== '' || $cPlan !== '') {
+        $stEx = $conn->prepare("SELECT weekly_km_goal, target_pace_sec, target_race_name, coach_race_plan FROM tl_runner_dashboard_goals WHERE runner_id = :rid LIMIT 1");
+        $stEx->execute(array(':rid' => $runnerId));
+        $ex = $stEx->fetch(PDO::FETCH_ASSOC);
+
+        $wkm  = ($ex && (float)$ex['weekly_km_goal'] > 0) ? (float)$ex['weekly_km_goal'] : 80.0;
+        $psec = ($ex && (int)$ex['target_pace_sec'] > 0) ? (int)$ex['target_pace_sec'] : 270;
+        $finalName = ($tName !== '') ? $tName : ($ex ? (string)$ex['target_race_name'] : '');
+        $finalPlan = ($cPlan !== '') ? $cPlan : ($ex ? (string)$ex['coach_race_plan'] : '');
+
+        $stUp = $conn->prepare("
+            INSERT INTO tl_runner_dashboard_goals
+                (runner_id, weekly_km_goal, target_pace_sec, target_race_id, target_race_name, target_race_date, target_race_distance, coach_race_plan)
+            VALUES
+                (:rid, :wkm, :psec, :tid, :tname, :tdate, :tdist, :cplan)
+            ON DUPLICATE KEY UPDATE
+                target_race_id = VALUES(target_race_id),
+                target_race_name = VALUES(target_race_name),
+                target_race_date = VALUES(target_race_date),
+                target_race_distance = VALUES(target_race_distance),
+                coach_race_plan = VALUES(coach_race_plan)
+        ");
+        $stUp->execute(array(
+            ':rid'   => $runnerId,
+            ':wkm'   => $wkm,
+            ':psec'  => $psec,
+            ':tid'   => $tId,
+            ':tname' => $finalName,
+            ':tdate' => $tDate,
+            ':tdist' => $tDist,
+            ':cplan' => $finalPlan
+        ));
+    }
+
+    // סנכרון מרוצי הביניים של התוכנית אל tl_runner_secondary_races (ללא יצירת כפילויות)
+    if (!empty($intermRaces)) {
+        $stChk = $conn->prepare("SELECT id FROM tl_runner_secondary_races WHERE runner_id = :rid AND race_name = :rn AND COALESCE(race_date, '') = COALESCE(:rd, '') LIMIT 1");
+        $stIns = $conn->prepare("INSERT INTO tl_runner_secondary_races (runner_id, race_name, race_date, race_distance, target_pace_sec, coach_notes) VALUES (:rid, :rn, :rd, :dist, 0, :cn)");
+        $stUpd = $conn->prepare("UPDATE tl_runner_secondary_races SET race_distance = :dist, coach_notes = CASE WHEN :cn <> '' THEN :cn2 ELSE coach_notes END WHERE id = :id");
+
+        foreach ($intermRaces as $ir) {
+            $rn = trim((string)$ir['race_name']);
+            if ($rn === '') continue;
+            $rd = (!empty($ir['race_date']) && $ir['race_date'] !== '0000-00-00') ? $ir['race_date'] : null;
+            $dist = (float)$ir['race_distance'] > 0 ? (float)$ir['race_distance'] : 21.097;
+            $cn = isset($ir['coach_notes']) ? trim((string)$ir['coach_notes']) : '';
+
+            $stChk->execute(array(':rid' => $runnerId, ':rn' => $rn, ':rd' => $rd));
+            $found = $stChk->fetch(PDO::FETCH_ASSOC);
+            if ($found) {
+                $stUpd->execute(array(':dist' => $dist, ':cn' => $cn, ':cn2' => $cn, ':id' => (int)$found['id']));
+            } else {
+                $stIns->execute(array(':rid' => $runnerId, ':rn' => $rn, ':rd' => $rd, ':dist' => $dist, ':cn' => $cn));
+            }
+        }
+    }
+}
+
+function tpLoadRunnerPlanSnapshot($conn, $runnerId, $weekOffset = 0) {
+    $runnerId = (int)$runnerId;
+    if ($runnerId <= 0) return null;
+
+    $stAss = $conn->prepare("
+        SELECT a.plan_id, a.assigned_at, p.*
+        FROM tl_runner_plan_assignments a
+        INNER JOIN tl_training_plans p ON p.id = a.plan_id
+        WHERE a.runner_id = :rid
+        LIMIT 1
+    ");
+    $stAss->execute(array(':rid' => $runnerId));
+    $plan = $stAss->fetch(PDO::FETCH_ASSOC);
+    if (!$plan) return null;
+
+    $planId = (int)$plan['id'];
+    $todayIso = date('Y-m-d');
+    $todayTs = strtotime($todayIso . ' 12:00:00');
+    $dow = (int)date('w', $todayTs);
+    $weekSunTs = $todayTs - ($dow * 86400) + ((int)$weekOffset * 7 * 86400);
+    $weekSatTs = $weekSunTs + (6 * 86400);
+    $weekStartIso = date('Y-m-d', $weekSunTs);
+    $weekEndIso = date('Y-m-d', $weekSatTs);
+
+    // חישוב מספר השבוע בתוך התוכנית
+    $pStartTs = strtotime($plan['start_date'] . ' 12:00:00');
+    $pEndTs   = strtotime($plan['end_date'] . ' 12:00:00');
+    $totalWeeks = max(1, (int)ceil((($pEndTs - $pStartTs) / 86400 + 1) / 7));
+    $currentWeekNum = max(1, min($totalWeeks, (int)floor(($weekSunTs - $pStartTs) / (7 * 86400)) + 1));
+
+    // אימונים מתוכננים לשבוע זה + אימון היום ומחר
+    $stW = $conn->prepare("
+        SELECT *
+        FROM tl_training_plan_workouts
+        WHERE plan_id = :pid
+          AND (
+              (workout_date >= :ws AND workout_date <= :we)
+              OR workout_date = :td
+              OR workout_date = :tm
+          )
+        ORDER BY workout_date ASC, id ASC
+    ");
+    $tomorrowIso = date('Y-m-d', $todayTs + 86400);
+    $stW->execute(array(
+        ':pid' => $planId,
+        ':ws'  => $weekStartIso,
+        ':we'  => $weekEndIso,
+        ':td'  => $todayIso,
+        ':tm'  => $tomorrowIso
+    ));
+    $rawWorkouts = $stW->fetchAll(PDO::FETCH_ASSOC);
+
+    // בדיקת אימונים שהמתאמן כבר ביצע והזין ביומן (tl_events) באותם ימים
+    $doneByDate = array();
+    try {
+        $stDone = $conn->prepare("
+            SELECT DATE(run_date) AS d,
+                   SUM(COALESCE(run_distance,0) + COALESCE(warmup_distance,0) + COALESCE(cooldown_distance,0)) AS km,
+                   COUNT(*) AS cnt
+            FROM tl_events
+            WHERE runner_id = :rid
+              AND DATE(run_date) >= :ws AND DATE(run_date) <= :we
+              AND run_type_id NOT IN (10, 11)
+            GROUP BY DATE(run_date)
+        ");
+        $stDone->execute(array(':rid' => $runnerId, ':ws' => $weekStartIso, ':we' => $weekEndIso));
+        while ($dr = $stDone->fetch(PDO::FETCH_ASSOC)) {
+            $doneByDate[$dr['d']] = array('km' => round((float)$dr['km'], 1), 'cnt' => (int)$dr['cnt']);
+        }
+    } catch (Exception $e) {}
+
+    // בדיקת אילו אימונים כבר נשלחו ל-Garmin עבור מתאמן זה
+    $pushedMap = array();
+    try {
+        $stP = $conn->prepare("SELECT plan_workout_id, pushed_at FROM tl_garmin_pushed_workouts WHERE runner_id = :rid");
+        $stP->execute(array(':rid' => $runnerId));
+        while ($pr = $stP->fetch(PDO::FETCH_ASSOC)) {
+            $pushedMap[(int)$pr['plan_workout_id']] = $pr['pushed_at'];
+        }
+    } catch (Exception $e) {}
+
+    $byDate = array();
+    $todayWorkouts = array();
+    $tomorrowWorkouts = array();
+
+    foreach ($rawWorkouts as $w) {
+        $wid = (int)$w['id'];
+        $dt  = $w['workout_date'];
+        $item = array(
+            'id'                  => $wid,
+            'plan_id'             => $planId,
+            'workout_date'        => $dt,
+            'run_type_id'         => (int)$w['run_type_id'],
+            'run_type_label'      => tpRunTypeLabel($w['run_type_id']),
+            'title'               => $w['title'] !== '' ? $w['title'] : tpRunTypeLabel($w['run_type_id']),
+            'planned_distance_km' => round((float)$w['planned_distance_km'], 2),
+            'warmup_km'           => round((float)$w['warmup_km'], 2),
+            'cooldown_km'         => round((float)$w['cooldown_km'], 2),
+            'repeats_count'       => (int)$w['repeats_count'],
+            'rep_distance_m'      => (int)$w['rep_distance_m'],
+            'rest_sec'            => (int)$w['rest_sec'],
+            'target_pace_hint'    => (string)$w['target_pace_hint'],
+            'details'             => (string)$w['details'],
+            'logged_done'         => isset($doneByDate[$dt]),
+            'logged_km'           => isset($doneByDate[$dt]) ? $doneByDate[$dt]['km'] : 0,
+            'garmin_pushed_at'    => isset($pushedMap[$wid]) ? $pushedMap[$wid] : ''
+        );
+        if ($dt >= $weekStartIso && $dt <= $weekEndIso) {
+            if (!isset($byDate[$dt])) $byDate[$dt] = array();
+            $byDate[$dt][] = $item;
+        }
+        if ($dt === $todayIso) $todayWorkouts[] = $item;
+        if ($dt === $tomorrowIso) $tomorrowWorkouts[] = $item;
+    }
+
+    $hebDays = array('ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת');
+    $weekDaysOut = array();
+    $plannedWeekKm = 0.0;
+    for ($d = 0; $d < 7; $d++) {
+        $curTs = $weekSunTs + ($d * 86400);
+        $curIso = date('Y-m-d', $curTs);
+        $dayItems = isset($byDate[$curIso]) ? $byDate[$curIso] : array();
+        foreach ($dayItems as $di) {
+            $plannedWeekKm += (float)$di['planned_distance_km'];
+        }
+        $weekDaysOut[] = array(
+            'date'         => $curIso,
+            'date_short'   => date('d/m', $curTs),
+            'day_name'     => $hebDays[$d],
+            'is_today'     => ($curIso === $todayIso),
+            'logged_done'  => isset($doneByDate[$curIso]),
+            'logged_km'    => isset($doneByDate[$curIso]) ? $doneByDate[$curIso]['km'] : 0,
+            'workouts'     => $dayItems
+        );
+    }
+
+    // מרוצי ביניים של התוכנית
+    $stIr = $conn->prepare("SELECT id, race_name, DATE_FORMAT(race_date, '%Y-%m-%d') AS race_date, race_distance, COALESCE(coach_notes, '') AS coach_notes FROM tl_training_plan_races WHERE plan_id = :pid ORDER BY (race_date IS NULL) ASC, race_date ASC");
+    $stIr->execute(array(':pid' => $planId));
+    $intermRaces = $stIr->fetchAll(PDO::FETCH_ASSOC);
+
+    return array(
+        'plan' => array(
+            'id'                   => $planId,
+            'plan_name'            => $plan['plan_name'],
+            'description'          => (string)$plan['description'],
+            'plan_color'           => $plan['plan_color'],
+            'start_date'           => $plan['start_date'],
+            'end_date'             => $plan['end_date'],
+            'target_race_name'     => (string)$plan['target_race_name'],
+            'target_race_date'     => ($plan['target_race_date'] && $plan['target_race_date'] !== '0000-00-00') ? $plan['target_race_date'] : '',
+            'target_race_distance' => (float)$plan['target_race_distance'],
+            'coach_race_plan'      => (string)$plan['coach_race_plan'],
+            'total_weeks'          => $totalWeeks,
+            'current_week_num'     => $currentWeekNum
+        ),
+        'intermediate_races' => $intermRaces,
+        'week_start'         => $weekStartIso,
+        'week_end'           => $weekEndIso,
+        'week_label'         => date('d/m', $weekSunTs) . ' – ' . date('d/m/Y', $weekSatTs),
+        'week_offset'        => (int)$weekOffset,
+        'planned_week_km'    => round($plannedWeekKm, 1),
+        'today_date'         => $todayIso,
+        'today_workouts'     => $todayWorkouts,
+        'tomorrow_workouts'  => $tomorrowWorkouts,
+        'week_days'          => $weekDaysOut
+    );
+}
+
+/**
+ * בניית מבנה JSON תקני של Garmin Training API v2 עבור אימון מתוכנן
+ */
+function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
+    $rtype = (int)$workoutRow['run_type_id'];
+    $title = trim((string)$workoutRow['title']);
+    if ($title === '') $title = tpRunTypeLabel($rtype);
+
+    $totalKm  = max(0, (float)$workoutRow['planned_distance_km']);
+    $warmKm   = max(0, (float)$workoutRow['warmup_km']);
+    $coolKm   = max(0, (float)$workoutRow['cooldown_km']);
+    $reps     = max(0, (int)$workoutRow['repeats_count']);
+    $repDistM = max(0, (int)$workoutRow['rep_distance_m']);
+    $restSec  = max(0, (int)$workoutRow['rest_sec']);
+    $details  = trim((string)$workoutRow['details']);
+    $paceHint = trim((string)$workoutRow['target_pace_hint']);
+
+    // אם המאמן כתב בטקסט תבנית כמו 6x1000 או 8X400 ולא מילא שדות חזרות מפורשים — נזהה אוטומטית!
+    if ($reps <= 0 && preg_match('/(\d{1,2})\s*[xX×*]\s*(\d{3,4})/', $title . ' ' . $details, $m)) {
+        $reps = (int)$m[1];
+        $repDistM = (int)$m[2];
+        if ($restSec <= 0) $restSec = ($repDistM >= 1000) ? 90 : 60;
+        if ($warmKm <= 0 && $totalKm >= 6) $warmKm = 2.0;
+        if ($coolKm <= 0 && $totalKm >= 6) $coolKm = 2.0;
+    }
+
+    // חישוב טווח מהירות מטרה ב-m/s אם יש רמז קצב מפורש (למשל 4:00 או 3:55-4:05)
+    $speedLow = null;
+    $speedHigh = null;
+    if (preg_match('/(\d{1,2}):([0-5]\d)\s*[\-–]\s*(\d{1,2}):([0-5]\d)/', $paceHint . ' ' . $details, $pm)) {
+        $p1 = ((int)$pm[1] * 60) + (int)$pm[2];
+        $p2 = ((int)$pm[3] * 60) + (int)$pm[4];
+        $fastSec = min($p1, $p2);
+        $slowSec = max($p1, $p2);
+        if ($fastSec >= 140 && $slowSec <= 700) {
+            $speedLow  = round(1000.0 / $slowSec, 3);
+            $speedHigh = round(1000.0 / $fastSec, 3);
+        }
+    } elseif (preg_match('/(\d{1,2}):([0-5]\d)/', $paceHint, $pm1)) {
+        $pMid = ((int)$pm1[1] * 60) + (int)$pm1[2];
+        if ($pMid >= 140 && $pMid <= 700) {
+            $speedLow  = round(1000.0 / ($pMid + 5), 3);
+            $speedHigh = round(1000.0 / max(130, $pMid - 5), 3);
+        }
+    }
+
+    $steps = array();
+    $order = 1;
+
+    if ($warmKm > 0) {
+        $steps[] = array(
+            'type'               => 'WorkoutStep',
+            'stepOrder'          => $order++,
+            'intensity'          => 'WARMUP',
+            'description'        => 'חימום',
+            'durationType'       => 'DISTANCE',
+            'durationValue'      => round($warmKm * 1000),
+            'durationValueType'  => 'METER',
+            'targetType'         => 'OPEN'
+        );
+    }
+
+    if ($reps > 0 && $repDistM > 0) {
+        $workStep = array(
+            'type'              => 'WorkoutStep',
+            'stepOrder'         => 1,
+            'intensity'         => 'INTERVAL',
+            'description'       => $paceHint !== '' ? $paceHint : 'מקטע איכות',
+            'durationType'      => 'DISTANCE',
+            'durationValue'     => $repDistM,
+            'durationValueType' => 'METER',
+            'targetType'        => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
+        );
+        if ($speedLow && $speedHigh) {
+            $workStep['targetValueLow']  = $speedLow;
+            $workStep['targetValueHigh'] = $speedHigh;
+        }
+        $innerSteps = array($workStep);
+        if ($restSec > 0) {
+            $innerSteps[] = array(
+                'type'              => 'WorkoutStep',
+                'stepOrder'         => 2,
+                'intensity'         => 'RECOVERY',
+                'description'       => 'התאוששות',
+                'durationType'      => 'TIME',
+                'durationValue'     => $restSec,
+                'durationValueType' => 'SECOND',
+                'targetType'        => 'OPEN'
+            );
+        }
+        $steps[] = array(
+            'type'            => 'WorkoutRepeatStep',
+            'stepOrder'       => $order++,
+            'repeatType'      => 'REPEAT_UNTIL_STEPS_CMPLT',
+            'repeatValue'     => $reps,
+            'steps'           => $innerSteps
+        );
+    } else {
+        $mainKm = max(0.0, $totalKm - $warmKm - $coolKm);
+        if ($mainKm <= 0 && $totalKm > 0) $mainKm = $totalKm;
+        $mainStep = array(
+            'type'          => 'WorkoutStep',
+            'stepOrder'     => $order++,
+            'intensity'     => 'ACTIVE',
+            'description'   => mb_substr($details !== '' ? $details : $title, 0, 120, 'UTF-8'),
+            'durationType'  => ($mainKm > 0) ? 'DISTANCE' : 'OPEN',
+            'targetType'    => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
+        );
+        if ($mainKm > 0) {
+            $mainStep['durationValue']     = round($mainKm * 1000);
+            $mainStep['durationValueType'] = 'METER';
+        }
+        if ($speedLow && $speedHigh) {
+            $mainStep['targetValueLow']  = $speedLow;
+            $mainStep['targetValueHigh'] = $speedHigh;
+        }
+        $steps[] = $mainStep;
+    }
+
+    if ($coolKm > 0) {
+        $steps[] = array(
+            'type'               => 'WorkoutStep',
+            'stepOrder'          => $order++,
+            'intensity'          => 'COOLDOWN',
+            'description'        => 'שחרור',
+            'durationType'       => 'DISTANCE',
+            'durationValue'      => round($coolKm * 1000),
+            'durationValueType'  => 'METER',
+            'targetType'         => 'OPEN'
+        );
+    }
+
+    $descFull = trim(($paceHint !== '' ? ('קצב יעד: ' . $paceHint . "\n") : '') . $details);
+
+    return array(
+        'workoutName' => 'רצי הבירה: ' . $title,
+        'description' => mb_substr($descFull, 0, 480, 'UTF-8'),
+        'sport'       => 'RUNNING',
+        'steps'       => $steps
+    );
+}
+
+/**
+ * קריאה חתומה אל Garmin Training API (תומך גם ב-OAuth 2.0 Bearer וגם ב-OAuth 1.0a HMAC-SHA1)
+ */
+function tpCallGarminTrainingApi($method, $url, $jsonPayload, $garminConnRow, &$httpCodeOut, &$rawRespOut) {
+    $httpCodeOut = 0;
+    $rawRespOut = '';
+    if (!function_exists('curl_init')) {
+        $rawRespOut = 'הרחבת cURL אינה זמינה בשרת.';
+        return false;
+    }
+
+    // זיהוי מפתחות האפליקציה מקבועים ב-garmin_config.php
+    $consumerKey = '';
+    $consumerSecret = '';
+    foreach (array('GARMIN_CONSUMER_KEY', 'GARMIN_CLIENT_ID', 'RL_GARMIN_CONSUMER_KEY') as $ck) {
+        if (defined($ck) && constant($ck) !== '') { $consumerKey = constant($ck); break; }
+    }
+    foreach (array('GARMIN_CONSUMER_SECRET', 'GARMIN_CLIENT_SECRET', 'RL_GARMIN_CONSUMER_SECRET') as $cs) {
+        if (defined($cs) && constant($cs) !== '') { $consumerSecret = constant($cs); break; }
+    }
+
+    // זיהוי הטוקן של המתאמן מתוך שורת החיבור של גרמין במסד הנתונים
+    $accessToken = '';
+    $tokenSecret = '';
+    foreach (array('access_token', 'oauth_token', 'user_access_token', 'token') as $tk) {
+        if (!empty($garminConnRow[$tk])) { $accessToken = trim((string)$garminConnRow[$tk]); break; }
+    }
+    foreach (array('token_secret', 'oauth_token_secret', 'access_token_secret') as $ts) {
+        if (!empty($garminConnRow[$ts])) { $tokenSecret = trim((string)$garminConnRow[$ts]); break; }
+    }
+
+    if ($accessToken === '') {
+        $rawRespOut = 'לא נמצא טוקן גישה פעיל לשעון Garmin עבור מתאמן זה.';
+        return false;
+    }
+
+    $headers = array('Content-Type: application/json', 'Accept: application/json');
+
+    // אם קיים token_secret נחתום ב-OAuth 1.0a; אחרת OAuth 2.0 Bearer (Garmin OAuth2 PKCE)
+    if ($tokenSecret !== '' && $consumerKey !== '' && $consumerSecret !== '') {
+        $oauthParams = array(
+            'oauth_consumer_key'     => $consumerKey,
+            'oauth_nonce'            => bin2hex(openssl_random_pseudo_bytes(12)),
+            'oauth_signature_method' => 'HMAC-SHA1',
+            'oauth_timestamp'        => (string)time(),
+            'oauth_token'            => $accessToken,
+            'oauth_version'          => '1.0'
+        );
+        ksort($oauthParams);
+        $paramPairs = array();
+        foreach ($oauthParams as $k => $v) {
+            $paramPairs[] = rawurlencode($k) . '=' . rawurlencode($v);
+        }
+        $baseUrl = strtok($url, '?');
+        $baseString = strtoupper($method) . '&' . rawurlencode($baseUrl) . '&' . rawurlencode(implode('&', $paramPairs));
+        $signingKey = rawurlencode($consumerSecret) . '&' . rawurlencode($tokenSecret);
+        $oauthParams['oauth_signature'] = base64_encode(hash_hmac('sha1', $baseString, $signingKey, true));
+
+        $authHeaderParts = array();
+        foreach ($oauthParams as $k => $v) {
+            $authHeaderParts[] = rawurlencode($k) . '="' . rawurlencode($v) . '"';
+        }
+        $headers[] = 'Authorization: OAuth ' . implode(', ', $authHeaderParts);
+    } else {
+        $headers[] = 'Authorization: Bearer ' . $accessToken;
+    }
+
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    if ($jsonPayload !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($jsonPayload, JSON_UNESCAPED_UNICODE));
+    }
+    $rawRespOut = (string)curl_exec($ch);
+    $httpCodeOut = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return ($httpCodeOut >= 200 && $httpCodeOut < 300);
+}
+
+function tpFindRunnerGarminConnection($conn, $runnerId) {
+    $candidates = array('tl_garmin_connections', 'tl_garmin_tokens', 'tl_garmin_users');
+    foreach ($candidates as $tbl) {
+        try {
+            $stChk = $conn->query("SHOW TABLES LIKE " . $conn->quote($tbl));
+            if (!$stChk || $stChk->fetchColumn() === false) continue;
+
+            $cols = array();
+            $stC = $conn->query("SHOW COLUMNS FROM `$tbl`");
+            while ($stC && ($cr = $stC->fetch(PDO::FETCH_ASSOC))) {
+                $cols[$cr['Field']] = true;
+            }
+            $ridCol = isset($cols['runner_id']) ? 'runner_id' : (isset($cols['member_id']) ? 'member_id' : (isset($cols['user_id']) ? 'user_id' : ''));
+            if ($ridCol === '') continue;
+
+            $activeCond = isset($cols['is_active']) ? ' AND is_active = 1' : (isset($cols['connected']) ? ' AND connected = 1' : '');
+            $st = $conn->prepare("SELECT * FROM `$tbl` WHERE `$ridCol` = :rid $activeCond LIMIT 1");
+            $st->execute(array(':rid' => (int)$runnerId));
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            if ($row) return $row;
+        } catch (Exception $e) {}
+    }
+    return null;
+}
+
+// === ייצוא קובץ יומן (.ICS) של אימוני התוכנית לשעון / ליומן גוגל ואפל ===
+if (isset($_GET['action']) && $_GET['action'] === 'export_ics') {
+    try {
+        $conn = tpGetConnection();
+        $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $conn->exec("SET NAMES utf8");
+        tpEnsureTables($conn);
+        $auth = tpGetAuth($conn);
+        if ($auth['runner_id'] <= 0) {
+            http_response_code(403);
+            exit('Unauthorized');
+        }
+        $targetRid = isset($_GET['runner_id']) ? (int)$_GET['runner_id'] : $auth['runner_id'];
+        if ($targetRid !== $auth['runner_id'] && !$auth['is_coach'] && !$auth['is_admin']) {
+            $targetRid = $auth['runner_id'];
+        }
+        $stAss = $conn->prepare("SELECT p.* FROM tl_runner_plan_assignments a INNER JOIN tl_training_plans p ON p.id = a.plan_id WHERE a.runner_id = :rid LIMIT 1");
+        $stAss->execute(array(':rid' => $targetRid));
+        $plan = $stAss->fetch(PDO::FETCH_ASSOC);
+        if (!$plan) {
+            exit('No active plan assigned');
+        }
+        $scope = isset($_GET['scope']) ? $_GET['scope'] : 'upcoming';
+        $whereDate = ($scope === 'all') ? '' : " AND workout_date >= CURDATE()";
+        $stW = $conn->prepare("SELECT * FROM tl_training_plan_workouts WHERE plan_id = :pid $whereDate ORDER BY workout_date ASC");
+        $stW->execute(array(':pid' => (int)$plan['id']));
+        $workouts = $stW->fetchAll(PDO::FETCH_ASSOC);
+
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="capital-runners-plan-' . (int)$plan['id'] . '.ics"');
+
+        $lines = array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Capital Runners Jerusalem//Training Plans//HE',
+            'CALSCALE:GREGORIAN',
+            'X-WR-CALNAME:' . str_replace(array("\r", "\n"), ' ', $plan['plan_name'])
+        );
+        foreach ($workouts as $w) {
+            $dtClean = str_replace('-', '', $w['workout_date']);
+            $dtNext  = date('Ymd', strtotime($w['workout_date'] . ' +1 day'));
+            $ttl = ($w['title'] !== '' ? $w['title'] : tpRunTypeLabel($w['run_type_id']));
+            if ((float)$w['planned_distance_km'] > 0) {
+                $ttl .= ' (' . round((float)$w['planned_distance_km'], 1) . ' ק"מ)';
+            }
+            $desc = trim(($w['target_pace_hint'] ? 'קצב יעד: ' . $w['target_pace_hint'] . '\n' : '') . str_replace(array("\r\n", "\n"), '\n', (string)$w['details']));
+            $lines[] = 'BEGIN:VEVENT';
+            $lines[] = 'UID:cpr-plan-' . (int)$plan['id'] . '-w-' . (int)$w['id'] . '@cp-runners.com';
+            $lines[] = 'DTSTAMP:' . gmdate('Ymd\THis\Z');
+            $lines[] = 'DTSTART;VALUE=DATE:' . $dtClean;
+            $lines[] = 'DTEND;VALUE=DATE:' . $dtNext;
+            $lines[] = 'SUMMARY:🏃 ' . str_replace(array("\r", "\n", ','), array(' ', ' ', '\,'), $ttl);
+            if ($desc !== '') {
+                $lines[] = 'DESCRIPTION:' . str_replace(',', '\,', $desc);
+            }
+            $lines[] = 'END:VEVENT';
+        }
+        $lines[] = 'END:VCALENDAR';
+        echo implode("\r\n", $lines);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        exit('Error generating ICS');
+    }
+}
+
+header('Content-Type: application/json; charset=utf-8');
+
+try {
+    $conn = tpGetConnection();
+    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $conn->exec("SET NAMES utf8");
+    tpEnsureTables($conn);
+
+    $auth = tpGetAuth($conn);
+    if ($auth['runner_id'] <= 0) {
+        http_response_code(403);
+        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'יש להתחבר למערכת.'), 'data' => null));
+        exit;
+    }
+
+    $loggedId = (int)$auth['runner_id'];
+    $isStaff  = ($auth['is_coach'] || $auth['is_admin']);
+    $action   = isset($_REQUEST['action']) ? trim((string)$_REQUEST['action']) : 'list_plans';
+
+    // 1. רשימת כל התוכניות + תמונת מצב (היום והשבוע) של המתאמן הנבחר
+    if ($action === 'list_plans' || $action === 'my_plan_snapshot') {
+        $targetRunnerId = isset($_REQUEST['runner_id']) && (int)$_REQUEST['runner_id'] > 0 ? (int)$_REQUEST['runner_id'] : $loggedId;
+        if ($targetRunnerId !== $loggedId && !$isStaff) {
+            $targetRunnerId = $loggedId;
+        }
+        $weekOffset = isset($_REQUEST['week_offset']) ? (int)$_REQUEST['week_offset'] : 0;
+
+        $wherePlans = $isStaff ? '' : 'WHERE p.is_active = 1';
+        $stPlans = $conn->query("
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM tl_runner_plan_assignments a WHERE a.plan_id = p.id) AS members_count,
+                   (SELECT COUNT(*) FROM tl_training_plan_workouts w WHERE w.plan_id = p.id) AS workouts_count
+            FROM tl_training_plans p
+            $wherePlans
+            ORDER BY p.is_active DESC, p.start_date DESC, p.id DESC
+        ");
+        $plansList = array();
+        while ($stPlans && ($pr = $stPlans->fetch(PDO::FETCH_ASSOC))) {
+            $pid = (int)$pr['id'];
+            $plansList[] = array(
+                'id'                   => $pid,
+                'plan_name'            => $pr['plan_name'],
+                'description'          => (string)$pr['description'],
+                'plan_color'           => $pr['plan_color'],
+                'start_date'           => $pr['start_date'],
+                'end_date'             => $pr['end_date'],
+                'target_race_id'       => $pr['target_race_id'] ? (int)$pr['target_race_id'] : 0,
+                'target_race_name'     => (string)$pr['target_race_name'],
+                'target_race_date'     => ($pr['target_race_date'] && $pr['target_race_date'] !== '0000-00-00') ? $pr['target_race_date'] : '',
+                'target_race_distance' => (float)$pr['target_race_distance'],
+                'coach_race_plan'      => (string)$pr['coach_race_plan'],
+                'is_active'            => (int)$pr['is_active'],
+                'members_count'        => (int)$pr['members_count'],
+                'workouts_count'       => (int)$pr['workouts_count']
+            );
+        }
+
+        $snapshot = tpLoadRunnerPlanSnapshot($conn, $targetRunnerId, $weekOffset);
+        $garminConn = tpFindRunnerGarminConnection($conn, $targetRunnerId);
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array(
+                'is_staff'         => $isStaff,
+                'runner_id'        => $targetRunnerId,
+                'garmin_connected' => ($garminConn !== null),
+                'plans'            => $plansList,
+                'active_snapshot'  => $snapshot
+            )
+        ));
+        exit;
+    }
+
+    // 2. שליפת פירוט מלא של תוכנית אימון (כל השבועות, האימונים, מרוצי הביניים והמתאמנים המשויכים)
+    if ($action === 'get_plan_detail') {
+        $planId = isset($_REQUEST['plan_id']) ? (int)$_REQUEST['plan_id'] : 0;
+        if ($planId <= 0) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'מזהה תוכנית לא תקין.'), 'data' => null));
+            exit;
+        }
+        $stP = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :id LIMIT 1");
+        $stP->execute(array(':id' => $planId));
+        $plan = $stP->fetch(PDO::FETCH_ASSOC);
+        if (!$plan || (!$isStaff && (int)$plan['is_active'] !== 1)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'התוכנית לא נמצאה.'), 'data' => null));
+            exit;
+        }
+
+        $stIr = $conn->prepare("SELECT id, race_name, DATE_FORMAT(race_date, '%Y-%m-%d') AS race_date, race_distance, COALESCE(coach_notes, '') AS coach_notes FROM tl_training_plan_races WHERE plan_id = :pid ORDER BY (race_date IS NULL) ASC, race_date ASC, id ASC");
+        $stIr->execute(array(':pid' => $planId));
+        $intermRaces = $stIr->fetchAll(PDO::FETCH_ASSOC);
+
+        $stW = $conn->prepare("SELECT * FROM tl_training_plan_workouts WHERE plan_id = :pid ORDER BY workout_date ASC, id ASC");
+        $stW->execute(array(':pid' => $planId));
+        $workouts = array();
+        while ($w = $stW->fetch(PDO::FETCH_ASSOC)) {
+            $workouts[] = array(
+                'id'                  => (int)$w['id'],
+                'plan_id'             => $planId,
+                'workout_date'        => $w['workout_date'],
+                'run_type_id'         => (int)$w['run_type_id'],
+                'run_type_label'      => tpRunTypeLabel($w['run_type_id']),
+                'title'               => $w['title'] !== '' ? $w['title'] : tpRunTypeLabel($w['run_type_id']),
+                'planned_distance_km' => round((float)$w['planned_distance_km'], 2),
+                'warmup_km'           => round((float)$w['warmup_km'], 2),
+                'cooldown_km'         => round((float)$w['cooldown_km'], 2),
+                'repeats_count'       => (int)$w['repeats_count'],
+                'rep_distance_m'      => (int)$w['rep_distance_m'],
+                'rest_sec'            => (int)$w['rest_sec'],
+                'target_pace_hint'    => (string)$w['target_pace_hint'],
+                'details'             => (string)$w['details']
+            );
+        }
+
+        $stM = $conn->prepare("
+            SELECT a.runner_id, r.member_name
+            FROM tl_runner_plan_assignments a
+            INNER JOIN tl_runners r ON r.id = a.runner_id
+            WHERE a.plan_id = :pid
+            ORDER BY r.member_name ASC
+        ");
+        $stM->execute(array(':pid' => $planId));
+        $assignedMembers = $stM->fetchAll(PDO::FETCH_ASSOC);
+
+        // למאמן/אדמין נשלח גם את רשימת כל המתאמנים הפעילים ולוח המרוצים לבחירה נוחה
+        $allRunners = array();
+        $officialRaces = array();
+        if ($isStaff) {
+            $stAllR = $conn->query("SELECT id, member_name FROM tl_runners WHERE COALESCE(m_show_profile, 1) = 1 ORDER BY member_name ASC");
+            if ($stAllR) $allRunners = $stAllR->fetchAll(PDO::FETCH_ASSOC);
+
+            try {
+                $stRc = $conn->query("SELECT id, race_name, DATE(race_date) AS race_date FROM tl_races WHERE DATE(race_date) >= CURDATE() ORDER BY race_date ASC LIMIT 80");
+                if ($stRc) $officialRaces = $stRc->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Exception $e) {}
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array(
+                'plan'               => $plan,
+                'intermediate_races' => $intermRaces,
+                'workouts'           => $workouts,
+                'assigned_members'   => $assignedMembers,
+                'all_runners'        => $allRunners,
+                'official_races'     => $officialRaces
+            )
+        ));
+        exit;
+    }
+
+    // 3. שיוך / החלפת / ביטול שיוך תוכנית למתאמן (ע"י המתאמן לעצמו, או ע"י מאמן למתאמן בודד / קבוצה שלמה!)
+    if ($action === 'assign_plan') {
+        $planId = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0; // 0 = הסרת שיוך מתוכנית
+        $syncRaces = !isset($_POST['sync_races']) || ((int)$_POST['sync_races'] === 1);
+
+        $rawIds = isset($_POST['runner_ids']) ? trim((string)$_POST['runner_ids']) : '';
+        $targetIds = array();
+        if ($rawIds !== '') {
+            foreach (explode(',', $rawIds) as $p) {
+                $iv = (int)trim($p);
+                if ($iv > 0) $targetIds[$iv] = $iv;
+            }
+        } elseif (isset($_POST['runner_id']) && (int)$_POST['runner_id'] > 0) {
+            $iv = (int)$_POST['runner_id'];
+            $targetIds[$iv] = $iv;
+        } else {
+            $targetIds[$loggedId] = $loggedId;
+        }
+
+        // אבטחת הרשאות: מתאמן רגיל רשאי לשייך או להחליף תוכנית אך ורק לעצמו
+        foreach ($targetIds as $tid) {
+            if ($tid !== $loggedId && !$isStaff) {
+                echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'אין הרשאה לשייך תוכנית למתאמן אחר.'), 'data' => null));
+                exit;
+            }
+        }
+
+        if ($planId <= 0) {
+            $stDel = $conn->prepare("DELETE FROM tl_runner_plan_assignments WHERE runner_id = :rid");
+            foreach ($targetIds as $tid) {
+                $stDel->execute(array(':rid' => $tid));
+            }
+            echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('unassigned' => count($targetIds))));
+            exit;
+        }
+
+        $stChkP = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :pid LIMIT 1");
+        $stChkP->execute(array(':pid' => $planId));
+        $planRow = $stChkP->fetch(PDO::FETCH_ASSOC);
+        if (!$planRow || (!$isStaff && (int)$planRow['is_active'] !== 1)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'תוכנית האימון המבוקשת לא נמצאה.'), 'data' => null));
+            exit;
+        }
+
+        $stIr = $conn->prepare("SELECT * FROM tl_training_plan_races WHERE plan_id = :pid");
+        $stIr->execute(array(':pid' => $planId));
+        $intermRaces = $stIr->fetchAll(PDO::FETCH_ASSOC);
+
+        // בזכות PRIMARY KEY (runner_id), שיוך חדש מחליף אוטומטית כל תוכנית קודמת — מתאמן תמיד בתוכנית אחת בלבד!
+        $stAssign = $conn->prepare("
+            INSERT INTO tl_runner_plan_assignments (runner_id, plan_id, assigned_by)
+            VALUES (:rid, :pid, :by)
+            ON DUPLICATE KEY UPDATE plan_id = VALUES(plan_id), assigned_by = VALUES(assigned_by), assigned_at = NOW()
+        ");
+
+        foreach ($targetIds as $tid) {
+            $stAssign->execute(array(':rid' => $tid, ':pid' => $planId, ':by' => $loggedId));
+            if ($syncRaces) {
+                tpSyncPlanRacesToRunnerDashboard($conn, $planRow, $intermRaces, $tid);
+            }
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array(
+                'assigned_count' => count($targetIds),
+                'plan_id'        => $planId,
+                'plan_name'      => $planRow['plan_name']
+            )
+        ));
+        exit;
+    }
+
+    // 4. דחיפת אימון מתוכנן (היום / מחר / כל השבוע הקרוב) ישירות לשעון Garmin של המתאמן!
+    if ($action === 'push_to_garmin') {
+        $scope = isset($_POST['scope']) ? trim((string)$_POST['scope']) : 'day'; // 'day' | 'week'
+        $planWorkoutId = isset($_POST['plan_workout_id']) ? (int)$_POST['plan_workout_id'] : 0;
+
+        $rawIds = isset($_POST['runner_ids']) ? trim((string)$_POST['runner_ids']) : '';
+        $targetIds = array();
+        if ($rawIds !== '' && $isStaff) {
+            foreach (explode(',', $rawIds) as $p) {
+                $iv = (int)trim($p);
+                if ($iv > 0) $targetIds[$iv] = $iv;
+            }
+        } elseif (isset($_POST['runner_id']) && (int)$_POST['runner_id'] > 0) {
+            $iv = (int)$_POST['runner_id'];
+            if ($iv !== $loggedId && !$isStaff) $iv = $loggedId;
+            $targetIds[$iv] = $iv;
+        } else {
+            $targetIds[$loggedId] = $loggedId;
+        }
+
+        $pushedCount = 0;
+        $skippedNoGarmin = 0;
+        $errors = array();
+
+        foreach ($targetIds as $tid) {
+            $gConn = tpFindRunnerGarminConnection($conn, $tid);
+            if (!$gConn) {
+                $skippedNoGarmin++;
+                continue;
+            }
+
+            // שליפת קצב המטרה האישי של המתאמן מהדשבורד (לחישוב אזורי קצב)
+            $stGoal = $conn->prepare("SELECT target_pace_sec FROM tl_runner_dashboard_goals WHERE runner_id = :rid LIMIT 1");
+            $stGoal->execute(array(':rid' => $tid));
+            $gPaceRow = $stGoal->fetch(PDO::FETCH_ASSOC);
+            $runnerPaceSec = ($gPaceRow && (int)$gPaceRow['target_pace_sec'] > 0) ? (int)$gPaceRow['target_pace_sec'] : 270;
+
+            // שליפת האימונים לדחיפה לפי התוכנית המשויכת למתאמן
+            $workoutsToPush = array();
+            if ($planWorkoutId > 0) {
+                $stW = $conn->prepare("
+                    SELECT w.*
+                    FROM tl_training_plan_workouts w
+                    INNER JOIN tl_runner_plan_assignments a ON a.plan_id = w.plan_id AND a.runner_id = :rid
+                    WHERE w.id = :wid
+                    LIMIT 1
+                ");
+                $stW->execute(array(':rid' => $tid, ':wid' => $planWorkoutId));
+                $wOne = $stW->fetch(PDO::FETCH_ASSOC);
+                if ($wOne) $workoutsToPush[] = $wOne;
+            } else {
+                $endRange = ($scope === 'week') ? date('Y-m-d', strtotime('+6 days')) : date('Y-m-d');
+                $stW = $conn->prepare("
+                    SELECT w.*
+                    FROM tl_training_plan_workouts w
+                    INNER JOIN tl_runner_plan_assignments a ON a.plan_id = w.plan_id AND a.runner_id = :rid
+                    WHERE w.workout_date >= CURDATE() AND w.workout_date <= :ed
+                      AND w.run_type_id NOT IN (10, 11)
+                    ORDER BY w.workout_date ASC
+                ");
+                $stW->execute(array(':rid' => $tid, ':ed' => $endRange));
+                $workoutsToPush = $stW->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            foreach ($workoutsToPush as $wk) {
+                $payload = tpBuildGarminWorkoutPayload($wk, $runnerPaceSec);
+                $httpCode = 0;
+                $rawResp = '';
+                $okCreate = tpCallGarminTrainingApi('POST', 'https://apis.garmin.com/workoutportal/workout/v2', $payload, $gConn, $httpCode, $rawResp);
+
+                if (!$okCreate) {
+                    if ($httpCode === 401 || $httpCode === 403) {
+                        $errors[] = 'שרת Garmin החזיר קוד ' . $httpCode . ' — יש לוודא שבפורטל המפתחים של Garmin מופעלת הרשאת Training API עבור המפתח שלך, ושהמתאמן אישר חיבור מחדש עם הרשאת אימונים.';
+                    } else {
+                        $errors[] = 'שגיאת תקשורת מול Garmin Training API (קוד ' . $httpCode . ').';
+                    }
+                    break;
+                }
+
+                $decoded = @json_decode($rawResp, true);
+                $gWorkoutId = (is_array($decoded) && !empty($decoded['workoutId'])) ? (string)$decoded['workoutId'] : '';
+                $gSchedId = '';
+
+                // שיבוץ האימון לתאריך המדויק ביומן Garmin Connect של המתאמן
+                if ($gWorkoutId !== '') {
+                    $schedPayload = array(
+                        'workoutId' => $gWorkoutId,
+                        'date'      => $wk['workout_date']
+                    );
+                    $sCode = 0;
+                    $sResp = '';
+                    if (tpCallGarminTrainingApi('POST', 'https://apis.garmin.com/training-api/schedule/', $schedPayload, $gConn, $sCode, $sResp)) {
+                        $sDec = @json_decode($sResp, true);
+                        if (is_array($sDec) && !empty($sDec['workoutScheduleId'])) {
+                            $gSchedId = (string)$sDec['workoutScheduleId'];
+                        }
+                    }
+                }
+
+                $stLog = $conn->prepare("
+                    INSERT INTO tl_garmin_pushed_workouts (runner_id, plan_workout_id, workout_date, garmin_workout_id, garmin_schedule_id)
+                    VALUES (:rid, :pwid, :wdt, :gwid, :gsid)
+                    ON DUPLICATE KEY UPDATE workout_date = VALUES(workout_date), garmin_workout_id = VALUES(garmin_workout_id), garmin_schedule_id = VALUES(garmin_schedule_id), pushed_at = NOW()
+                ");
+                $stLog->execute(array(
+                    ':rid'  => $tid,
+                    ':pwid' => (int)$wk['id'],
+                    ':wdt'  => $wk['workout_date'],
+                    ':gwid' => $gWorkoutId,
+                    ':gsid' => $gSchedId
+                ));
+                $pushedCount++;
+            }
+        }
+
+        if ($pushedCount === 0 && !empty($errors)) {
+            echo json_encode(array(
+                'status' => array('ecode' => 0, 'emessage' => $errors[0]),
+                'data'   => array('pushed_count' => 0, 'skipped_no_garmin' => $skippedNoGarmin)
+            ));
+            exit;
+        }
+        if ($pushedCount === 0 && $skippedNoGarmin > 0) {
+            echo json_encode(array(
+                'status' => array('ecode' => 0, 'emessage' => 'שעון Garmin טרם חובר בחשבון זה (ניתן לחבר בלחיצה מהדשבורד או לייצא קובץ יומן .ICS).'),
+                'data'   => array('pushed_count' => 0, 'skipped_no_garmin' => $skippedNoGarmin)
+            ));
+            exit;
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array(
+                'pushed_count'      => $pushedCount,
+                'skipped_no_garmin' => $skippedNoGarmin,
+                'warnings'          => $errors
+            )
+        ));
+        exit;
+    }
+
+    // === מכאן והלאה: פעולות עריכת ובניית תוכניות אימון (מורשות למאמן ואדמין בלבד!) ===
+    if (!$isStaff) {
+        http_response_code(403);
+        echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'פעולה זו מורשית למאמנים ולמנהלים בלבד.'), 'data' => null));
+        exit;
+    }
+
+    // 5. יצירת / עדכון תוכנית אימון (כולל תקופה, מרוץ מטרה, תוכנית מרוץ ומרוצי ביניים — ניתן לעדכון גם תוך כדי התקופה!)
+    if ($action === 'save_plan') {
+        $planId    = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
+        $planName  = isset($_POST['plan_name']) ? trim((string)$_POST['plan_name']) : '';
+        $desc      = isset($_POST['description']) ? trim((string)$_POST['description']) : '';
+        $color     = isset($_POST['plan_color']) ? trim((string)$_POST['plan_color']) : '#6d28d9';
+        $startDate = isset($_POST['start_date']) ? trim((string)$_POST['start_date']) : '';
+        $endDate   = isset($_POST['end_date']) ? trim((string)$_POST['end_date']) : '';
+        $isActive  = (!isset($_POST['is_active']) || (int)$_POST['is_active'] === 1) ? 1 : 0;
+
+        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color)) $color = '#6d28d9';
+        if ($planName === '') {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא להזין שם לתוכנית האימון.'), 'data' => null));
+            exit;
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא להזין תאריך התחלה ותאריך סיום תקינים לתקופת התוכנית.'), 'data' => null));
+            exit;
+        }
+        if ($endDate < $startDate) {
+            $tmp = $startDate; $startDate = $endDate; $endDate = $tmp;
+        }
+
+        $tRaceId   = !empty($_POST['target_race_id']) ? (int)$_POST['target_race_id'] : null;
+        $tRaceName = isset($_POST['target_race_name']) ? trim((string)$_POST['target_race_name']) : '';
+        $tRaceDate = (!empty($_POST['target_race_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$_POST['target_race_date']))) ? trim((string)$_POST['target_race_date']) : null;
+        $tRaceDist = (isset($_POST['target_race_distance']) && (float)$_POST['target_race_distance'] > 0) ? (float)$_POST['target_race_distance'] : 42.195;
+        $coachPlan = isset($_POST['coach_race_plan']) ? trim((string)$_POST['coach_race_plan']) : '';
+
+        if ($planId > 0) {
+            $stUpd = $conn->prepare("
+                UPDATE tl_training_plans
+                SET plan_name = :nm, description = :ds, plan_color = :cl,
+                    start_date = :sd, end_date = :ed,
+                    target_race_id = :trid, target_race_name = :trnm, target_race_date = :trdt,
+                    target_race_distance = :trds, coach_race_plan = :crp, is_active = :act
+                WHERE id = :id
+            ");
+            $stUpd->execute(array(
+                ':nm' => $planName, ':ds' => $desc, ':cl' => $color,
+                ':sd' => $startDate, ':ed' => $endDate,
+                ':trid' => $tRaceId, ':trnm' => $tRaceName, ':trdt' => $tRaceDate,
+                ':trds' => $tRaceDist, ':crp' => $coachPlan, ':act' => $isActive,
+                ':id' => $planId
+            ));
+        } else {
+            $stIns = $conn->prepare("
+                INSERT INTO tl_training_plans
+                    (plan_name, description, plan_color, start_date, end_date, target_race_id, target_race_name, target_race_date, target_race_distance, coach_race_plan, is_active, created_by)
+                VALUES
+                    (:nm, :ds, :cl, :sd, :ed, :trid, :trnm, :trdt, :trds, :crp, :act, :cb)
+            ");
+            $stIns->execute(array(
+                ':nm' => $planName, ':ds' => $desc, ':cl' => $color,
+                ':sd' => $startDate, ':ed' => $endDate,
+                ':trid' => $tRaceId, ':trnm' => $tRaceName, ':trdt' => $tRaceDate,
+                ':trds' => $tRaceDist, ':crp' => $coachPlan, ':act' => $isActive,
+                ':cb' => $loggedId
+            ));
+            $planId = (int)$conn->lastInsertId();
+        }
+
+        // שמירת מרוצי הביניים של התוכנית (JSON array)
+        $intermRacesSaved = array();
+        if (isset($_POST['intermediate_races_json'])) {
+            $parsedIr = @json_decode((string)$_POST['intermediate_races_json'], true);
+            $conn->prepare("DELETE FROM tl_training_plan_races WHERE plan_id = :pid")->execute(array(':pid' => $planId));
+            if (is_array($parsedIr)) {
+                $stIrIns = $conn->prepare("INSERT INTO tl_training_plan_races (plan_id, race_name, race_date, race_distance, coach_notes) VALUES (:pid, :rn, :rd, :dist, :cn)");
+                foreach ($parsedIr as $ir) {
+                    $rn = isset($ir['race_name']) ? trim((string)$ir['race_name']) : '';
+                    if ($rn === '') continue;
+                    $rd = (!empty($ir['race_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$ir['race_date']))) ? trim((string)$ir['race_date']) : null;
+                    $dist = (isset($ir['race_distance']) && (float)$ir['race_distance'] > 0) ? (float)$ir['race_distance'] : 21.097;
+                    $cn = isset($ir['coach_notes']) ? trim((string)$ir['coach_notes']) : '';
+                    $stIrIns->execute(array(':pid' => $planId, ':rn' => $rn, ':rd' => $rd, ':dist' => $dist, ':cn' => $cn));
+                    $intermRacesSaved[] = array('race_name' => $rn, 'race_date' => $rd, 'race_distance' => $dist, 'coach_notes' => $cn);
+                }
+            }
+        }
+
+        // אם המאמן סימן לסנכרן את עדכון המרוצים גם לכל המתאמנים שכבר משויכים לתוכנית זו:
+        if (!empty($_POST['propagate_races_to_members'])) {
+            $stP = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :id LIMIT 1");
+            $stP->execute(array(':id' => $planId));
+            $freshPlan = $stP->fetch(PDO::FETCH_ASSOC);
+
+            $stMem = $conn->prepare("SELECT runner_id FROM tl_runner_plan_assignments WHERE plan_id = :pid");
+            $stMem->execute(array(':pid' => $planId));
+            while ($mr = $stMem->fetch(PDO::FETCH_ASSOC)) {
+                tpSyncPlanRacesToRunnerDashboard($conn, $freshPlan, $intermRacesSaved, (int)$mr['runner_id']);
+            }
+        }
+
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('plan_id' => $planId)));
+        exit;
+    }
+
+    // 6. שכפול תוכנית אימון קיימת (למשל ליצירת קבוצה ב׳ על בסיס קבוצה א׳ בלחיצה אחת!)
+    if ($action === 'duplicate_plan') {
+        $srcPlanId = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
+        $newName = isset($_POST['new_name']) ? trim((string)$_POST['new_name']) : '';
+        $stSrc = $conn->prepare("SELECT * FROM tl_training_plans WHERE id = :id LIMIT 1");
+        $stSrc->execute(array(':id' => $srcPlanId));
+        $src = $stSrc->fetch(PDO::FETCH_ASSOC);
+        if (!$src) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'תוכנית המקור לא נמצאה.'), 'data' => null));
+            exit;
+        }
+        if ($newName === '') $newName = $src['plan_name'] . ' (עותק)';
+
+        $stIns = $conn->prepare("
+            INSERT INTO tl_training_plans
+                (plan_name, description, plan_color, start_date, end_date, target_race_id, target_race_name, target_race_date, target_race_distance, coach_race_plan, is_active, created_by)
+            VALUES
+                (:nm, :ds, :cl, :sd, :ed, :trid, :trnm, :trdt, :trds, :crp, 1, :cb)
+        ");
+        $stIns->execute(array(
+            ':nm' => $newName, ':ds' => $src['description'], ':cl' => $src['plan_color'],
+            ':sd' => $src['start_date'], ':ed' => $src['end_date'],
+            ':trid' => $src['target_race_id'], ':trnm' => $src['target_race_name'], ':trdt' => $src['target_race_date'],
+            ':trds' => $src['target_race_distance'], ':crp' => $src['coach_race_plan'], ':cb' => $loggedId
+        ));
+        $newPlanId = (int)$conn->lastInsertId();
+
+        $conn->prepare("
+            INSERT INTO tl_training_plan_races (plan_id, race_name, race_date, race_distance, coach_notes)
+            SELECT :npid, race_name, race_date, race_distance, coach_notes FROM tl_training_plan_races WHERE plan_id = :spid
+        ")->execute(array(':npid' => $newPlanId, ':spid' => $srcPlanId));
+
+        $conn->prepare("
+            INSERT INTO tl_training_plan_workouts (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details)
+            SELECT :npid, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details
+            FROM tl_training_plan_workouts WHERE plan_id = :spid
+        ")->execute(array(':npid' => $newPlanId, ':spid' => $srcPlanId));
+
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('plan_id' => $newPlanId)));
+        exit;
+    }
+
+    // 7. מחיקת תוכנית אימון
+    if ($action === 'delete_plan') {
+        $planId = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
+        if ($planId > 0) {
+            $conn->prepare("DELETE FROM tl_runner_plan_assignments WHERE plan_id = :pid")->execute(array(':pid' => $planId));
+            $conn->prepare("DELETE FROM tl_training_plan_workouts WHERE plan_id = :pid")->execute(array(':pid' => $planId));
+            $conn->prepare("DELETE FROM tl_training_plan_races WHERE plan_id = :pid")->execute(array(':pid' => $planId));
+            $conn->prepare("DELETE FROM tl_training_plans WHERE id = :pid")->execute(array(':pid' => $planId));
+        }
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('deleted' => true)));
+        exit;
+    }
+
+    // 8. הוספת / עריכת אימון יומי בתוך התוכנית (עובד חי גם באמצע תקופת התוכנית!)
+    if ($action === 'save_plan_workout') {
+        $workoutId = isset($_POST['workout_id']) ? (int)$_POST['workout_id'] : 0;
+        $planId    = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
+        $wDate     = isset($_POST['workout_date']) ? trim((string)$_POST['workout_date']) : '';
+        $runTypeId = isset($_POST['run_type_id']) ? (int)$_POST['run_type_id'] : 1;
+        $title     = isset($_POST['title']) ? trim((string)$_POST['title']) : '';
+        $distKm    = isset($_POST['planned_distance_km']) ? max(0, (float)$_POST['planned_distance_km']) : 0.0;
+        $warmKm    = isset($_POST['warmup_km']) ? max(0, (float)$_POST['warmup_km']) : 0.0;
+        $coolKm    = isset($_POST['cooldown_km']) ? max(0, (float)$_POST['cooldown_km']) : 0.0;
+        $reps      = isset($_POST['repeats_count']) ? max(0, (int)$_POST['repeats_count']) : 0;
+        $repDistM  = isset($_POST['rep_distance_m']) ? max(0, (int)$_POST['rep_distance_m']) : 0;
+        $restSec   = isset($_POST['rest_sec']) ? max(0, (int)$_POST['rest_sec']) : 0;
+        $paceHint  = isset($_POST['target_pace_hint']) ? trim((string)$_POST['target_pace_hint']) : '';
+        $details   = isset($_POST['details']) ? trim((string)$_POST['details']) : '';
+
+        if ($planId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $wDate)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'תאריך או מזהה תוכנית אינם תקינים.'), 'data' => null));
+            exit;
+        }
+        if ($title === '') $title = tpRunTypeLabel($runTypeId);
+
+        if ($workoutId > 0) {
+            $stUpd = $conn->prepare("
+                UPDATE tl_training_plan_workouts
+                SET workout_date = :dt, run_type_id = :rt, title = :tt,
+                    planned_distance_km = :dkm, warmup_km = :wkm, cooldown_km = :ckm,
+                    repeats_count = :rc, rep_distance_m = :rdm, rest_sec = :rs,
+                    target_pace_hint = :ph, details = :det
+                WHERE id = :id AND plan_id = :pid
+            ");
+            $stUpd->execute(array(
+                ':dt' => $wDate, ':rt' => $runTypeId, ':tt' => $title,
+                ':dkm' => $distKm, ':wkm' => $warmKm, ':ckm' => $coolKm,
+                ':rc' => $reps, ':rdm' => $repDistM, ':rs' => $restSec,
+                ':ph' => $paceHint, ':det' => $details,
+                ':id' => $workoutId, ':pid' => $planId
+            ));
+        } else {
+            $stIns = $conn->prepare("
+                INSERT INTO tl_training_plan_workouts
+                    (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details)
+                VALUES
+                    (:pid, :dt, :rt, :tt, :dkm, :wkm, :ckm, :rc, :rdm, :rs, :ph, :det)
+            ");
+            $stIns->execute(array(
+                ':pid' => $planId, ':dt' => $wDate, ':rt' => $runTypeId, ':tt' => $title,
+                ':dkm' => $distKm, ':wkm' => $warmKm, ':ckm' => $coolKm,
+                ':rc' => $reps, ':rdm' => $repDistM, ':rs' => $restSec,
+                ':ph' => $paceHint, ':det' => $details
+            ));
+            $workoutId = (int)$conn->lastInsertId();
+        }
+
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('workout_id' => $workoutId)));
+        exit;
+    }
+
+    // 9. מחיקת אימון מתוכנן מלוח התוכנית
+    if ($action === 'delete_plan_workout') {
+        $workoutId = isset($_POST['workout_id']) ? (int)$_POST['workout_id'] : 0;
+        if ($workoutId > 0) {
+            $conn->prepare("DELETE FROM tl_training_plan_workouts WHERE id = :id")->execute(array(':id' => $workoutId));
+        }
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('deleted' => true)));
+        exit;
+    }
+
+    // 10. שכפול שבוע אימונים שלם לשבוע הבא בלחיצה אחת (חוסך המון זמן בבניית תוכנית!)
+    if ($action === 'copy_plan_week') {
+        $planId = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
+        $srcWeekStart = isset($_POST['week_start']) ? trim((string)$_POST['week_start']) : '';
+        if ($planId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $srcWeekStart)) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'פרמטרים לא תקינים לשכפול שבוע.'), 'data' => null));
+            exit;
+        }
+        $srcStartTs = strtotime($srcWeekStart . ' 12:00:00');
+        $srcWeekEnd = date('Y-m-d', $srcStartTs + 6 * 86400);
+        $dstStart   = date('Y-m-d', $srcStartTs + 7 * 86400);
+        $dstEnd     = date('Y-m-d', $srcStartTs + 13 * 86400);
+
+        if (!empty($_POST['overwrite_target'])) {
+            $conn->prepare("DELETE FROM tl_training_plan_workouts WHERE plan_id = :pid AND workout_date >= :ds AND workout_date <= :de")
+                 ->execute(array(':pid' => $planId, ':ds' => $dstStart, ':de' => $dstEnd));
+        }
+
+        $stSrcW = $conn->prepare("SELECT * FROM tl_training_plan_workouts WHERE plan_id = :pid AND workout_date >= :ss AND workout_date <= :se ORDER BY workout_date ASC, id ASC");
+        $stSrcW->execute(array(':pid' => $planId, ':ss' => $srcWeekStart, ':se' => $srcWeekEnd));
+        $rows = $stSrcW->fetchAll(PDO::FETCH_ASSOC);
+
+        $stIns = $conn->prepare("
+            INSERT INTO tl_training_plan_workouts
+                (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details)
+            VALUES
+                (:pid, :dt, :rt, :tt, :dkm, :wkm, :ckm, :rc, :rdm, :rs, :ph, :det)
+        ");
+        $copied = 0;
+        foreach ($rows as $rw) {
+            $newDt = date('Y-m-d', strtotime($rw['workout_date'] . ' 12:00:00') + 7 * 86400);
+            $stIns->execute(array(
+                ':pid' => $planId, ':dt' => $newDt, ':rt' => (int)$rw['run_type_id'], ':tt' => $rw['title'],
+                ':dkm' => (float)$rw['planned_distance_km'], ':wkm' => (float)$rw['warmup_km'], ':ckm' => (float)$rw['cooldown_km'],
+                ':rc' => (int)$rw['repeats_count'], ':rdm' => (int)$rw['rep_distance_m'], ':rs' => (int)$rw['rest_sec'],
+                ':ph' => $rw['target_pace_hint'], ':det' => $rw['details']
+            ));
+            $copied++;
+        }
+
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('copied_count' => $copied, 'target_week_start' => $dstStart)));
+        exit;
+    }
+
+    echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'פעולה לא מוכרת.'), 'data' => null));
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(array('status' => array('ecode' => 0, 'emessage' => $e->getMessage()), 'data' => null));
+}
