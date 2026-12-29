@@ -43,7 +43,6 @@ function crGetAuthContext($conn) {
         }
     }
 
-    // Fallback check against tl_runners if needed
     if ($runnerId > 0 && !$isCoach && !$isAdmin) {
         try {
             $cols = crGetTableColumns($conn, 'tl_runners');
@@ -103,12 +102,53 @@ function crPickColumn($colsMap, $candidates, $default = '') {
     return $default;
 }
 
+function crEnsureDashboardRaceTables($conn) {
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_dashboard_goals (
+        runner_id INT NOT NULL PRIMARY KEY,
+        weekly_km_goal DECIMAL(6,1) NOT NULL DEFAULT 80.0,
+        target_pace_sec INT NOT NULL DEFAULT 270,
+        target_race_id INT NULL,
+        target_race_name VARCHAR(255) NOT NULL DEFAULT '',
+        target_race_date DATE NULL,
+        target_race_distance DECIMAL(6,3) NOT NULL DEFAULT 42.195,
+        coach_race_plan TEXT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_secondary_races (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        runner_id INT NOT NULL,
+        race_name VARCHAR(255) NOT NULL,
+        race_date DATE NULL,
+        race_distance DECIMAL(6,3) NOT NULL DEFAULT 21.097,
+        target_pace_sec INT NOT NULL DEFAULT 0,
+        coach_notes TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sec_runner (runner_id, race_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
 function crFormatPaceStr($secPerKm) {
     $sec = (int)round($secPerKm);
     if ($sec <= 0) return '';
     $m = (int)floor($sec / 60);
     $s = $sec % 60;
     return $m . ':' . ($s < 10 ? '0' : '') . $s;
+}
+
+function crFormatSecondsToHMS($sec) {
+    if (!$sec || $sec <= 0) return '';
+    $sec = (int)round($sec);
+    $h = (int)floor($sec / 3600);
+    $m = (int)floor(($sec % 3600) / 60);
+    $s = $sec % 60;
+    if ($h > 0) {
+        return str_pad((string)$h, 2, '0', STR_PAD_LEFT) . ':' .
+               str_pad((string)$m, 2, '0', STR_PAD_LEFT) . ':' .
+               str_pad((string)$s, 2, '0', STR_PAD_LEFT);
+    }
+    return str_pad((string)$m, 2, '0', STR_PAD_LEFT) . ':' .
+           str_pad((string)$s, 2, '0', STR_PAD_LEFT);
 }
 
 function crParsePaceToSec($val) {
@@ -118,7 +158,8 @@ function crParsePaceToSec($val) {
     }
     $str = trim((string)$val);
     if (preg_match('/^(\d{1,2}):([0-5]\d)$/', $str, $m)) {
-        return ((int)$m[1] * 60) + (int)$m[2];
+        $sec = ((int)$m[1] * 60) + (int)$m[2];
+        return ($sec >= 120 && $sec <= 900) ? $sec : 0;
     }
     return 0;
 }
@@ -126,7 +167,7 @@ function crParsePaceToSec($val) {
 function crResolveWeekBounds($weekOffset = 0) {
     $weekOffset = max(-26, min(4, (int)$weekOffset));
     $todayTs = strtotime(date('Y-m-d') . ' 12:00:00');
-    $dow = (int)date('w', $todayTs); // 0 = Sunday .. 6 = Saturday
+    $dow = (int)date('w', $todayTs);
     $sundayTs = $todayTs - ($dow * 86400) + ($weekOffset * 7 * 86400);
     $saturdayTs = $sundayTs + (6 * 86400);
 
@@ -138,26 +179,72 @@ function crResolveWeekBounds($weekOffset = 0) {
     );
 }
 
-function crLoadGoalsMap($conn) {
+function crQualityRunTypeFallbackLabel($rtypeId) {
+    $labels = array(
+        2 => 'ריצת קצב בינוני',
+        3 => 'הפוגות',
+        4 => 'ריצת קצב',
+        5 => 'אימון עליות',
+        6 => 'ריצה ארוכה',
+        7 => 'פארטלק',
+        8 => 'תחרות'
+    );
+    return isset($labels[(int)$rtypeId]) ? $labels[(int)$rtypeId] : 'אימון איכות';
+}
+
+function crLoadOfficialFutureRaces($conn) {
+    $racesList = array();
+    try {
+        $st = $conn->query("
+            SELECT tl_races.id,
+                   CONCAT(tl_races.race_name, COALESCE(CONCAT(' - ', tl_race_type.type), '')) AS race_name,
+                   DATE(tl_races.race_date) AS race_date
+            FROM tl_races
+            LEFT JOIN tl_race_type ON tl_races.type_id = tl_race_type.id
+            WHERE DATE(tl_races.race_date) >= CURDATE()
+            ORDER BY tl_races.race_date ASC
+            LIMIT 100
+        ");
+        if ($st) $racesList = $st->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Exception $e1) {
+        try {
+            $st = $conn->query("
+                SELECT id, race_name, DATE(race_date) AS race_date
+                FROM tl_races
+                WHERE DATE(race_date) >= CURDATE()
+                ORDER BY race_date ASC
+                LIMIT 80
+            ");
+            if ($st) $racesList = $st->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Exception $e2) {}
+    }
+    return $racesList;
+}
+
+function crLoadGoalsMap($conn, $todayMid) {
     $goalsByRunner = array();
-    $candidateTables = array('tl_runner_goals', 'tl_dashboard_goals', 'tl_goals');
+    $candidateTables = array('tl_runner_dashboard_goals', 'tl_runner_goals', 'tl_dashboard_goals', 'tl_goals');
     foreach ($candidateTables as $tbl) {
         if (!crTableExists($conn, $tbl)) continue;
         $cols = crGetTableColumns($conn, $tbl);
         $ridCol = crPickColumn($cols, array('runner_id', 'member_id', 'user_id'));
         if ($ridCol === '') continue;
 
-        $wkCol = crPickColumn($cols, array('weekly_km_goal', 'weekly_goal_km', 'weekly_km'));
-        $paceSecCol = crPickColumn($cols, array('target_pace_sec', 'goal_pace_sec'));
-        $paceStrCol = crPickColumn($cols, array('target_pace', 'target_pace_str', 'goal_pace'));
+        $wkCol       = crPickColumn($cols, array('weekly_km_goal', 'weekly_goal_km', 'weekly_km'));
+        $paceSecCol  = crPickColumn($cols, array('target_pace_sec', 'goal_pace_sec'));
+        $paceStrCol  = crPickColumn($cols, array('target_pace', 'target_pace_str', 'goal_pace'));
+        $raceIdCol   = crPickColumn($cols, array('target_race_id', 'race_id'));
         $raceNameCol = crPickColumn($cols, array('target_race_name', 'race_name'));
         $raceDateCol = crPickColumn($cols, array('target_race_date', 'race_date'));
+        $raceDistCol = crPickColumn($cols, array('target_race_distance', 'race_distance'));
+        $planCol     = crPickColumn($cols, array('coach_race_plan', 'race_plan', 'coach_notes'));
 
         try {
             $st = $conn->query("SELECT * FROM `$tbl`");
             while ($st && ($row = $st->fetch(PDO::FETCH_ASSOC))) {
                 $rid = (int)$row[$ridCol];
                 if ($rid <= 0) continue;
+
                 $wkGoal = ($wkCol !== '' && isset($row[$wkCol]) && (float)$row[$wkCol] > 0) ? round((float)$row[$wkCol], 1) : 0;
                 $pSec = 0;
                 if ($paceSecCol !== '' && !empty($row[$paceSecCol])) {
@@ -166,12 +253,33 @@ function crLoadGoalsMap($conn) {
                 if ($pSec <= 0 && $paceStrCol !== '' && !empty($row[$paceStrCol])) {
                     $pSec = crParsePaceToSec($row[$paceStrCol]);
                 }
+
+                $rName = ($raceNameCol !== '' && !empty($row[$raceNameCol])) ? trim((string)$row[$raceNameCol]) : '';
+                $rDate = ($raceDateCol !== '' && !empty($row[$raceDateCol])) ? substr(trim((string)$row[$raceDateCol]), 0, 10) : '';
+                if ($rDate === '0000-00-00') $rDate = '';
+                $rDist = ($raceDistCol !== '' && isset($row[$raceDistCol]) && (float)$row[$raceDistCol] > 0) ? (float)$row[$raceDistCol] : 42.195;
+                $rId   = ($raceIdCol !== '' && !empty($row[$raceIdCol])) ? (int)$row[$raceIdCol] : 0;
+                $plan  = ($planCol !== '' && isset($row[$planCol])) ? trim((string)$row[$planCol]) : '';
+
+                $daysUntil = null;
+                if ($rDate !== '') {
+                    $dTs = strtotime($rDate . ' 00:00:00');
+                    if ($dTs !== false) {
+                        $daysUntil = (int)round(($dTs - $todayMid) / 86400);
+                    }
+                }
+
                 $goalsByRunner[$rid] = array(
-                    'weekly_km_goal'   => $wkGoal,
-                    'target_pace_sec'  => $pSec,
-                    'target_pace_str'  => $pSec > 0 ? crFormatPaceStr($pSec) : '',
-                    'target_race_name' => ($raceNameCol !== '' && !empty($row[$raceNameCol])) ? trim((string)$row[$raceNameCol]) : '',
-                    'target_race_date' => ($raceDateCol !== '' && !empty($row[$raceDateCol])) ? substr((string)$row[$raceDateCol], 0, 10) : ''
+                    'weekly_km_goal'       => $wkGoal,
+                    'target_pace_sec'      => $pSec,
+                    'target_pace_str'      => $pSec > 0 ? crFormatPaceStr($pSec) : '',
+                    'target_time_str'      => ($pSec > 0 && $rDist > 0) ? crFormatSecondsToHMS($pSec * $rDist) : '',
+                    'target_race_id'       => $rId,
+                    'target_race_name'     => $rName,
+                    'target_race_date'     => $rDate,
+                    'target_race_distance' => $rDist,
+                    'target_race_days'     => $daysUntil,
+                    'coach_race_plan'      => $plan
                 );
             }
             break;
@@ -180,6 +288,52 @@ function crLoadGoalsMap($conn) {
     return $goalsByRunner;
 }
 
+function crLoadSecondaryRacesMap($conn, $todayMid) {
+    $map = array();
+    if (!crTableExists($conn, 'tl_runner_secondary_races')) {
+        return $map;
+    }
+    try {
+        $st = $conn->query("
+            SELECT id, runner_id, race_name, DATE_FORMAT(race_date, '%Y-%m-%d') AS race_date,
+                   race_distance, target_pace_sec, COALESCE(coach_notes, '') AS coach_notes
+            FROM tl_runner_secondary_races
+            ORDER BY (race_date IS NULL) ASC, race_date ASC, id ASC
+        ");
+        while ($st && ($r = $st->fetch(PDO::FETCH_ASSOC))) {
+            $rid = (int)$r['runner_id'];
+            if ($rid <= 0) continue;
+            $rDate = !empty($r['race_date']) && $r['race_date'] !== '0000-00-00' ? (string)$r['race_date'] : '';
+            $daysUntil = null;
+            if ($rDate !== '') {
+                $dTs = strtotime($rDate . ' 00:00:00');
+                if ($dTs !== false) {
+                    $daysUntil = (int)round(($dTs - $todayMid) / 86400);
+                }
+            }
+            $dist = (float)$r['race_distance'];
+            $pSec = (int)$r['target_pace_sec'];
+            $isUpcoming = ($daysUntil === null || $daysUntil >= 0);
+
+            if (!isset($map[$rid])) {
+                $map[$rid] = array();
+            }
+            $map[$rid][] = array(
+                'id'              => (int)$r['id'],
+                'race_name'       => trim((string)$r['race_name']),
+                'race_date'       => $rDate,
+                'days_until'      => $daysUntil,
+                'is_upcoming'     => $isUpcoming,
+                'race_distance'   => $dist,
+                'target_pace_sec' => $pSec,
+                'target_pace_str' => $pSec > 0 ? crFormatPaceStr($pSec) : '',
+                'target_time_str' => ($pSec > 0 && $dist > 0) ? crFormatSecondsToHMS($pSec * $dist) : '',
+                'coach_notes'     => trim((string)$r['coach_notes'])
+            );
+        }
+    } catch (Exception $e) {}
+    return $map;
+}
 
 function crLoadLastEventCoachCommentStatus($conn, $eventIds, $loggedCoachId) {
     $statusMap = array();
@@ -302,24 +456,14 @@ function crLoadLastCoachCommentsMap($conn) {
     $runnerAdminCol = crPickColumn($rCols, array('is_admin', 'admin', 'm_is_admin'));
 
     $coachCondParts = array();
-    if ($isCoachCommentCol !== '') {
-        $coachCondParts[] = "c.`$isCoachCommentCol` = 1";
-    }
-    if ($runnerCoachCol !== '') {
-        $coachCondParts[] = "rc.`$runnerCoachCol` = 1";
-    }
-    if ($runnerAdminCol !== '') {
-        $coachCondParts[] = "rc.`$runnerAdminCol` = 1";
-    }
+    if ($isCoachCommentCol !== '') $coachCondParts[] = "c.`$isCoachCommentCol` = 1";
+    if ($runnerCoachCol !== '') $coachCondParts[] = "rc.`$runnerCoachCol` = 1";
+    if ($runnerAdminCol !== '') $coachCondParts[] = "rc.`$runnerAdminCol` = 1";
+
     if (empty($coachCondParts)) {
-        // Fallback: any comment from someone other than the runner themselves
-        $coachCondParts[] = "c.`$authorCol` <> e.runner_id";
+        $coachWhere = "c.`$authorCol` <> e.runner_id";
     } else {
-        // Exclude runner commenting on their own workout even if runner is also a coach/admin
         $coachWhere = '(' . implode(' OR ', $coachCondParts) . ') AND c.`' . $authorCol . '` <> e.runner_id';
-    }
-    if (!isset($coachWhere)) {
-        $coachWhere = implode(' OR ', $coachCondParts);
     }
 
     $dateExpr = ($tsCol !== '') ? "COALESCE(c.`$tsCol`, e.run_date)" : "e.run_date";
@@ -387,9 +531,162 @@ try {
         exit;
     }
 
+    crEnsureDashboardRaceTables($conn);
     $action = isset($_REQUEST['action']) ? trim((string)$_REQUEST['action']) : 'load';
 
-    // שליחת פרגון / הערת מאמן מהירה ישירות מתוך טבלת המכ"ם על האימון האחרון של המתאמן
+    // 1. שמירת / עדכון מרוץ מטרה + תוכנית מרוץ והערת מאמן (מסונכרן ישירות לדשבורד האישי של המתאמן!)
+    if ($action === 'save_target_race_plan') {
+        $targetRunnerId = isset($_POST['runner_id']) ? (int)$_POST['runner_id'] : 0;
+        if ($targetRunnerId <= 0) {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'מזהה מתאמן לא תקין.'), 'data' => null));
+            exit;
+        }
+        $raceName = isset($_POST['target_race_name']) ? trim((string)$_POST['target_race_name']) : '';
+        if ($raceName === '') {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא לבחור או להקליד את שם מרוץ המטרה.'), 'data' => null));
+            exit;
+        }
+        $raceId = !empty($_POST['target_race_id']) ? (int)$_POST['target_race_id'] : null;
+        $raceDate = !empty($_POST['target_race_date']) ? trim((string)$_POST['target_race_date']) : null;
+        if ($raceDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $raceDate)) {
+            $raceDate = null;
+        }
+        $raceDist = isset($_POST['target_race_distance']) ? (float)$_POST['target_race_distance'] : 42.195;
+        if ($raceDist <= 0) $raceDist = 42.195;
+
+        $paceInput = isset($_POST['target_pace']) ? trim((string)$_POST['target_pace']) : '';
+        $parsedPaceSec = ($paceInput !== '') ? crParsePaceToSec($paceInput) : 0;
+        $coachPlan = isset($_POST['coach_race_plan']) ? trim((string)$_POST['coach_race_plan']) : '';
+
+        // נשמור על יעד הק"מ השבועי וקצב המטרה הקיימים של המתאמן אם כבר קיימת שורה בדשבורד שלו
+        $stExist = $conn->prepare("SELECT weekly_km_goal, target_pace_sec FROM tl_runner_dashboard_goals WHERE runner_id = :rid LIMIT 1");
+        $stExist->execute(array(':rid' => $targetRunnerId));
+        $existRow = $stExist->fetch(PDO::FETCH_ASSOC);
+
+        $weeklyKmToKeep = ($existRow && (float)$existRow['weekly_km_goal'] > 0) ? (float)$existRow['weekly_km_goal'] : 80.0;
+        $paceSecToSave = ($parsedPaceSec > 0) ? $parsedPaceSec : (($existRow && (int)$existRow['target_pace_sec'] > 0) ? (int)$existRow['target_pace_sec'] : 270);
+
+        $stUpsert = $conn->prepare("
+            INSERT INTO tl_runner_dashboard_goals
+                (runner_id, weekly_km_goal, target_pace_sec, target_race_id, target_race_name, target_race_date, target_race_distance, coach_race_plan)
+            VALUES
+                (:rid, :wkm, :psec, :race_id, :rname, :rdate, :rdist, :plan)
+            ON DUPLICATE KEY UPDATE
+                target_pace_sec = VALUES(target_pace_sec),
+                target_race_id = VALUES(target_race_id),
+                target_race_name = VALUES(target_race_name),
+                target_race_date = VALUES(target_race_date),
+                target_race_distance = VALUES(target_race_distance),
+                coach_race_plan = VALUES(coach_race_plan)
+        ");
+        $stUpsert->execute(array(
+            ':rid'     => $targetRunnerId,
+            ':wkm'     => $weeklyKmToKeep,
+            ':psec'    => $paceSecToSave,
+            ':race_id' => $raceId,
+            ':rname'   => $raceName,
+            ':rdate'   => $raceDate,
+            ':rdist'   => $raceDist,
+            ':plan'    => $coachPlan
+        ));
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array('saved' => true, 'runner_id' => $targetRunnerId)
+        ));
+        exit;
+    }
+
+    // 1ב. ניקוי מרוץ מטרה למתאמן (ללא מחיקת יעד הק"מ השבועי שלו)
+    if ($action === 'clear_target_race') {
+        $targetRunnerId = isset($_POST['runner_id']) ? (int)$_POST['runner_id'] : 0;
+        if ($targetRunnerId > 0) {
+            $stClr = $conn->prepare("
+                UPDATE tl_runner_dashboard_goals
+                SET target_race_id = NULL, target_race_name = '', target_race_date = NULL, coach_race_plan = ''
+                WHERE runner_id = :rid
+            ");
+            $stClr->execute(array(':rid' => $targetRunnerId));
+        }
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('cleared' => true)));
+        exit;
+    }
+
+    // 2. הוספת או עדכון מרוץ/תחרות קרובה + דגשי מאמן (מופיע ישירות תחת "מרוצי ביניים ויעדים נוספים" בדשבורד המתאמן!)
+    if ($action === 'save_secondary_race') {
+        $secRaceId = isset($_POST['sec_race_id']) ? (int)$_POST['sec_race_id'] : 0;
+        $targetRunnerId = isset($_POST['runner_id']) ? (int)$_POST['runner_id'] : 0;
+        $raceName = isset($_POST['race_name']) ? trim((string)$_POST['race_name']) : '';
+
+        if ($targetRunnerId <= 0 || $raceName === '') {
+            echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'נא לבחור מתאמן ולהזין את שם המרוץ.'), 'data' => null));
+            exit;
+        }
+        $raceDate = !empty($_POST['race_date']) ? trim((string)$_POST['race_date']) : null;
+        if ($raceDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $raceDate)) {
+            $raceDate = null;
+        }
+        $raceDist = isset($_POST['race_distance']) ? (float)$_POST['race_distance'] : 21.097;
+        if ($raceDist <= 0) $raceDist = 21.097;
+
+        $paceInput = isset($_POST['target_pace']) ? trim((string)$_POST['target_pace']) : '';
+        $paceSec = ($paceInput !== '') ? crParsePaceToSec($paceInput) : 0;
+        $coachNotes = isset($_POST['coach_notes']) ? trim((string)$_POST['coach_notes']) : '';
+
+        if ($secRaceId > 0) {
+            $stUpd = $conn->prepare("
+                UPDATE tl_runner_secondary_races
+                SET race_name = :rname,
+                    race_date = :rdate,
+                    race_distance = :rdist,
+                    target_pace_sec = :psec,
+                    coach_notes = :cnotes
+                WHERE id = :id AND runner_id = :rid
+            ");
+            $stUpd->execute(array(
+                ':rname'  => $raceName,
+                ':rdate'  => $raceDate,
+                ':rdist'  => $raceDist,
+                ':psec'   => $paceSec,
+                ':cnotes' => $coachNotes,
+                ':id'     => $secRaceId,
+                ':rid'    => $targetRunnerId
+            ));
+        } else {
+            $stIns = $conn->prepare("
+                INSERT INTO tl_runner_secondary_races (runner_id, race_name, race_date, race_distance, target_pace_sec, coach_notes)
+                VALUES (:rid, :rname, :rdate, :rdist, :psec, :cnotes)
+            ");
+            $stIns->execute(array(
+                ':rid'    => $targetRunnerId,
+                ':rname'  => $raceName,
+                ':rdate'  => $raceDate,
+                ':rdist'  => $raceDist,
+                ':psec'   => $paceSec,
+                ':cnotes' => $coachNotes
+            ));
+            $secRaceId = (int)$conn->lastInsertId();
+        }
+
+        echo json_encode(array(
+            'status' => array('ecode' => 1, 'emessage' => ''),
+            'data'   => array('saved' => true, 'sec_race_id' => $secRaceId)
+        ));
+        exit;
+    }
+
+    // 2ב. מחיקת מרוץ ביניים/תחרות קרובה
+    if ($action === 'delete_secondary_race') {
+        $secRaceId = isset($_POST['sec_race_id']) ? (int)$_POST['sec_race_id'] : 0;
+        if ($secRaceId > 0) {
+            $stDel = $conn->prepare("DELETE FROM tl_runner_secondary_races WHERE id = :id");
+            $stDel->execute(array(':id' => $secRaceId));
+        }
+        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('deleted' => true)));
+        exit;
+    }
+
+    // 3. שליחת פרגון / הערת מאמן מהירה ישירות מתוך טבלת המכ"ם על אימון האיכות האחרון של המתאמן
     if ($action === 'quick_comment') {
         $eventId = isset($_POST['event_id']) ? (int)$_POST['event_id'] : 0;
         $commentText = isset($_POST['comment']) ? trim((string)$_POST['comment']) : '';
@@ -474,13 +771,19 @@ try {
         exit;
     }
 
-    // action === 'load'
+    // === action === 'load' ===
     $weekOffset = isset($_REQUEST['week_offset']) ? (int)$_REQUEST['week_offset'] : 0;
     $weekInfo = crResolveWeekBounds($weekOffset);
     $wStart = $weekInfo['start_date'];
     $wEnd = $weekInfo['end_date'];
     $todayIso = date('Y-m-d');
     $todayMid = strtotime($todayIso . ' 00:00:00');
+
+    // אימוני איכות בריצה בלבד (לסינון ולבקרת "טרם קיבלו הערה לאימון האיכות האחרון"):
+    // 2=ריצת קצב בינוני, 3=הפוגות, 4=ריצת קצב, 5=אימון עליות, 6=ריצה ארוכה, 7=פארטלק, 8=תחרות
+    // מסוננים החוצה: 1=ריצה קלה, 12=ריצת שטח קלה, וכל האימונים שאינם ריצה (9=ספורט אחר, 10=בוטל, 11=מנוחה, 13=כח, 14=שחייה, 15=קרוספיט, 16=פילאטיס)
+    $qualityRunTypeIds = array(2, 3, 4, 5, 6, 7, 8);
+    $qualityInSql = implode(',', $qualityRunTypeIds);
 
     // 1. שליפת רשימת המתאמנים הפעילים
     $rCols = crGetTableColumns($conn, 'tl_runners');
@@ -505,22 +808,29 @@ try {
         );
     }
 
+    $officialRacesList = crLoadOfficialFutureRaces($conn);
+
     if (empty($runners)) {
         echo json_encode(array(
             'status' => array('ecode' => 1, 'emessage' => ''),
             'data'   => array(
-                'week'    => $weekInfo,
-                'summary' => array('active_count' => 0, 'inactive_7d' => 0, 'no_feedback_21d' => 0, 'fatigue_alerts' => 0, 'team_week_km' => 0),
-                'runners' => array()
+                'week'       => $weekInfo,
+                'races_list' => $officialRacesList,
+                'summary'    => array(
+                    'active_count' => 0, 'inactive_7d' => 0, 'no_feedback_21d' => 0, 'fatigue_alerts' => 0,
+                    'team_week_km' => 0, 'with_target_race' => 0, 'with_upcoming_races' => 0
+                ),
+                'runners'    => array()
             )
         ));
         exit;
     }
 
-    $goalsMap = crLoadGoalsMap($conn);
+    $goalsMap = crLoadGoalsMap($conn, $todayMid);
+    $secondaryRacesMap = crLoadSecondaryRacesMap($conn, $todayMid);
     $coachCommentsMap = crLoadLastCoachCommentsMap($conn);
 
-    // 2. אימוני השבוע הנבחר (לא כולל אימון שבוטל=10 ויום מנוחה=11)
+    // 2. אימוני השבוע הנבחר
     $evCols = crGetTableColumns($conn, 'tl_events');
     $rpeCol = crPickColumn($evCols, array('rpe', 'rpe_id'));
     $rpeSelect = ($rpeCol !== '') ? "e.`$rpeCol` AS rpe_val" : "0 AS rpe_val";
@@ -574,7 +884,7 @@ try {
         $weekStats[$rid]['week_km'] += $totDist;
         $weekStats[$rid]['workout_count']++;
 
-        if (in_array($rtype, array(3, 4, 5, 7, 8), true)) {
+        if (in_array($rtype, $qualityRunTypeIds, true)) {
             $weekStats[$rid]['quality_count']++;
         }
         if (in_array($rtype, array(9, 13, 14, 15, 16), true)) {
@@ -582,7 +892,6 @@ try {
         }
 
         $rpeVal = (int)$ev['rpe_val'];
-        // במערכת ברירת המחדל ללא דירוג היא 1; נתייחס לדירוג ידני או גבוה
         if ($rpeVal > 1) {
             $weekStats[$rid]['rpe_sum'] += $rpeVal;
             $weekStats[$rid]['rpe_cnt']++;
@@ -591,7 +900,6 @@ try {
             }
         }
 
-        // איסוף ריצות קלות / קצב בינוני / ארוכה לבדיקת עייפות חריגה (RPE גבוה בקצב קל)
         $runTimeSec = (int)$ev['run_time'];
         if (in_array($rtype, array(1, 2, 6), true) && $mainDist >= 3.0 && $runTimeSec > 0) {
             $weekStats[$rid]['easy_runs_Week'][] = array(
@@ -606,10 +914,63 @@ try {
         }
     }
 
-    // 3. שליפת היסטוריית 90 ימים לכל מתאמן:
-    // א) תאריך האימון האחרון בכלל + מזהה האימון האחרון (עבור מתאמנים שלא כתבו מעל שבוע ועבור כפתור תגובה מהירה)
-    // ב) ממוצע ק"מ שבועי ב-4 השבועות האחרונים (למי שאין יעד ק"מ אישי מוגדר בדשבורד)
-    // ג) קצב ייחוס ממוצע בריצות קלות של המתאמן לזיהוי מדויק של "קצב קל עם RPE חריג"
+    // 2ב. שליפה ייעודית של אימון האיכות האחרון של כל מתאמן (עד סוף השבוע הנבחר, ב-120 הימים האחרונים)
+    // כולל אך ורק: ארוכה (6), קצב (4), קצב בינוני (2), פארטלק (7), הפוגות (3), עליות (5), תחרות (8)
+    $lastQualityMap = array();
+    $hasRunTypesTbl = crTableExists($conn, 'tl_run_types');
+    $rtJoinSql = $hasRunTypesTbl ? "LEFT JOIN tl_run_types rt ON rt.id = e.run_type_id" : "";
+    $rtSelectSql = $hasRunTypesTbl ? "COALESCE(rt.type, '') AS type_name," : "'' AS type_name,";
+
+    $stQual = $conn->prepare("
+        SELECT
+            e.id,
+            e.runner_id,
+            DATE(e.run_date) AS run_day,
+            e.run_type_id,
+            $rtSelectSql
+            COALESCE(e.run_distance, 0) AS run_distance,
+            COALESCE(e.warmup_distance, 0) AS warmup_distance,
+            COALESCE(e.cooldown_distance, 0) AS cooldown_distance,
+            COALESCE(e.run_time, 0) AS run_time,
+            $notesSelect
+        FROM tl_events e
+        $rtJoinSql
+        WHERE e.run_type_id IN ($qualityInSql)
+          AND DATE(e.run_date) <= :we
+          AND DATE(e.run_date) >= DATE_SUB(:we2, INTERVAL 120 DAY)
+        ORDER BY e.run_date DESC, e.id DESC
+    ");
+    $stQual->execute(array(':we' => $wEnd, ':we2' => $wEnd));
+    while ($qev = $stQual->fetch(PDO::FETCH_ASSOC)) {
+        $rid = (int)$qev['runner_id'];
+        if (!isset($runners[$rid]) || isset($lastQualityMap[$rid])) continue;
+
+        $qTypeId = (int)$qev['run_type_id'];
+        $qTypeName = trim((string)$qev['type_name']);
+        if ($qTypeName === '') {
+            $qTypeName = crQualityRunTypeFallbackLabel($qTypeId);
+        }
+        $qMainDist = (float)$qev['run_distance'];
+        $qTotDist = round($qMainDist + (float)$qev['warmup_distance'] + (float)$qev['cooldown_distance'], 1);
+        $qSec = (int)$qev['run_time'];
+        $qPace = ($qMainDist >= 0.4 && $qSec > 0) ? crFormatPaceStr($qSec / $qMainDist) : '';
+        $qNotes = trim(preg_replace('/\s+/', ' ', strip_tags((string)$qev['notes_val'])));
+        if (mb_strlen($qNotes, 'UTF-8') > 160) {
+            $qNotes = mb_substr($qNotes, 0, 159, 'UTF-8') . '…';
+        }
+
+        $lastQualityMap[$rid] = array(
+            'event_id'  => (int)$qev['id'],
+            'run_day'   => (string)$qev['run_day'],
+            'type_id'   => $qTypeId,
+            'type_name' => $qTypeName,
+            'total_km'  => $qTotDist,
+            'pace_str'  => $qPace,
+            'notes'     => $qNotes
+        );
+    }
+
+    // 3. שליפת היסטוריית 180 ימים לכל מתאמן (אימון אחרון כללי + נפח 28 ימים + קצב קל ייחוס)
     $stHist = $conn->query("
         SELECT
             e.id,
@@ -664,7 +1025,7 @@ try {
         }
     }
 
-    // 4. עבור מתאמנים שלא התאמנו ב-180 הימים האחרונים - נבדוק מתי האימון האחרון שלהם אי-פעם
+    // 4. אימון אחרון אי-פעם לרשומים ותיקים
     $stLastEver = $conn->query("
         SELECT runner_id, MAX(DATE(run_date)) AS last_dt, MAX(id) AS last_id
         FROM tl_events
@@ -679,20 +1040,16 @@ try {
         );
     }
 
-    // 4ב. בדיקה ממוקדת על האימון האחרון של כל מתאמן: האם כבר קיבל הערת מאמן (וממני ספציפית) או טרם קיבל
-    $allLastEventIds = array();
-    foreach ($runners as $ridKey => $_rTmp) {
-        $wTmp = isset($weekStats[$ridKey]) ? $weekStats[$ridKey] : null;
-        $hTmp = isset($histMap[$ridKey]) ? $histMap[$ridKey] : null;
-        $leTmp = isset($lastEverMap[$ridKey]) ? $lastEverMap[$ridKey] : null;
-        $leid = $wTmp ? $wTmp['latest_week_ev_id'] : ($hTmp ? $hTmp['last_event_id'] : ($leTmp ? $leTmp['last_id'] : 0));
-        if ($leid > 0) {
-            $allLastEventIds[] = $leid;
+    // 4ב. בדיקה ממוקדת על אימון האיכות האחרון של כל מתאמן: האם כבר קיבל הערת מאמן או ממתין
+    $allQualityEventIds = array();
+    foreach ($lastQualityMap as $_ridQ => $qInfoTmp) {
+        if (!empty($qInfoTmp['event_id'])) {
+            $allQualityEventIds[] = (int)$qInfoTmp['event_id'];
         }
     }
-    $lastEventCommentStatusMap = crLoadLastEventCoachCommentStatus($conn, $allLastEventIds, $auth['runner_id']);
+    $qualityCommentStatusMap = crLoadLastEventCoachCommentStatus($conn, $allQualityEventIds, $auth['runner_id']);
 
-    // 5. הרכבת שורת המכ"ם לכל מתאמן + סיווג התרעות
+    // 5. הרכבת שורת המכ"ם לכל מתאמן
     $rowsOut = array();
     $summary = array(
         'active_count'              => 0,
@@ -703,18 +1060,20 @@ try {
         'team_workouts'             => 0,
         'last_workout_commented'    => 0,
         'last_workout_uncommented'  => 0,
-        'last_workout_my_commented' => 0
+        'last_workout_my_commented' => 0,
+        'with_target_race'          => 0,
+        'with_upcoming_races'       => 0
     );
 
     foreach ($runners as $rid => $rBase) {
         $w = isset($weekStats[$rid]) ? $weekStats[$rid] : null;
         $h = isset($histMap[$rid]) ? $histMap[$rid] : null;
         $le = isset($lastEverMap[$rid]) ? $lastEverMap[$rid] : null;
+        $lq = isset($lastQualityMap[$rid]) ? $lastQualityMap[$rid] : null;
 
         $lastWorkoutDate = $h ? $h['last_workout_date'] : ($le ? $le['last_dt'] : '');
-        $lastEventId = $w ? $w['latest_week_ev_id'] : ($h ? $h['last_event_id'] : ($le ? $le['last_id'] : 0));
+        $lastGeneralEventId = $w ? $w['latest_week_ev_id'] : ($h ? $h['last_event_id'] : ($le ? $le['last_id'] : 0));
 
-        // נכלול במכ"ם הפעיל מתאמנים שהיו פעילים ב-120 הימים האחרונים או שיש להם יעד מוגדר (וכן נאפשר להציג רדומים ותיקים בסינון)
         $daysSinceWorkout = null;
         if ($lastWorkoutDate !== '') {
             $lwMid = strtotime($lastWorkoutDate . ' 00:00:00');
@@ -723,16 +1082,49 @@ try {
             }
         }
 
-        $hasGoalRow = isset($goalsMap[$rid]);
-        $isRecentlyActive = ($daysSinceWorkout !== null && $daysSinceWorkout <= 120) || $hasGoalRow || ($w !== null);
+        // נתוני מרוץ מטרה ומרוצים קרובים
+        $gRow = isset($goalsMap[$rid]) ? $goalsMap[$rid] : null;
+        $secAll = isset($secondaryRacesMap[$rid]) ? $secondaryRacesMap[$rid] : array();
+        $secUpcoming = array();
+        foreach ($secAll as $srItem) {
+            if (!empty($srItem['is_upcoming'])) {
+                $secUpcoming[] = $srItem;
+            }
+        }
+
+        $targetRaceName = $gRow ? $gRow['target_race_name'] : '';
+        $targetRaceDate = $gRow ? $gRow['target_race_date'] : '';
+        $targetRaceDays = $gRow ? $gRow['target_race_days'] : null;
+        $targetRaceDist = $gRow ? $gRow['target_race_distance'] : 42.195;
+        $targetRaceId   = $gRow ? $gRow['target_race_id'] : 0;
+        $targetPaceStr  = $gRow ? $gRow['target_pace_str'] : '';
+        $targetTimeStr  = $gRow ? $gRow['target_time_str'] : '';
+        $coachRacePlan  = $gRow ? $gRow['coach_race_plan'] : '';
+
+        $hasTargetRace = ($targetRaceName !== '');
+        $targetRaceIsUpcoming = $hasTargetRace && ($targetRaceDays === null || $targetRaceDays >= 0);
+
+        // חישוב האם למתאמן יש מרוצים/תחרויות קרובים ומהו המרוץ הקרוב ביותר שלו למיון
+        $hasUpcomingRaces = (!empty($secUpcoming) || $targetRaceIsUpcoming);
+        $nearestRaceDays = 99999;
+        if ($targetRaceIsUpcoming && $targetRaceDays !== null && $targetRaceDays < $nearestRaceDays) {
+            $nearestRaceDays = $targetRaceDays;
+        }
+        foreach ($secUpcoming as $su) {
+            if ($su['days_until'] !== null && $su['days_until'] < $nearestRaceDays) {
+                $nearestRaceDays = $su['days_until'];
+            }
+        }
+
+        $hasAnyRaceDefined = ($hasTargetRace || !empty($secAll));
+        $isRecentlyActive = ($daysSinceWorkout !== null && $daysSinceWorkout <= 120) || ($gRow !== null) || $hasAnyRaceDefined || ($w !== null);
         $isDormantArchive = !$isRecentlyActive;
 
         $weekKm = $w ? round($w['week_km'], 1) : 0.0;
         $workoutCount = $w ? (int)$w['workout_count'] : 0;
         $qualityCount = $w ? (int)$w['quality_count'] : 0;
 
-        // יעד ק"מ שבועי: מהדשבורד אם הוגדר, אחרת ממוצע 4 שבועות אחרונים (מינימום 30 ק"מ לתצוגת ייחוס), עם סימון האם היעד מוגדר או משוער
-        $goalKm = ($hasGoalRow && $goalsMap[$rid]['weekly_km_goal'] > 0) ? (float)$goalsMap[$rid]['weekly_km_goal'] : 0.0;
+        $goalKm = ($gRow && $gRow['weekly_km_goal'] > 0) ? (float)$gRow['weekly_km_goal'] : 0.0;
         $goalIsEstimated = false;
         if ($goalKm <= 0 && $h && $h['last_28d_km'] > 0) {
             $goalKm = round(max(20.0, $h['last_28d_km'] / 4.0));
@@ -740,7 +1132,6 @@ try {
         }
         $goalPct = ($goalKm > 0) ? (int)round(($weekKm / $goalKm) * 100) : 0;
 
-        // בדיקת הערת מאמן אחרונה
         $cc = isset($coachCommentsMap[$rid]) ? $coachCommentsMap[$rid] : null;
         $lastCoachDate = $cc ? $cc['last_comment_date'] : '';
         $daysSinceCoach = null;
@@ -752,17 +1143,17 @@ try {
         }
         $needsCoachAttention = (!$isDormantArchive) && ($workoutCount > 0 || ($daysSinceWorkout !== null && $daysSinceWorkout <= 21)) && ($daysSinceCoach === null || $daysSinceCoach >= 21);
 
-        // זיהוי עייפות חריגה: RPE גבוה (>= 7) בריצה קלה / ארוכה נינוחה, או RPE >= 6 כאשר הקצב איטי ב-35+ שניות מקצב המטרה / מהקצב הקל הרגיל שלו
+        // בדיקת עייפות חריגה
         $fatigueFlag = false;
         $fatigueReason = '';
         $avgEasyPaceSec = ($h && $h['easy_pace_km_sum'] >= 8.0) ? (int)round($h['easy_pace_sum_sec'] / $h['easy_pace_km_sum']) : 0;
-        $targetPaceSec = ($hasGoalRow && $goalsMap[$rid]['target_pace_sec'] > 0) ? (int)$goalsMap[$rid]['target_pace_sec'] : 0;
+        $targetPaceSec = ($gRow && $gRow['target_pace_sec'] > 0) ? (int)$gRow['target_pace_sec'] : 0;
 
         if ($w && !empty($w['easy_runs_Week'])) {
             foreach ($w['easy_runs_Week'] as $er) {
                 $erRpe = (int)$er['rpe'];
                 $erPace = (int)$er['pace_sec'];
-                $isEasyType = ($er['rtype'] === 1); // ריצה קלה מפורשת
+                $isEasyType = ($er['rtype'] === 1);
                 $isSlowVsTarget = ($targetPaceSec > 0 && $erPace >= ($targetPaceSec + 40));
                 $isSlowVsHabit = ($avgEasyPaceSec > 0 && $erPace >= ($avgEasyPaceSec - 5));
 
@@ -775,17 +1166,14 @@ try {
                 }
             }
         }
-        // בדיקה נוספת: ממוצע RPE שבועי >= 8 על פני 3+ אימונים
         $avgRpeWeek = ($w && $w['rpe_cnt'] > 0) ? round($w['rpe_sum'] / $w['rpe_cnt'], 1) : 0.0;
         if (!$fatigueFlag && $w && $w['rpe_cnt'] >= 3 && $avgRpeWeek >= 8.0) {
             $fatigueFlag = true;
             $fatigueReason = 'עומס סובייקטיבי מצטבר גבוה השבוע (ממוצע RPE ' . $avgRpeWeek . ')';
         }
 
-        // התרעת חוסר פעילות: לא כתב ביומן מעל 7 ימים (בין 8 ל-120 ימים במכ"ם הפעיל)
         $inactiveOver7d = (!$isDormantArchive) && ($daysSinceWorkout === null || $daysSinceWorkout > 7);
 
-        // קביעת עדיפות מיון למאמן (0 = עייפות חריגה, 1 = לא כתב מעל שבוע, 2 = לא קיבל יחס מאמן 21+ יום, 3 = תקין ופעיל, 4 = ארכיון לא פעיל)
         $priorityRank = 3;
         $statusBadge = 'תקין ופעיל';
         $statusTone = 'ok';
@@ -808,11 +1196,13 @@ try {
             $statusTone = 'feedback';
         }
 
-        $lastEvCommInfo = ($lastEventId > 0 && isset($lastEventCommentStatusMap[$lastEventId])) ? $lastEventCommentStatusMap[$lastEventId] : null;
-        $lastWorkoutHasCoachComment = ($lastEvCommInfo !== null && !empty($lastEvCommInfo['any_coach_commented']));
-        $lastWorkoutHasMyComment = ($lastEvCommInfo !== null && !empty($lastEvCommInfo['my_coach_commented']));
-        $lastWorkoutCoachName = $lastEvCommInfo ? $lastEvCommInfo['coach_name'] : '';
-        $lastWorkoutCoachSnippet = $lastEvCommInfo ? ($lastWorkoutHasMyComment && $lastEvCommInfo['my_snippet'] !== '' ? $lastEvCommInfo['my_snippet'] : $lastEvCommInfo['snippet']) : '';
+        // סטטוס הערת מאמן על אימון האיכות האחרון בלבד!
+        $lastQualEventId = $lq ? (int)$lq['event_id'] : 0;
+        $qualCommInfo = ($lastQualEventId > 0 && isset($qualityCommentStatusMap[$lastQualEventId])) ? $qualityCommentStatusMap[$lastQualEventId] : null;
+        $lastQualityCommented = ($qualCommInfo !== null && !empty($qualCommInfo['any_coach_commented']));
+        $lastQualityMyComment = ($qualCommInfo !== null && !empty($qualCommInfo['my_coach_commented']));
+        $lastQualityCoachName = $qualCommInfo ? $qualCommInfo['coach_name'] : '';
+        $lastQualityCoachSnippet = $qualCommInfo ? ($lastQualityMyComment && $qualCommInfo['my_snippet'] !== '' ? $qualCommInfo['my_snippet'] : $qualCommInfo['snippet']) : '';
 
         if (!$isDormantArchive) {
             $summary['active_count']++;
@@ -821,52 +1211,79 @@ try {
             if ($inactiveOver7d) $summary['inactive_7d']++;
             if ($needsCoachAttention) $summary['no_feedback_21d']++;
             if ($fatigueFlag) $summary['fatigue_alerts']++;
-            if ($lastEventId > 0) {
-                if ($lastWorkoutHasCoachComment) {
+            if ($hasTargetRace) $summary['with_target_race']++;
+            if ($hasUpcomingRaces) $summary['with_upcoming_races']++;
+
+            if ($lastQualEventId > 0) {
+                if ($lastQualityCommented) {
                     $summary['last_workout_commented']++;
                 } else {
                     $summary['last_workout_uncommented']++;
                 }
-                if ($lastWorkoutHasMyComment) {
+                if ($lastQualityMyComment) {
                     $summary['last_workout_my_commented']++;
                 }
             }
         }
 
         $rowsOut[] = array(
-            'runner_id'             => $rid,
-            'runner_name'           => $rBase['runner_name'],
-            'is_dormant_archive'    => $isDormantArchive,
-            'week_km'               => $weekKm,
-            'goal_km'               => $goalKm,
-            'goal_is_estimated'     => $goalIsEstimated,
-            'goal_pct'              => $goalPct,
-            'target_race_name'      => $hasGoalRow ? $goalsMap[$rid]['target_race_name'] : '',
-            'workout_count'         => $workoutCount,
-            'quality_count'         => $qualityCount,
-            'avg_rpe_week'          => $avgRpeWeek,
-            'last_workout_date'     => $lastWorkoutDate,
-            'days_since_workout'    => $daysSinceWorkout,
-            'inactive_over_7d'      => $inactiveOver7d,
-            'last_event_id'                  => $lastEventId,
-            'last_workout_commented'         => $lastWorkoutHasCoachComment,
-            'last_workout_my_comment'        => $lastWorkoutHasMyComment,
-            'last_workout_coach_name'        => $lastWorkoutCoachName,
-            'last_workout_coach_snippet'     => $lastWorkoutCoachSnippet,
-            'last_coach_date'                => $lastCoachDate,
-            'days_since_coach'      => $daysSinceCoach,
-            'last_coach_name'       => $cc ? $cc['coach_name'] : '',
-            'last_coach_snippet'    => $cc ? $cc['comment_snippet'] : '',
-            'needs_coach_attention' => $needsCoachAttention,
-            'fatigue_flag'          => $fatigueFlag,
-            'fatigue_reason'        => $fatigueReason,
-            'status_badge'          => $statusBadge,
-            'status_tone'           => $statusTone,
-            'priority_rank'         => $priorityRank
+            'runner_id'                    => $rid,
+            'runner_name'                  => $rBase['runner_name'],
+            'is_dormant_archive'           => $isDormantArchive,
+            'week_km'                      => $weekKm,
+            'goal_km'                      => $goalKm,
+            'goal_is_estimated'            => $goalIsEstimated,
+            'goal_pct'                     => $goalPct,
+            // מרוץ מטרה ותוכנית מרוץ
+            'has_target_race'              => $hasTargetRace,
+            'target_race_is_upcoming'      => $targetRaceIsUpcoming,
+            'target_race_id'               => $targetRaceId,
+            'target_race_name'             => $targetRaceName,
+            'target_race_date'             => $targetRaceDate,
+            'target_race_days'             => $targetRaceDays,
+            'target_race_distance'         => $targetRaceDist,
+            'target_pace_str'              => $targetPaceStr,
+            'target_time_str'              => $targetTimeStr,
+            'coach_race_plan'              => $coachRacePlan,
+            // מרוצים/תחרויות קרובים
+            'has_upcoming_races'           => $hasUpcomingRaces,
+            'nearest_race_days'            => $nearestRaceDays,
+            'upcoming_secondary_races'     => $secUpcoming,
+            'all_secondary_races'          => $secAll,
+            // מדדי אימון שבועיים
+            'workout_count'                => $workoutCount,
+            'quality_count'                => $qualityCount,
+            'avg_rpe_week'                 => $avgRpeWeek,
+            'last_workout_date'            => $lastWorkoutDate,
+            'days_since_workout'           => $daysSinceWorkout,
+            'inactive_over_7d'             => $inactiveOver7d,
+            'last_general_event_id'        => $lastGeneralEventId,
+            // אימון איכות אחרון ומשוב עליו
+            'last_event_id'                => $lastQualEventId,
+            'last_quality_event_id'        => $lastQualEventId,
+            'last_quality_date'            => $lq ? $lq['run_day'] : '',
+            'last_quality_type'            => $lq ? $lq['type_name'] : '',
+            'last_quality_km'              => $lq ? $lq['total_km'] : 0,
+            'last_quality_pace'            => $lq ? $lq['pace_str'] : '',
+            'last_quality_notes'           => $lq ? $lq['notes'] : '',
+            'last_workout_commented'       => $lastQualityCommented,
+            'last_workout_my_comment'      => $lastQualityMyComment,
+            'last_workout_coach_name'      => $lastQualityCoachName,
+            'last_workout_coach_snippet'   => $lastQualityCoachSnippet,
+            // היסטוריית הערת מאמן אחרונה כללית
+            'last_coach_date'              => $lastCoachDate,
+            'days_since_coach'             => $daysSinceCoach,
+            'last_coach_name'              => $cc ? $cc['coach_name'] : '',
+            'last_coach_snippet'           => $cc ? $cc['comment_snippet'] : '',
+            'needs_coach_attention'        => $needsCoachAttention,
+            'fatigue_flag'                 => $fatigueFlag,
+            'fatigue_reason'               => $fatigueReason,
+            'status_badge'                 => $statusBadge,
+            'status_tone'                  => $statusTone,
+            'priority_rank'                => $priorityRank
         );
     }
 
-    // מיון ברירת מחדל: קודם התרעות דורשות התייחסות (עייפות -> חוסר עדכון 7+ ימים -> חוסר משוב מאמן), ובתוכן לפי ק"מ שבועי יורד
     usort($rowsOut, function ($a, $b) {
         if ($a['priority_rank'] !== $b['priority_rank']) {
             return $a['priority_rank'] - $b['priority_rank'];
@@ -882,9 +1299,10 @@ try {
     echo json_encode(array(
         'status' => array('ecode' => 1, 'emessage' => ''),
         'data'   => array(
-            'week'    => $weekInfo,
-            'summary' => $summary,
-            'runners' => $rowsOut
+            'week'       => $weekInfo,
+            'races_list' => $officialRacesList,
+            'summary'    => $summary,
+            'runners'    => $rowsOut
         )
     ));
 } catch (Exception $e) {
