@@ -607,14 +607,14 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
             FROM `$cTbl` c
             INNER JOIN tl_events e ON e.id = c.`$cEv`
             LEFT JOIN tl_runners r ON r.id = c.`$cAu`
-            WHERE e.runner_id = :owner
-              AND c.`$cAu` <> :owner
+              WHERE e.runner_id = :owner1
+              AND c.`$cAu` <> :owner2
               AND c.`$cId` > :base
             ORDER BY c.`$cId` DESC
             LIMIT 25
         ";
         $st = $conn->prepare($sql);
-        $st->execute(array(':owner' => $recipientRunnerId, ':base' => $baseId));
+        $st->execute(array(':owner1' => $recipientRunnerId, ':owner2' => $recipientRunnerId, ':base' => $baseId));
     }
 
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
