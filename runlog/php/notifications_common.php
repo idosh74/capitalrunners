@@ -1,6 +1,7 @@
 <?php
 /**
- * מערכת התרעות תגובות לאימונים (בראש העמוד + Web Push לנייד/מחשב + השתקה זמנית והעדפות משתמש)
+ * מערכת התרעות תגובות לאימונים — ברירת מחדל "מצב 0" (Opt-In מלא: כבוי עד שהמשתמש בוחר להדליק)
+ * תומך בבאנר/פעמון בראש העמוד + Web Push לנייד ולמחשב + כיבוי והשתקה קצובה (שעה / שבוע / חודש)
  * נתיב בשרת: public_html/runlog/php/notifications_common.php
  */
 error_reporting(0);
@@ -45,6 +46,34 @@ function rlNotifGetLoggedRunnerId() {
     return $runnerId;
 }
 
+function rlNotifIsAdmin($conn, $runnerId = 0) {
+    global $memberAuthentication;
+    if (isset($memberAuthentication) && is_object($memberAuthentication) && method_exists($memberAuthentication, 'isAdmin')) {
+        if ((int)$memberAuthentication->isAdmin() === 1) {
+            return true;
+        }
+    }
+    $rid = $runnerId > 0 ? (int)$runnerId : rlNotifGetLoggedRunnerId();
+    if ($rid <= 0 || !$conn) return false;
+    try {
+        $cols = rlNotifGetTableColumns($conn, 'tl_runners');
+        $admCols = array();
+        foreach (array('m_is_admin', 'is_admin', 'admin') as $c) {
+            if (isset($cols[$c])) $admCols[] = "`$c`";
+        }
+        if (empty($admCols)) return false;
+        $st = $conn->prepare("SELECT " . implode(', ', $admCols) . " FROM tl_runners WHERE id = :id LIMIT 1");
+        $st->execute(array(':id' => $rid));
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if ($row) {
+            foreach ($row as $v) {
+                if ((int)$v === 1) return true;
+            }
+        }
+    } catch (Exception $e) {}
+    return false;
+}
+
 function rlNotifB64UrlEncode($bin) {
     return rtrim(strtr(base64_encode($bin), '+/', '-_'), '=');
 }
@@ -74,10 +103,11 @@ function rlNotifDecode4Byte($str) {
 }
 
 function rlNotifEnsureTables($conn) {
+    // ברירת מחדל "מצב 0": כל הערוצים כבויים (0) עד שהמשתמש בוחר להדליק בעצמו!
     $conn->exec("CREATE TABLE IF NOT EXISTS tl_runner_notification_prefs (
         runner_id INT NOT NULL PRIMARY KEY,
-        master_enabled TINYINT(1) NOT NULL DEFAULT 1,
-        in_app_enabled TINYINT(1) NOT NULL DEFAULT 1,
+        master_enabled TINYINT(1) NOT NULL DEFAULT 0,
+        in_app_enabled TINYINT(1) NOT NULL DEFAULT 0,
         push_enabled TINYINT(1) NOT NULL DEFAULT 0,
         muted_until DATETIME NULL DEFAULT NULL,
         baseline_comment_id INT NOT NULL DEFAULT 0,
@@ -115,7 +145,7 @@ function rlNotifEnsureTables($conn) {
         created_at DATETIME NOT NULL,
         updated_at DATETIME NOT NULL,
         UNIQUE KEY uq_runner_ep (runner_id, endpoint_hash),
-        INDEX idx_sub_token (sub_token),
+        INDEX idx_ep_hash (endpoint_hash),
         INDEX idx_runner_subs (runner_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
 
@@ -213,6 +243,19 @@ function rlNotifGetCurrentMaxCommentId($conn) {
     }
 }
 
+function rlNotifBuildTargetUrl($workoutDate, $eventId) {
+    $wDate = (!empty($workoutDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $workoutDate)) ? $workoutDate : date('Y-m-d');
+    $daysAgo = (time() - strtotime($wDate . ' 12:00:00')) / 86400;
+    // אם האימון מהשבועיים האחרונים — נפתח בפיד החברתי שבו רואים את כל התגובות פתוחות; אחרת נקפוץ לתאריך המדויק ביומן הריצה האישי
+    if ($daysAgo <= 14) {
+        return 'feed.php?notifDate=' . rawurlencode($wDate) . '&notifEvent=' . (int)$eventId;
+    }
+    return 'runlog.php?notifDate=' . rawurlencode($wDate) . '&notifEvent=' . (int)$eventId;
+}
+
+/**
+ * שליפת העדפות מתאמן — מתחיל תמיד ממצב "0" (כבוי לחלוטין) עד שהמשתמש בוחר להפעיל!
+ */
 function rlNotifGetOrCreatePrefs($conn, $runnerId) {
     $runnerId = (int)$runnerId;
     $st = $conn->prepare("SELECT * FROM tl_runner_notification_prefs WHERE runner_id = :rid LIMIT 1");
@@ -224,7 +267,7 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
             INSERT IGNORE INTO tl_runner_notification_prefs
                 (runner_id, master_enabled, in_app_enabled, push_enabled, muted_until, baseline_comment_id)
             VALUES
-                (:rid, 1, 1, 0, NULL, :base)
+                (:rid, 0, 0, 0, NULL, :base)
         ");
         $stIns->execute(array(':rid' => $runnerId, ':base' => $maxCid));
         $st->execute(array(':rid' => $runnerId));
@@ -235,7 +278,6 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
     $mutedTs = $mutedUntil ? strtotime($mutedUntil) : 0;
     $isMutedNow = ($mutedTs > time());
     if ($mutedUntil && !$isMutedNow) {
-        // פג תוקף ההשתקה הקצובה — ננקה אוטומטית
         $conn->prepare("UPDATE tl_runner_notification_prefs SET muted_until = NULL WHERE runner_id = :rid")
              ->execute(array(':rid' => $runnerId));
         $mutedUntil = null;
@@ -248,7 +290,7 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
             $mutedLabel = 'מושתק עוד כ-' . $diffMin . ' דק׳ (עד ' . date('H:i', $mutedTs) . ')';
         } elseif ($diffMin < 1440) {
             $hrs = round($diffMin / 60, 1);
-            $mutedLabel = 'מושתק עד היום ב-' . date('H:i', $mutedTs) . ' (' . $hrs . ' שע׳)';
+            $mutedLabel = 'מושתק עד ' . date('H:i', $mutedTs) . ' (' . $hrs . ' שע׳)';
         } else {
             $mutedLabel = 'מושתק עד ' . date('d/m/Y H:i', $mutedTs);
         }
@@ -256,8 +298,8 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
 
     return array(
         'runner_id'           => $runnerId,
-        'master_enabled'      => isset($row['master_enabled']) ? (int)$row['master_enabled'] : 1,
-        'in_app_enabled'      => isset($row['in_app_enabled']) ? (int)$row['in_app_enabled'] : 1,
+        'master_enabled'      => isset($row['master_enabled']) ? (int)$row['master_enabled'] : 0,
+        'in_app_enabled'      => isset($row['in_app_enabled']) ? (int)$row['in_app_enabled'] : 0,
         'push_enabled'        => isset($row['push_enabled']) ? (int)$row['push_enabled'] : 0,
         'muted_until'         => $mutedUntil ? $mutedUntil : '',
         'is_muted_now'        => $isMutedNow,
@@ -267,7 +309,7 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
 }
 
 /**
- * ניהול מפתחות VAPID (P-256) עבור Web Push תקני לכל הדפדפנים והמכשירים
+ * ניהול מפתחות VAPID (P-256) עבור Web Push תקני
  */
 function rlNotifGetVapidKeys($conn) {
     $st = $conn->query("SELECT public_key, private_pem FROM tl_push_vapid_keys WHERE id = 1 LIMIT 1");
@@ -306,8 +348,8 @@ function rlNotifGetVapidKeys($conn) {
     }
 
     if ($pubB64 === '' || $privPem === '') {
-        $pubB64 = 'BCZhNCbyEY9NvBEjsdPU-y4_9Hs0ZDOlqkqJrx1g8ofvaWjrVLwULcoe1yAoe99AGe8SscyNA67ZqNnqX8qAj-8';
-        $privPem = "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgkrITsbDXeSXaEcII\ncOjU/bpB75rH2qfgIOm2f8h/b9qhRANCAAQmYTQm8hGPTbwRI7HT1PsuP/R7NGQz\npapKia8dYPKH72lo61S8FC3KHtcgKHvfQBnvErHMjQOu2ajZ6l/KgI/v\n-----END PRIVATE KEY-----";
+        $pubB64 = 'BHzKrfUAQbVZRxZLS69EF3IvlZhKLh_BTTo6eNOJ6-_F_oZXGcHe4cQzs0ekhOnVSMY92jUvmtUTiV2XMI5DhZw';
+        $privPem = "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQghC8C1PE2zH6wn6gQ\nkTZF6ZkLjVg5IwswSOmshcBWVB+hRANCAAR8yq31AEG1WUcWS0uvRBdyL5WYSi4f\nwU06OnjTievvxf6GVxnB3uHEM7NHpITp1UjGPdo1L5rVE4ldlzCOQ4Wc\n-----END PRIVATE KEY-----";
     }
 
     $stSave = $conn->prepare("
@@ -372,7 +414,7 @@ function rlNotifBuildVapidHeaders($endpoint, $vapidPubB64, $vapidPrivPem) {
 }
 
 /**
- * הצפנת Payload לפי תקן Web Push RFC 8291 + RFC 8188 (aes128gcm) ב-PHP טהור ללא ספריות חיצוניות
+ * הצפנת Payload לפי תקן Web Push RFC 8291 + RFC 8188 (aes128gcm) ב-PHP טהור
  */
 function rlNotifEncryptWebPushPayload($plaintextJson, $uaPubB64Url, $uaAuthB64Url) {
     if (!function_exists('openssl_pkey_derive') || !function_exists('openssl_encrypt')) {
@@ -387,13 +429,11 @@ function rlNotifEncryptWebPushPayload($plaintextJson, $uaPubB64Url, $uaAuthB64Ur
         return null;
     }
 
-    // המרת מפתח ציבורי P-256 של הדפדפן (65 בתים) ל-PEM SubjectPublicKeyInfo
     $spkiPrefix = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200');
     $uaPubPem = "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($spkiPrefix . $uaPubRaw), 64, "\n") . "-----END PUBLIC KEY-----\n";
     $uaPubKeyObj = @openssl_pkey_get_public($uaPubPem);
     if (!$uaPubKeyObj) return null;
 
-    // יצירת זוג מפתחות ארעי (ephemeral) של השרת
     $asPrivObj = @openssl_pkey_new(array(
         'private_key_type' => OPENSSL_KEYTYPE_EC,
         'curve_name'       => 'prime256v1'
@@ -418,38 +458,36 @@ function rlNotifEncryptWebPushPayload($plaintextJson, $uaPubB64Url, $uaAuthB64Ur
     $salt = function_exists('random_bytes') ? random_bytes(16) : openssl_random_pseudo_bytes(16);
     if (strlen($salt) !== 16) return null;
 
-    // RFC 8291 Section 3.4 HKDF
     $prkKey = hash_hmac('sha256', $ecdhSecret, $uaAuthRaw, true);
     $keyInfo = "WebPush: info\x00" . $uaPubRaw . $asPubRaw . "\x01";
     $ikm = hash_hmac('sha256', $keyInfo, $prkKey, true);
 
-    // RFC 8188 CEK & Nonce
     $prk = hash_hmac('sha256', $ikm, $salt, true);
     $cek = substr(hash_hmac('sha256', "Content-Encoding: aes128gcm\x00\x01", $prk, true), 0, 16);
     $nonce = substr(hash_hmac('sha256', "Content-Encoding: nonce\x00\x01", $prk, true), 0, 12);
 
-    // Single final record (delimiter 0x02)
     $recordPlain = $plaintextJson . "\x02";
     $tag = '';
     $cipher = @openssl_encrypt($recordPlain, 'aes-128-gcm', $cek, OPENSSL_RAW_DATA, $nonce, $tag, '', 16);
     if ($cipher === false || strlen($tag) !== 16) return null;
 
-    // Header: salt (16) || rs (4, uint32=4096) || idlen (1, 65) || keyid (65, asPubRaw)
     $header = $salt . pack('N', 4096) . chr(65) . $asPubRaw;
     return $header . $cipher . $tag;
 }
 
 /**
- * שליחת התרעת Web Push לכל המכשירים הרשומים של מתאמן (אם ההתרעות פעילות ואינן מושתקות)
+ * שליחת התרעת Web Push למכשירים של מתאמן — רק אם הוא הדליק התרעות + Push ואינו בהשתקה!
  */
-function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr) {
+function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr, $bypassPrefsForTest = false) {
     if (!function_exists('curl_init')) return 0;
     $runnerId = (int)$runnerId;
     if ($runnerId <= 0) return 0;
 
-    $prefs = rlNotifGetOrCreatePrefs($conn, $runnerId);
-    if ($prefs['master_enabled'] !== 1 || $prefs['push_enabled'] !== 1 || $prefs['is_muted_now']) {
-        return 0;
+    if (!$bypassPrefsForTest) {
+        $prefs = rlNotifGetOrCreatePrefs($conn, $runnerId);
+        if ($prefs['master_enabled'] !== 1 || $prefs['push_enabled'] !== 1 || $prefs['is_muted_now']) {
+            return 0;
+        }
     }
 
     $stSubs = $conn->prepare("SELECT id, endpoint, p256dh, auth_key FROM tl_push_subscriptions WHERE runner_id = :rid");
@@ -483,7 +521,6 @@ function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr) {
             $headers[] = 'Content-Encoding: aes128gcm';
             $headers[] = 'Content-Length: ' . strlen($encryptedBody);
         } else {
-            // Fallback tickle push without payload (Service Worker fetches latest notification via sub_token)
             $headers[] = 'Content-Length: 0';
         }
 
@@ -500,7 +537,6 @@ function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr) {
         if ($code >= 200 && $code < 300) {
             $sentCount++;
         } elseif ($code === 404 || $code === 410) {
-            // המנוי בוטל בדפדפן — ננקה מהמסד
             $conn->prepare("DELETE FROM tl_push_subscriptions WHERE id = :id")->execute(array(':id' => (int)$sub['id']));
         }
     }
@@ -509,7 +545,7 @@ function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr) {
 }
 
 /**
- * סנכרון תגובות חדשות מתוך tl_comments אל tl_comment_notifications עבור מתאמן נתון
+ * סנכרון תגובות חדשות אל tl_comment_notifications — אך ורק למשתמש שבחר להדליק התרעות!
  */
 function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventId = 0, $triggerPush = false) {
     $recipientRunnerId = (int)$recipientRunnerId;
@@ -555,6 +591,10 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
     } else {
         if ($recipientRunnerId <= 0) return 0;
         $prefs = rlNotifGetOrCreatePrefs($conn, $recipientRunnerId);
+        // במצב "0" (כבוי) — לא מושכים ולא מייצרים שום התרעה!
+        if ($prefs['master_enabled'] !== 1 || ($prefs['in_app_enabled'] !== 1 && $prefs['push_enabled'] !== 1)) {
+            return 0;
+        }
         $baseId = (int)$prefs['baseline_comment_id'];
 
         $sql = "
@@ -580,7 +620,7 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
     if (empty($rows)) return 0;
 
-    $stChk = $conn->prepare("SELECT id, push_sent FROM tl_comment_notifications WHERE recipient_runner_id = :rcp AND comment_id = :cid LIMIT 1");
+    $stChk = $conn->prepare("SELECT id FROM tl_comment_notifications WHERE recipient_runner_id = :rcp AND comment_id = :cid LIMIT 1");
     $stIns = $conn->prepare("
         INSERT IGNORE INTO tl_comment_notifications
             (recipient_runner_id, commenter_runner_id, commenter_name, is_coach_comment, event_id, comment_id, workout_date, workout_label, comment_preview, is_read, banner_dismissed, push_sent, created_at)
@@ -594,15 +634,17 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
         $cid = (int)$rw['cid'];
         if ($ownerId <= 0 || $cid <= 0) continue;
 
-        // הבטחת רשומת העדפות לבעל האימון ובדיקת baseline
         $ownerPrefs = rlNotifGetOrCreatePrefs($conn, $ownerId);
-        if ($specificEventId === 0 && $cid <= (int)$ownerPrefs['baseline_comment_id']) {
+        // אם המשתמש לא הדליק התרעות (מצב "0") או שלא בחר אף פלטפורמה — מתעלמים לגמרי!
+        if ($ownerPrefs['master_enabled'] !== 1 || ($ownerPrefs['in_app_enabled'] !== 1 && $ownerPrefs['push_enabled'] !== 1)) {
+            continue;
+        }
+        if ($cid <= (int)$ownerPrefs['baseline_comment_id']) {
             continue;
         }
 
         $stChk->execute(array(':rcp' => $ownerId, ':cid' => $cid));
-        $exRow = $stChk->fetch(PDO::FETCH_ASSOC);
-        if ($exRow) continue;
+        if ($stChk->fetch(PDO::FETCH_ASSOC)) continue;
 
         $km = round((float)$rw['total_km'], 1);
         $typeLbl = rlNotifRunTypeLabel((int)$rw['run_type_id']);
@@ -624,10 +666,10 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
         $isCoach = ((int)$rw['is_coach'] === 1) ? 1 : 0;
 
         $pushSentFlag = 0;
-        if ($triggerPush) {
+        if ($triggerPush && $ownerPrefs['push_enabled'] === 1 && !$ownerPrefs['is_muted_now']) {
             $pushTitle = ($isCoach ? '📋 תגובת מאמן מ-' : '💬 תגובה חדשה מ-') . $commenterName;
             $pushBody = 'על ' . $workoutLbl . ': "' . $cleanPreview . '"';
-            $targetUrl = 'feed.php?notifDate=' . rawurlencode($runDay) . '&notifEvent=' . (int)$rw['eid'];
+            $targetUrl = rlNotifBuildTargetUrl($runDay, (int)$rw['eid']);
             $pushed = rlNotifDispatchPushToRunner($conn, $ownerId, array(
                 'title'      => $pushTitle,
                 'body'       => $pushBody,
@@ -638,6 +680,9 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
             ));
             if ($pushed > 0) $pushSentFlag = 1;
         }
+
+        // אם המשתמש בחר רק Push לנייד וכיבה התרעות באתר — נסמן מראש כנקרא באתר כדי שלא יקפוץ באנר
+        $initRead = ($ownerPrefs['in_app_enabled'] === 1) ? 0 : 1;
 
         $stIns->execute(array(
             ':rcp'     => $ownerId,
@@ -652,13 +697,20 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
             ':psent'   => $pushSentFlag,
             ':cat'     => $createdAt
         ));
+        if ($initRead === 1) {
+            $newNid = (int)$conn->lastInsertId();
+            if ($newNid > 0) {
+                $conn->prepare("UPDATE tl_comment_notifications SET is_read = 1, banner_dismissed = 1 WHERE id = :id")
+                     ->execute(array(':id' => $newNid));
+            }
+        }
         $added++;
     }
     return $added;
 }
 
 /**
- * נקראת אוטומטית ב-shutdown מיד לאחר יצירת תגובה חדשה ביומן (דרך comment_common.php)
+ * מופעלת אוטומטית ב-shutdown מיד לאחר יצירת תגובה חדשה ביומן (דרך comment_common.php)
  */
 function rlNotifyOnNewWorkoutComment($eventId) {
     $eventId = (int)$eventId;
@@ -673,6 +725,5 @@ function rlNotifyOnNewWorkoutComment($eventId) {
         rlNotifEnsureTables($conn);
         rlNotifSyncFromCommentsTable($conn, 0, $eventId, true);
     } catch (Throwable $e) {
-        // לעולם לא מפיל או משבש את שמירת התגובה ביומן
     } catch (Exception $e) {}
 }
