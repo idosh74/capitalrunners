@@ -1,3 +1,23 @@
+(function () {
+    try {
+        var navEntries = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation') : [];
+        var isReload = (navEntries && navEntries[0] && navEntries[0].type === 'reload') ||
+                       (window.performance && performance.navigation && performance.navigation.type === 1);
+        if (isReload) {
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+            if (window.location.hash) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            window.scrollTo(0, 0);
+            document.addEventListener('DOMContentLoaded', function () {
+                window.scrollTo(0, 0);
+            });
+        }
+    } catch (_e) {}
+})();
+
 /**
  * Capital Runners Jerusalem (cp-runners.com) — Homepage App, Tailwind Config, Live RunLog Stats, Podium & GA4 Events
  * Shared external script for `/` (Hebrew) and `/en/` (English)
@@ -144,7 +164,7 @@ if (el) {
 if (ev && ev.preventDefault) ev.preventDefault();
 var topY = Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - 88);
 window.scrollTo({ top: topY, behavior: 'smooth' });
-if (history.pushState) history.pushState(null, '', '#' + secId);
+if (secId === 'hero' && history.replaceState && window.location.hash) { history.replaceState(null, '', window.location.pathname + window.location.search); }
 return false;
 }
 if (fallbackUrl) {
@@ -575,7 +595,7 @@ if (el) {
 if (ev && ev.preventDefault) ev.preventDefault();
 var topY = Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - 88);
 window.scrollTo({ top: topY, behavior: 'smooth' });
-if (history.pushState) history.pushState(null, '', '#' + secId);
+if (secId === 'hero' && history.replaceState && window.location.hash) { history.replaceState(null, '', window.location.pathname + window.location.search); }
 return false;
 }
 if (fallbackUrl) {
@@ -681,8 +701,8 @@ toggleMobileMenu();
 const navHeight = 88;
 const topY = Math.max(0, targetEl.getBoundingClientRect().top + window.pageYOffset - navHeight);
 window.scrollTo({ top: topY, behavior: 'smooth' });
-if (history.pushState) {
-history.pushState(null, '', hash);
+if (hash === '#hero' && history.replaceState && window.location.hash) {
+history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 if (hash === '#contact') {
 setTimeout(() => {
@@ -1340,7 +1360,15 @@ applyFilterToDom();
         document.getElementById('avm-counter').textContent = (state.activePhotoIdx + 1) + ' / ' + photos.length;
 
         var mainImg = document.getElementById('avm-main-img');
-        mainImg.src = resolveImg(cur.file_path);
+        var fullUrl = resolveImg(cur.file_path);
+        var thumbUrl = resolveImg(cur.thumb_path || cur.file_path);
+        mainImg.onerror = function () {
+            if (thumbUrl && mainImg.src.indexOf(cur.thumb_path) === -1 && fullUrl !== thumbUrl) {
+                mainImg.onerror = null;
+                mainImg.src = thumbUrl;
+            }
+        };
+        mainImg.src = fullUrl;
         mainImg.alt = cur.caption || titleTxt;
         document.getElementById('avm-caption').textContent = cur.caption || '';
 
