@@ -1,6 +1,6 @@
 <?php
 /**
- * מערכת התרעות תגובות לאימונים — ברירת מחדל "מצב 0" (Opt-In מלא: כבוי עד שהמשתמש בוחר להדליק)
+ * מערכת התראות תגובות לאימונים — ברירת מחדל "מצב 0" (Opt-In מלא: כבוי עד שהמשתמש בוחר להדליק)
  * תומך בבאנר/פעמון בראש העמוד + Web Push לנייד ולמחשב + כיבוי והשתקה קצובה (שעה / שבוע / חודש)
  * נתיב בשרת: public_html/runlog/php/notifications_common.php
  */
@@ -476,7 +476,7 @@ function rlNotifEncryptWebPushPayload($plaintextJson, $uaPubB64Url, $uaAuthB64Ur
 }
 
 /**
- * שליחת התרעת Web Push למכשירים של מתאמן — רק אם הוא הדליק התרעות + Push ואינו בהשתקה!
+ * שליחת התרעת Web Push למכשירים של מתאמן — רק אם הוא הדליק התראות + Push ואינו בהשתקה!
  */
 function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr, $bypassPrefsForTest = false) {
     if (!function_exists('curl_init')) return 0;
@@ -545,7 +545,7 @@ function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr, $bypassPrefs
 }
 
 /**
- * סנכרון תגובות חדשות אל tl_comment_notifications — אך ורק למשתמש שבחר להדליק התרעות!
+ * סנכרון תגובות חדשות אל tl_comment_notifications — אך ורק למשתמש שבחר להדליק התראות!
  */
 function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventId = 0, $triggerPush = false) {
     $recipientRunnerId = (int)$recipientRunnerId;
@@ -635,7 +635,7 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
         if ($ownerId <= 0 || $cid <= 0) continue;
 
         $ownerPrefs = rlNotifGetOrCreatePrefs($conn, $ownerId);
-        // אם המשתמש לא הדליק התרעות (מצב "0") או שלא בחר אף פלטפורמה — מתעלמים לגמרי!
+        // אם המשתמש לא הדליק התראות (מצב "0") או שלא בחר אף פלטפורמה — מתעלמים לגמרי!
         if ($ownerPrefs['master_enabled'] !== 1 || ($ownerPrefs['in_app_enabled'] !== 1 && $ownerPrefs['push_enabled'] !== 1)) {
             continue;
         }
