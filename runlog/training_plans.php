@@ -640,7 +640,7 @@ $isStaff = ($isCoach || $isAdmin);
 
     <!-- מודאל 2 (מאמן/אדמין): הוספת / עריכת אימון יומי בתוכנית + הגדרת צעדים מובנים לשעון Garmin -->
     <div id="tpWorkoutModal" class="tp_modal_backdrop" onclick="if(event.target===this) $('#tpWorkoutModal').hide();">
-        <div class="tp_modal_box">
+        <div class="tp_modal_box" style="max-width:660px;">
             <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f3e8ff; padding-bottom:10px; margin-bottom:12px;">
                 <h3 id="tpWModalTitle" style="margin:0; font-family:'Rubik',sans-serif; font-size:18px; font-weight:800; color:#2e1065;">עריכת אימון בתוכנית</h3>
                 <button type="button" onclick="$('#tpWorkoutModal').hide();" style="width:28px; height:28px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; cursor:pointer; font-weight:800;">✕</button>
@@ -686,30 +686,19 @@ $isStaff = ($isCoach || $isAdmin);
                 </div>
             </div>
 
-            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
-                <div style="font-size:12px; font-weight:800; color:#0369a1; margin-bottom:6px;">⌚ מבנה אימון לשעון Garmin (אופציונלי — מאפשר לשעון לצפצף אוטומטית בחימום, בסטים ובשחרור):</div>
-                <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:6px;">
-                    <div class="tp_field">
-                        <label style="font-size:11px;">חימום (ק״מ)</label>
-                        <input type="number" step="0.5" min="0" id="tpWWarmKm" class="tp_input" placeholder="2">
+            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:11px 13px; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <div style="font-size:12.5px; font-weight:800; color:#0369a1;">
+                        ⌚ מבנה אימון לשעון Garmin (ללא חימום/שחרור • מנוחה עד לחיצה על Lap):
                     </div>
-                    <div class="tp_field">
-                        <label style="font-size:11px;">מס׳ חזרות</label>
-                        <input type="number" step="1" min="0" id="tpWReps" class="tp_input" placeholder="6">
-                    </div>
-                    <div class="tp_field">
-                        <label style="font-size:11px;">מרחק סט (מ׳)</label>
-                        <input type="number" step="50" min="0" id="tpWRepM" class="tp_input" placeholder="1000">
-                    </div>
-                    <div class="tp_field">
-                        <label style="font-size:11px;">מנוחה (שנ׳)</label>
-                        <input type="number" step="5" min="0" id="tpWRestSec" class="tp_input" placeholder="90">
-                    </div>
-                    <div class="tp_field">
-                        <label style="font-size:11px;">שחרור (ק״מ)</label>
-                        <input type="number" step="0.5" min="0" id="tpWCoolKm" class="tp_input" placeholder="2">
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <button type="button" class="tp_btn" style="padding:3px 10px; font-size:12px; border-color:#7dd3fc; color:#0369a1 !important;" onclick="tpAddGarminRepeatBlock();">+ בלוק חזרות (Repeat)</button>
+                        <button type="button" class="tp_btn" style="padding:3px 10px; font-size:12px; border-color:#7dd3fc; color:#0369a1 !important;" onclick="tpAddGarminTopRunStep();">+ מקטע ריצה בודד</button>
+                        <button type="button" class="tp_btn" style="padding:3px 10px; font-size:12px; border-color:#7dd3fc; color:#0369a1 !important;" onclick="tpAddGarminTopRestLap();">+ מנוחה עד Lap</button>
                     </div>
                 </div>
+                <div id="tpGarminBlocksContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <div id="tpGarminBlocksSummary" style="margin-top:7px; font-size:11.5px; font-weight:700; color:#0c4a6e; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;"></div>
             </div>
 
             <div class="tp_field" style="margin-bottom:12px;">
@@ -1144,7 +1133,7 @@ function renderSelectedPlanDetail() {
 
                 var metaBits = [];
                 if (w.planned_distance_km > 0) metaBits.push(w.planned_distance_km + ' ק״מ');
-                if (w.repeats_count > 0 && w.rep_distance_m > 0) metaBits.push(w.repeats_count + '×' + w.rep_distance_m + 'מ׳');
+                if (w.garmin_summary) { metaBits.push('⌚ ' + w.garmin_summary); } else if (w.repeats_count > 0 && w.rep_distance_m > 0) { metaBits.push(w.repeats_count + '×' + w.rep_distance_m + 'מ׳'); }
                 if (w.target_pace_hint) metaBits.push(w.target_pace_hint);
                 if (metaBits.length) {
                     $chip.append($('<div class="tp_w_meta"></div>').text(metaBits.join(' • ')));
@@ -1857,10 +1846,252 @@ function duplicateSelectedPlan(planId, oldName) {
     }, 'json');
 }
 
-// === עריכת אימון יומי בתוך התוכנית ===
+// === עריכת אימון יומי בתוך התוכנית + בונה בלוקים גמיש ל-Garmin (ללא חימום/שחרור, מנוחות עד לחיצה על Lap) ===
+var gWorkoutGarminBlocks = [];
+
+function tpDefaultRunStep(distVal, unitStr) {
+    return { kind: 'run', dist_val: (distVal !== undefined && distVal !== null ? distVal : ''), unit: unitStr || 'm', pace_hint: '' };
+}
+
+function tpAddGarminRepeatBlock() {
+    gWorkoutGarminBlocks.push({
+        kind: 'repeat',
+        repeats: 3,
+        steps: [ tpDefaultRunStep(800, 'm'), tpDefaultRunStep(1600, 'm') ]
+    });
+    tpRenderGarminBlocksEditor();
+}
+
+function tpAddGarminTopRunStep() {
+    gWorkoutGarminBlocks.push(tpDefaultRunStep('', 'km'));
+    tpRenderGarminBlocksEditor();
+}
+
+function tpAddGarminTopRestLap() {
+    gWorkoutGarminBlocks.push({ kind: 'rest_lap' });
+    tpRenderGarminBlocksEditor();
+}
+
+function tpStepToMeters(st) {
+    var v = parseFloat(st.dist_val);
+    if (!isFinite(v) || v <= 0) return 0;
+    return Math.round(st.unit === 'km' ? (v * 1000) : v);
+}
+
+function tpSerializeGarminBlocks() {
+    var out = [];
+    $.each(gWorkoutGarminBlocks, function (_, blk) {
+        if (blk.kind === 'repeat') {
+            var reps = Math.max(1, parseInt(blk.repeats, 10) || 1);
+            var cleanInner = [];
+            $.each(blk.steps || [], function (__, st) {
+                if (st.kind === 'rest_lap') {
+                    cleanInner.push({ kind: 'rest_lap' });
+                } else {
+                    var dm = tpStepToMeters(st);
+                    if (dm > 0) {
+                        cleanInner.push({ kind: 'run', distance_m: dm, unit: st.unit || 'm', pace_hint: $.trim(st.pace_hint || '') });
+                    }
+                }
+            });
+            if (cleanInner.length) {
+                out.push({ kind: 'repeat', repeats: reps, steps: cleanInner });
+            }
+        } else if (blk.kind === 'rest_lap') {
+            out.push({ kind: 'rest_lap' });
+        } else if (blk.kind === 'run') {
+            var topDm = tpStepToMeters(blk);
+            if (topDm > 0) {
+                out.push({ kind: 'run', distance_m: topDm, unit: blk.unit || 'km', pace_hint: $.trim(blk.pace_hint || '') });
+            }
+        }
+    });
+    return out;
+}
+
+function tpBuildStepRowDom(st, onRemove, moveUpFn, moveDownFn) {
+    var $row = $('<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; background:#ffffff; border:1px solid #e0f2fe; border-radius:9px; padding:6px 8px;"></div>');
+
+    var $typeSel = $('<select class="tp_input" style="width:170px; height:32px; font-size:13px; padding:2px 8px;">' +
+        '<option value="run">🏃 מקטע ריצה</option>' +
+        '<option value="rest_lap">⏸️ מנוחה (עד לחיצה על Lap)</option>' +
+    '</select>').val(st.kind === 'rest_lap' ? 'rest_lap' : 'run');
+
+    var $runWrap = $('<div style="display:flex; align-items:center; gap:5px; flex:1; flex-wrap:wrap;"></div>');
+    var $distInp = $('<input type="number" step="any" min="0" class="tp_input" style="width:92px; height:32px; font-size:13px;" placeholder="מרחק">')
+        .val(st.dist_val !== undefined ? st.dist_val : '');
+    var $unitSel = $('<select class="tp_input" style="width:72px; height:32px; font-size:13px; padding:2px 6px;">' +
+        '<option value="m">מטר</option>' +
+        '<option value="km">ק״מ</option>' +
+    '</select>').val(st.unit === 'km' ? 'km' : 'm');
+    var $paceInp = $('<input type="text" class="tp_input" style="flex:1; min-width:115px; height:32px; font-size:12.5px;" placeholder="קצב יעד (אופציונלי)">')
+        .val(st.pace_hint || '');
+
+    $runWrap.append($distInp, $unitSel, $paceInp);
+
+    var $lapBadge = $('<span style="flex:1; font-size:12.5px; font-weight:700; color:#0369a1;">⌚ מסתיים בלחיצה על כפתור ה-Lap בשעון</span>');
+
+    function syncStepVis() {
+        var isRest = ($typeSel.val() === 'rest_lap');
+        st.kind = isRest ? 'rest_lap' : 'run';
+        $runWrap.toggle(!isRest);
+        $lapBadge.toggle(isRest);
+        tpUpdateGarminSummaryPreview();
+    }
+
+    $typeSel.on('change', syncStepVis);
+    $distInp.on('input change', function () { st.dist_val = $(this).val(); tpUpdateGarminSummaryPreview(); });
+    $unitSel.on('change', function () { st.unit = $(this).val(); tpUpdateGarminSummaryPreview(); });
+    $paceInp.on('input change', function () { st.pace_hint = $(this).val(); });
+
+    var $ctrls = $('<div style="display:flex; align-items:center; gap:3px;"></div>');
+    if (moveUpFn) {
+        $ctrls.append($('<button type="button" class="tp_btn" style="padding:2px 7px; height:28px; font-size:11px;" title="הזז למעלה">↑</button>').on('click', moveUpFn));
+    }
+    if (moveDownFn) {
+        $ctrls.append($('<button type="button" class="tp_btn" style="padding:2px 7px; height:28px; font-size:11px;" title="הזז למטה">↓</button>').on('click', moveDownFn));
+    }
+    $ctrls.append(
+        $('<button type="button" class="tp_btn tp_btn_danger" style="padding:2px 8px; height:28px; font-size:12px;" title="הסר שלב">✕</button>').on('click', onRemove)
+    );
+
+    $row.append($typeSel, $runWrap, $lapBadge, $ctrls);
+    syncStepVis();
+    return $row;
+}
+
+function tpUpdateGarminSummaryPreview() {
+    var clean = tpSerializeGarminBlocks();
+    var $sum = $('#tpGarminBlocksSummary').empty();
+    if (!clean.length) {
+        $sum.text('לא הוגדרו בלוקים מובנים — האימון יישלח לשעון כריצה רציפה לפי סה״כ הק״מ המתוכנן.');
+        return;
+    }
+    var totalM = 0;
+    var parts = [];
+    $.each(clean, function (_, blk) {
+        if (blk.kind === 'repeat') {
+            var innerTxt = [];
+            var blockM = 0;
+            $.each(blk.steps, function (__, st) {
+                if (st.kind === 'rest_lap') {
+                    innerTxt.push('מנוחה עד Lap');
+                } else {
+                    blockM += st.distance_m;
+                    innerTxt.push(st.unit === 'km' ? ((Math.round((st.distance_m / 1000) * 100) / 100) + 'ק״מ') : (st.distance_m + 'מ׳'));
+                }
+            });
+            totalM += (blockM * blk.repeats);
+            parts.push(blk.repeats + '×(' + innerTxt.join(' + ') + ')');
+        } else if (blk.kind === 'rest_lap') {
+            parts.push('מנוחה עד Lap');
+        } else {
+            totalM += blk.distance_m;
+            parts.push(blk.unit === 'km' ? ((Math.round((blk.distance_m / 1000) * 100) / 100) + 'ק״מ') : (blk.distance_m + 'מ׳'));
+        }
+    });
+    var kmTotal = Math.round((totalM / 1000) * 100) / 100;
+    $sum.append($('<span></span>').text('יישלח לשעון: ' + parts.join('  +  ') + (kmTotal > 0 ? ('  •  סה״כ מרחק בבלוקים: ' + kmTotal + ' ק״מ') : '')));
+    if (kmTotal > 0) {
+        var $applyKmBtn = $('<button type="button" class="tp_btn" style="padding:1px 9px; font-size:11px; border-color:#7dd3fc; color:#0369a1 !important;">עדכן בשדה סה״כ ק״מ (' + kmTotal + ')</button>')
+            .on('click', function () { $('#tpWDist').val(kmTotal); });
+        $sum.append($applyKmBtn);
+    }
+}
+
+function tpRenderGarminBlocksEditor() {
+    var $wrap = $('#tpGarminBlocksContainer').empty();
+    var topLen = gWorkoutGarminBlocks.length;
+
+    $.each(gWorkoutGarminBlocks, function (bIdx, blk) {
+        var moveBlkUp = (bIdx > 0) ? function () {
+            var tmp = gWorkoutGarminBlocks[bIdx - 1];
+            gWorkoutGarminBlocks[bIdx - 1] = gWorkoutGarminBlocks[bIdx];
+            gWorkoutGarminBlocks[bIdx] = tmp;
+            tpRenderGarminBlocksEditor();
+        } : null;
+        var moveBlkDown = (bIdx < topLen - 1) ? function () {
+            var tmp = gWorkoutGarminBlocks[bIdx + 1];
+            gWorkoutGarminBlocks[bIdx + 1] = gWorkoutGarminBlocks[bIdx];
+            gWorkoutGarminBlocks[bIdx] = tmp;
+            tpRenderGarminBlocksEditor();
+        } : null;
+
+        if (blk.kind === 'repeat') {
+            var $box = $('<div style="background:#e0f2fe; border:1.5px solid #7dd3fc; border-radius:11px; padding:9px 10px; display:flex; flex-direction:column; gap:6px;"></div>');
+            var $head = $('<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;"></div>');
+            var $left = $('<div style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:800; color:#0c4a6e;"></div>');
+            $left.append('<span>🔁 חזור</span>');
+            var $repInp = $('<input type="number" min="1" max="99" step="1" class="tp_input" style="width:64px; height:31px; text-align:center; font-weight:800;">')
+                .val(blk.repeats || 3)
+                .on('input change', function () {
+                    blk.repeats = Math.max(1, parseInt($(this).val(), 10) || 1);
+                    tpUpdateGarminSummaryPreview();
+                });
+            $left.append($repInp, '<span>פעמים על:</span>');
+
+            var $right = $('<div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;"></div>');
+            $right.append(
+                $('<button type="button" class="tp_btn" style="padding:2px 9px; font-size:11.5px;">+ מרחק ריצה</button>').on('click', function () {
+                    blk.steps.push(tpDefaultRunStep('', 'm'));
+                    tpRenderGarminBlocksEditor();
+                }),
+                $('<button type="button" class="tp_btn" style="padding:2px 9px; font-size:11.5px;">+ מנוחה עד Lap</button>').on('click', function () {
+                    blk.steps.push({ kind: 'rest_lap' });
+                    tpRenderGarminBlocksEditor();
+                }),
+                $('<button type="button" class="tp_btn" style="padding:2px 9px; font-size:11.5px;" title="שכפל בלוק חזרות">📋 שכפל</button>').on('click', function () {
+                    gWorkoutGarminBlocks.splice(bIdx + 1, 0, JSON.parse(JSON.stringify(blk)));
+                    tpRenderGarminBlocksEditor();
+                })
+            );
+            if (moveBlkUp) {
+                $right.append($('<button type="button" class="tp_btn" style="padding:2px 7px; font-size:11px;" title="הזז בלוק למעלה">↑</button>').on('click', moveBlkUp));
+            }
+            if (moveBlkDown) {
+                $right.append($('<button type="button" class="tp_btn" style="padding:2px 7px; font-size:11px;" title="הזז בלוק למטה">↓</button>').on('click', moveBlkDown));
+            }
+            $right.append(
+                $('<button type="button" class="tp_btn tp_btn_danger" style="padding:2px 9px; font-size:11.5px;">✕ הסר בלוק</button>').on('click', function () {
+                    gWorkoutGarminBlocks.splice(bIdx, 1);
+                    tpRenderGarminBlocksEditor();
+                })
+            );
+            $head.append($left, $right);
+            $box.append($head);
+
+            var innerLen = (blk.steps || []).length;
+            $.each(blk.steps || [], function (sIdx, st) {
+                var moveStepUp = (sIdx > 0) ? function () {
+                    var t = blk.steps[sIdx - 1]; blk.steps[sIdx - 1] = blk.steps[sIdx]; blk.steps[sIdx] = t;
+                    tpRenderGarminBlocksEditor();
+                } : null;
+                var moveStepDown = (sIdx < innerLen - 1) ? function () {
+                    var t = blk.steps[sIdx + 1]; blk.steps[sIdx + 1] = blk.steps[sIdx]; blk.steps[sIdx] = t;
+                    tpRenderGarminBlocksEditor();
+                } : null;
+                $box.append(tpBuildStepRowDom(st, function () {
+                    blk.steps.splice(sIdx, 1);
+                    if (!blk.steps.length) gWorkoutGarminBlocks.splice(bIdx, 1);
+                    tpRenderGarminBlocksEditor();
+                }, moveStepUp, moveStepDown));
+            });
+            $wrap.append($box);
+        } else {
+            $wrap.append(tpBuildStepRowDom(blk, function () {
+                gWorkoutGarminBlocks.splice(bIdx, 1);
+                tpRenderGarminBlocksEditor();
+            }, moveBlkUp, moveBlkDown));
+        }
+    });
+    tpUpdateGarminSummaryPreview();
+}
+
 function openWorkoutEditorModal(planId, dateIso, wObj) {
     $('#tpWPlanId').val(planId);
     $('#tpWDate').val(dateIso);
+    gWorkoutGarminBlocks = [];
+
     if (wObj) {
         $('#tpWModalTitle').text('✏️ עריכת אימון (' + fmtDateHeb(dateIso) + ')');
         $('#tpWId').val(wObj.id);
@@ -1868,25 +2099,47 @@ function openWorkoutEditorModal(planId, dateIso, wObj) {
         $('#tpWTitle').val(wObj.title || '');
         $('#tpWDist').val(wObj.planned_distance_km > 0 ? wObj.planned_distance_km : '');
         $('#tpWPaceHint').val(wObj.target_pace_hint || '');
-        $('#tpWWarmKm').val(wObj.warmup_km > 0 ? wObj.warmup_km : '');
-        $('#tpWReps').val(wObj.repeats_count > 0 ? wObj.repeats_count : '');
-        $('#tpWRepM').val(wObj.rep_distance_m > 0 ? wObj.rep_distance_m : '');
-        $('#tpWRestSec').val(wObj.rest_sec > 0 ? wObj.rest_sec : '');
-        $('#tpWCoolKm').val(wObj.cooldown_km > 0 ? wObj.cooldown_km : '');
         $('#tpWDetails').val(wObj.details || '');
+
+        if (wObj.garmin_steps && wObj.garmin_steps.length) {
+            $.each(wObj.garmin_steps, function (_, b) {
+                if (b.kind === 'repeat') {
+                    var mappedInner = $.map(b.steps || [], function (st) {
+                        if (st.kind === 'rest_lap') return { kind: 'rest_lap' };
+                        var u = st.unit === 'km' ? 'km' : 'm';
+                        var dv = (u === 'km') ? (Math.round((st.distance_m / 1000) * 1000) / 1000) : st.distance_m;
+                        return { kind: 'run', dist_val: dv, unit: u, pace_hint: st.pace_hint || '' };
+                    });
+                    gWorkoutGarminBlocks.push({ kind: 'repeat', repeats: b.repeats || 1, steps: mappedInner });
+                } else if (b.kind === 'rest_lap') {
+                    gWorkoutGarminBlocks.push({ kind: 'rest_lap' });
+                } else if (b.kind === 'run') {
+                    var tu = b.unit === 'km' ? 'km' : 'm';
+                    var tdv = (tu === 'km') ? (Math.round((b.distance_m / 1000) * 1000) / 1000) : b.distance_m;
+                    gWorkoutGarminBlocks.push({ kind: 'run', dist_val: tdv, unit: tu, pace_hint: b.pace_hint || '' });
+                }
+            });
+        } else if (wObj.repeats_count > 0 && wObj.rep_distance_m > 0) {
+            var legacySteps = [{ kind: 'run', dist_val: wObj.rep_distance_m, unit: 'm', pace_hint: '' }];
+            if (wObj.rest_sec > 0) legacySteps.push({ kind: 'rest_lap' });
+            gWorkoutGarminBlocks.push({ kind: 'repeat', repeats: wObj.repeats_count, steps: legacySteps });
+        }
         $('#tpWDeleteBtn').show();
     } else {
         $('#tpWModalTitle').text('➕ הוספת אימון לתאריך ' + fmtDateHeb(dateIso));
         $('#tpWId').val('0');
         $('#tpWType').val('1');
-        $('#tpWTitle, #tpWDist, #tpWPaceHint, #tpWWarmKm, #tpWReps, #tpWRepM, #tpWRestSec, #tpWCoolKm, #tpWDetails').val('');
+        $('#tpWTitle, #tpWDist, #tpWPaceHint, #tpWDetails').val('');
         $('#tpWDeleteBtn').hide();
     }
+
+    tpRenderGarminBlocksEditor();
     $('#tpWorkoutModal').css('display', 'flex');
 }
 
 function saveWorkoutFromModal() {
     var pid = parseInt($('#tpWPlanId').val(), 10) || 0;
+    var cleanGarminBlocks = tpSerializeGarminBlocks();
     $('#tpWSaveBtn').prop('disabled', true).text('שומר...');
     $.post('php/training_plans_api.php', {
         action: 'save_plan_workout',
@@ -1897,11 +2150,7 @@ function saveWorkoutFromModal() {
         title: $('#tpWTitle').val(),
         planned_distance_km: $('#tpWDist').val(),
         target_pace_hint: $('#tpWPaceHint').val(),
-        warmup_km: $('#tpWWarmKm').val(),
-        repeats_count: $('#tpWReps').val(),
-        rep_distance_m: $('#tpWRepM').val(),
-        rest_sec: $('#tpWRestSec').val(),
-        cooldown_km: $('#tpWCoolKm').val(),
+        garmin_steps_json: cleanGarminBlocks.length ? JSON.stringify(cleanGarminBlocks) : '',
         details: $('#tpWDetails').val()
     }, function (res) {
         $('#tpWSaveBtn').prop('disabled', false).text('שמור אימון ✓');
