@@ -1,6 +1,6 @@
 <?php
 /**
- * API לניהול התרעות תגובות לאימונים, בחירת פלטפורמה (ראש העמוד / Push לנייד) והשתקה קצובה
+ * API לניהול התראות תגובות לאימונים, בחירת פלטפורמה (ראש העמוד / Push לנייד) והשתקה קצובה
  * ברירת מחדל "מצב 0" (כבוי עד שהמשתמש בוחר להדליק)
  * נתיב בשרת: public_html/runlog/php/notifications_api.php
  */
@@ -76,7 +76,7 @@ try {
         rlNotifJson(0, 'יש להתחבר למערכת.');
     }
 
-    // 1. שליפת מצב ההתרעות והעדפות המשתמש
+    // 1. שליפת מצב ההתראות והעדפות המשתמש
     if ($action === 'poll') {
         $prefs = rlNotifGetOrCreatePrefs($conn, $runnerId);
         if ($prefs['master_enabled'] === 1 && ($prefs['in_app_enabled'] === 1 || $prefs['push_enabled'] === 1)) {
@@ -164,7 +164,7 @@ try {
             $master = 0;
         }
 
-        // אם המשתמש מדליק עכשיו את ההתרעות ממצב כבוי ("0" -> "1"), נעדכן את קו הבסיס לרגע ההדלקה כדי שיקבל התרעות רק מתגובות חדשות מכאן והלאה!
+        // אם המשתמש מדליק עכשיו את ההתראות ממצב כבוי ("0" -> "1"), נעדכן את קו הבסיס לרגע ההדלקה כדי שיקבל התראות רק מתגובות חדשות מכאן והלאה!
         if ((int)$oldPrefs['master_enabled'] === 0 && $master === 1) {
             $freshBase = rlNotifGetCurrentMaxCommentId($conn);
             $conn->prepare("
@@ -266,14 +266,14 @@ try {
     if ($action === 'send_test') {
         $sent = rlNotifDispatchPushToRunner($conn, $runnerId, array(
             'title' => '🔔 בדיקת התרעה • רצי הבירה',
-            'body'  => 'מעולה! התרעות Push על תגובות לאימונים פועלות במכשיר שלך.',
+            'body'  => 'מעולה! התראות Push על תגובות לאימונים פועלות במכשיר שלך.',
             'url'   => 'feed.php',
             'tag'   => 'cpr-test-' . time()
         ), true);
         rlNotifJson(1, '', array('push_sent_devices' => $sent));
     }
 
-// 8. (אדמין בלבד) שליפת רשימת כל המשתמשים ומצב ההתרעות שלהם
+// 8. (אדמין בלבד) שליפת רשימת כל המשתמשים ומצב ההתראות שלהם
     if ($action === 'admin_list_users') {
         if (!rlNotifIsAdmin($conn, $runnerId)) {
             http_response_code(403);
@@ -326,7 +326,7 @@ try {
         rlNotifJson(1, '', array('users' => $users));
     }
 
-    // 9. (אדמין בלבד) הדלקה / כיבוי / עריכת ערוצי התרעות עבור משתמש ספציפי
+    // 9. (אדמין בלבד) הדלקה / כיבוי / עריכת ערוצי התראות עבור משתמש ספציפי
     if ($action === 'admin_set_user_prefs') {
         if (!rlNotifIsAdmin($conn, $runnerId)) {
             http_response_code(403);
