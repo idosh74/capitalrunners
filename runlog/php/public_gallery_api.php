@@ -294,13 +294,51 @@ function galSaveResizedWebp($srcIm, $destBaseNoExt, $maxDim, $quality = 82) {
         $ok = @imagejpeg($dst, $outPath, $quality);
     }
     imagedestroy($dst);
-    if (!$ok || !is_file($outPath)) return null;
+    if (!$ok || !is_file($outPath) || (int)@filesize($outPath) <= 128) return null;
+    @chmod($outPath, 0644);
     return array(
         'abs_path' => $outPath,
         'ext'      => $ext,
         'width'    => $dw,
         'height'   => $dh,
         'bytes'    => (int)@filesize($outPath)
+    );
+}
+
+
+function galResolveAndHealPhotoPaths($pubRoot, $filePath, $thumbPath) {
+    $fp = ltrim(trim((string)$filePath), './');
+    $tp = ltrim(trim((string)$thumbPath), './');
+    if ($tp === '') $tp = $fp;
+    if ($fp === '') $fp = $tp;
+
+    $fAbs = ($fp !== '' && strpos($fp, 'http') !== 0) ? ($pubRoot . '/' . $fp) : '';
+    $tAbs = ($tp !== '' && strpos($tp, 'http') !== 0) ? ($pubRoot . '/' . $tp) : '';
+
+    if ($fAbs !== '' && is_file($fAbs)) {
+        @chmod(dirname($fAbs), 0755);
+        @chmod($fAbs, 0644);
+    }
+    if ($tAbs !== '' && $tAbs !== $fAbs && is_file($tAbs)) {
+        @chmod(dirname($tAbs), 0755);
+        @chmod($tAbs, 0644);
+    }
+
+    $fOk = (strpos($fp, 'http') === 0) || ($fAbs !== '' && is_file($fAbs) && (int)@filesize($fAbs) > 128);
+    $tOk = (strpos($tp, 'http') === 0) || ($tAbs !== '' && is_file($tAbs) && (int)@filesize($tAbs) > 128);
+
+    if (!$fOk && $tOk) {
+        $fp = $tp;
+        $fOk = true;
+    } elseif (!$tOk && $fOk) {
+        $tp = $fp;
+        $tOk = true;
+    }
+
+    return array(
+        'file_path'  => $fp,
+        'thumb_path' => $tp,
+        'exists'     => ($fOk || $tOk)
     );
 }
 
@@ -311,28 +349,39 @@ function galRefreshAlbumCover($pdo, $albumId) {
     $alb = $st->fetch(PDO::FETCH_ASSOC);
     if (!$alb) return;
 
+    $pubRoot = galPublicRootDir();
     $covId = (int)$alb['cover_photo_id'];
-    $photo = null;
-    if ($covId > 0) {
-        $sp = $pdo->prepare("SELECT * FROM tl_gallery_photos WHERE id = :pid AND album_id = :aid LIMIT 1");
-        $sp->execute(array(':pid' => $covId, ':aid' => $albumId));
-        $photo = $sp->fetch(PDO::FETCH_ASSOC);
+    $spAll = $pdo->prepare("SELECT * FROM tl_gallery_photos WHERE album_id = :aid ORDER BY sort_order ASC, id ASC");
+    $spAll->execute(array(':aid' => $albumId));
+    $allPhotos = $spAll->fetchAll(PDO::FETCH_ASSOC);
+
+    $chosen = null;
+    $fallbackAny = null;
+    foreach ($allPhotos as $cand) {
+        if (!$fallbackAny) $fallbackAny = $cand;
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $cand['file_path'], $cand['thumb_path']);
+        if ($healed['exists']) {
+            $cand['file_path'] = $healed['file_path'];
+            $cand['thumb_path'] = $healed['thumb_path'];
+            if ((int)$cand['id'] === $covId) {
+                $chosen = $cand;
+                break;
+            }
+            if (!$chosen) $chosen = $cand;
+        }
     }
-    if (!$photo) {
-        $sp2 = $pdo->prepare("SELECT * FROM tl_gallery_photos WHERE album_id = :aid ORDER BY sort_order ASC, id ASC LIMIT 1");
-        $sp2->execute(array(':aid' => $albumId));
-        $photo = $sp2->fetch(PDO::FETCH_ASSOC);
-    }
-    if ($photo) {
+    if (!$chosen) $chosen = $fallbackAny;
+
+    if ($chosen) {
         $up = $pdo->prepare("UPDATE tl_gallery_albums
             SET cover_photo_id = :pid, cover_path = :cp, cover_thumb_path = :ctp, cover_w = :cw, cover_h = :ch
             WHERE id = :aid");
         $up->execute(array(
-            ':pid' => (int)$photo['id'],
-            ':cp'  => $photo['file_path'],
-            ':ctp' => ($photo['thumb_path'] !== '' ? $photo['thumb_path'] : $photo['file_path']),
-            ':cw'  => (int)$photo['width'],
-            ':ch'  => (int)$photo['height'],
+            ':pid' => (int)$chosen['id'],
+            ':cp'  => $chosen['file_path'],
+            ':ctp' => ($chosen['thumb_path'] !== '' ? $chosen['thumb_path'] : $chosen['file_path']),
+            ':cw'  => (int)$chosen['width'],
+            ':ch'  => (int)$chosen['height'],
             ':aid' => $albumId
         ));
     }
@@ -409,6 +458,10 @@ $action = isset($_REQUEST['action']) ? trim((string)$_REQUEST['action']) : 'list
 // PUBLIC ENDPOINTS
 // ============================================================================
 if ($action === 'list_public') {
+    $pubRoot = galPublicRootDir();
+    @chmod($pubRoot . '/uploads', 0755);
+    @chmod($pubRoot . '/uploads/gallery', 0755);
+
     $includePhotos = !empty($_GET['include_photos']);
     $st = $pdo->query("
         SELECT a.*,
@@ -420,25 +473,41 @@ if ($action === 'list_public') {
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 
     $photosByAlbum = array();
-    if ($includePhotos && !empty($rows)) {
-        $sp = $pdo->query("SELECT * FROM tl_gallery_photos ORDER BY album_id ASC, sort_order ASC, id ASC");
-        foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $pr) {
-            $aid = (int)$pr['album_id'];
-            if (!isset($photosByAlbum[$aid])) $photosByAlbum[$aid] = array();
-            $photosByAlbum[$aid][] = array(
-                'id'         => (int)$pr['id'],
-                'file_path'  => $pr['file_path'],
-                'thumb_path' => ($pr['thumb_path'] !== '' ? $pr['thumb_path'] : $pr['file_path']),
-                'caption'    => galDecode4Byte($pr['caption']),
-                'width'      => (int)$pr['width'],
-                'height'     => (int)$pr['height']
-            );
+    $sp = $pdo->query("SELECT * FROM tl_gallery_photos ORDER BY album_id ASC, sort_order ASC, id ASC");
+    foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+        $aid = (int)$pr['album_id'];
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path']);
+        if (!$healed['exists']) {
+            continue;
         }
+        if (!isset($photosByAlbum[$aid])) $photosByAlbum[$aid] = array();
+        $photosByAlbum[$aid][] = array(
+            'id'         => (int)$pr['id'],
+            'file_path'  => $healed['file_path'],
+            'thumb_path' => $healed['thumb_path'],
+            'caption'    => galDecode4Byte($pr['caption']),
+            'width'      => (int)$pr['width'],
+            'height'     => (int)$pr['height']
+        );
     }
 
+    $defaultFallbackImg = is_file($pubRoot . '/hero.webp') ? 'hero.webp' : 'hero.jpeg';
     $albums = array();
     foreach ($rows as $r) {
         $aid = (int)$r['id'];
+        $validPhotos = isset($photosByAlbum[$aid]) ? $photosByAlbum[$aid] : array();
+        $covHeal = galResolveAndHealPhotoPaths($pubRoot, $r['cover_path'], $r['cover_thumb_path']);
+        if ($covHeal['exists']) {
+            $cPath = $covHeal['file_path'];
+            $ctPath = $covHeal['thumb_path'];
+        } elseif (!empty($validPhotos)) {
+            $cPath = $validPhotos[0]['file_path'];
+            $ctPath = $validPhotos[0]['thumb_path'];
+        } else {
+            $cPath = $defaultFallbackImg;
+            $ctPath = $defaultFallbackImg;
+        }
+
         $item = array(
             'id'                => $aid,
             'slug'              => $r['slug'],
@@ -451,15 +520,15 @@ if ($action === 'list_public') {
             'date_display'      => galDecode4Byte($r['date_display']),
             'description'       => galDecode4Byte($r['description']),
             'cover_photo_id'    => (int)$r['cover_photo_id'],
-            'cover_path'        => ($r['cover_path'] !== '' ? $r['cover_path'] : 'hero.jpeg'),
-            'cover_thumb_path'  => ($r['cover_thumb_path'] !== '' ? $r['cover_thumb_path'] : ($r['cover_path'] !== '' ? $r['cover_path'] : 'hero.jpeg')),
+            'cover_path'        => $cPath,
+            'cover_thumb_path'  => $ctPath,
             'cover_w'           => max(400, (int)$r['cover_w']),
             'cover_h'           => max(300, (int)$r['cover_h']),
-            'photo_count'       => (int)$r['photo_count'],
+            'photo_count'       => (!empty($validPhotos) ? count($validPhotos) : (int)$r['photo_count']),
             'show_on_home'      => ((int)$r['show_on_home'] === 1)
         );
         if ($includePhotos) {
-            $item['photos'] = isset($photosByAlbum[$aid]) ? $photosByAlbum[$aid] : array();
+            $item['photos'] = $validPhotos;
         }
         $albums[] = $item;
     }
@@ -496,16 +565,19 @@ if ($action === 'get_album') {
     $sp = $pdo->prepare("SELECT * FROM tl_gallery_photos WHERE album_id = :aid ORDER BY sort_order ASC, id ASC");
     $sp->execute(array(':aid' => $aid));
     $photos = array();
+    $pubRoot = galPublicRootDir();
     foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path']);
         $photos[] = array(
-            'id'         => (int)$pr['id'],
-            'file_path'  => $pr['file_path'],
-            'thumb_path' => ($pr['thumb_path'] !== '' ? $pr['thumb_path'] : $pr['file_path']),
-            'caption'    => galDecode4Byte($pr['caption']),
-            'width'      => (int)$pr['width'],
-            'height'     => (int)$pr['height'],
-            'file_bytes' => (int)$pr['file_bytes'],
-            'sort_order' => (int)$pr['sort_order']
+            'id'              => (int)$pr['id'],
+            'file_path'       => $healed['file_path'],
+            'thumb_path'      => $healed['thumb_path'],
+            'missing_on_disk' => (!$healed['exists']),
+            'caption'         => galDecode4Byte($pr['caption']),
+            'width'           => (int)$pr['width'],
+            'height'          => (int)$pr['height'],
+            'file_bytes'      => (int)$pr['file_bytes'],
+            'sort_order'      => (int)$pr['sort_order']
         );
     }
 
@@ -729,41 +801,67 @@ if ($action === 'upload_photo') {
     $setAsCover = !empty($_POST['set_as_cover']);
     $token = date('Ymd_His') . '_' . substr(md5(uniqid((string)mt_rand(), true)), 0, 7);
 
-    // Option A: Browser already converted/resized to WebP (or File upload via $_FILES['photo'])
+    @ini_set('memory_limit', '256M');
+    @chmod($pubRoot . '/uploads', 0755);
+    @chmod($pubRoot . '/uploads/gallery', 0755);
+    @chmod($absDir, 0755);
+
     if (!empty($_FILES['photo']) && is_uploaded_file($_FILES['photo']['tmp_name'])) {
         $tmpFile = $_FILES['photo']['tmp_name'];
         $info = @getimagesize($tmpFile);
-        if (!$info) galSendJson(400, 'הקובץ שהועלה אינו תמונה תקינה.');
+        if (!$info || empty($info[0]) || empty($info[1])) {
+            galSendJson(400, 'הקובץ שהועלה אינו תמונה תקינה.');
+        }
 
-        $im = galLoadImageResource($tmpFile);
-        if ($im) {
-            $fullRes = galSaveResizedWebp($im, $absDir . '/img_' . $token, 1600, 83);
-            $thumbRes = galSaveResizedWebp($im, $absDir . '/thumb_' . $token, 680, 80);
-            imagedestroy($im);
-            if (!$fullRes) galSendJson(500, 'שמירת התמונה נכשלה.');
-            $fullRel = $relDir . '/' . basename($fullRes['abs_path']);
-            $thumbRel = $thumbRes ? ($relDir . '/' . basename($thumbRes['abs_path'])) : $fullRel;
-            $w = $fullRes['width'];
-            $h = $fullRes['height'];
-            $bytes = $fullRes['bytes'];
+        $hasPrebuiltThumb = (!empty($_FILES['thumb']) && is_uploaded_file($_FILES['thumb']['tmp_name']));
+        $isWebpOrJpgPrebuilt = ($hasPrebuiltThumb && (int)$info[0] <= 1650 && (int)$info[1] <= 1650 && (
+            (defined('IMAGETYPE_WEBP') && $info[2] === IMAGETYPE_WEBP) || $info[2] === IMAGETYPE_JPEG
+        ));
+
+        if ($isWebpOrJpgPrebuilt) {
+            // Browser Canvas already resized & encoded clean WebP/JPEG — store directly without lossy/buggy double GD re-encode!
+            $ext = (defined('IMAGETYPE_WEBP') && $info[2] === IMAGETYPE_WEBP) ? '.webp' : '.jpg';
+            $fullAbs = $absDir . '/img_' . $token . $ext;
+            if (!@move_uploaded_file($tmpFile, $fullAbs) || !is_file($fullAbs) || (int)@filesize($fullAbs) <= 128) {
+                galSendJson(500, 'שמירת התמונה המלאה בשרת נכשלה.');
+            }
+            @chmod($fullAbs, 0644);
+            $fullRel = $relDir . '/img_' . $token . $ext;
+            $thumbRel = $fullRel;
+
+            $tInfo = @getimagesize($_FILES['thumb']['tmp_name']);
+            if ($tInfo && !empty($tInfo[0])) {
+                $tExt = (defined('IMAGETYPE_WEBP') && $tInfo[2] === IMAGETYPE_WEBP) ? '.webp' : '.jpg';
+                $tAbs = $absDir . '/thumb_' . $token . $tExt;
+                if (@move_uploaded_file($_FILES['thumb']['tmp_name'], $tAbs) && is_file($tAbs) && (int)@filesize($tAbs) > 128) {
+                    @chmod($tAbs, 0644);
+                    $thumbRel = $relDir . '/thumb_' . $token . $tExt;
+                }
+            }
+            $w = (int)$info[0];
+            $h = (int)$info[1];
+            $bytes = (int)@filesize($fullAbs);
         } else {
-            // If browser sent WebP and server GD doesn't read WebP, store the verified WebP directly!
-            if (defined('IMAGETYPE_WEBP') && $info[2] === IMAGETYPE_WEBP) {
+            // Raw image upload fallback -> resize & convert via PHP GD
+            $im = galLoadImageResource($tmpFile);
+            if ($im) {
+                $fullRes = galSaveResizedWebp($im, $absDir . '/img_' . $token, 1600, 83);
+                $thumbRes = galSaveResizedWebp($im, $absDir . '/thumb_' . $token, 680, 80);
+                imagedestroy($im);
+                if (!$fullRes) galSendJson(500, 'שמירת התמונה נכשלה.');
+                $fullRel = $relDir . '/' . basename($fullRes['abs_path']);
+                $thumbRel = $thumbRes ? ($relDir . '/' . basename($thumbRes['abs_path'])) : $fullRel;
+                $w = $fullRes['width'];
+                $h = $fullRes['height'];
+                $bytes = $fullRes['bytes'];
+            } elseif (defined('IMAGETYPE_WEBP') && $info[2] === IMAGETYPE_WEBP) {
                 $fullAbs = $absDir . '/img_' . $token . '.webp';
                 if (!@move_uploaded_file($tmpFile, $fullAbs)) {
                     galSendJson(500, 'שמירת קובץ ה-WebP נכשלה.');
                 }
+                @chmod($fullAbs, 0644);
                 $fullRel = $relDir . '/img_' . $token . '.webp';
                 $thumbRel = $fullRel;
-                if (!empty($_FILES['thumb']) && is_uploaded_file($_FILES['thumb']['tmp_name'])) {
-                    $tInfo = @getimagesize($_FILES['thumb']['tmp_name']);
-                    if ($tInfo && $tInfo[2] === IMAGETYPE_WEBP) {
-                        $tAbs = $absDir . '/thumb_' . $token . '.webp';
-                        if (@move_uploaded_file($_FILES['thumb']['tmp_name'], $tAbs)) {
-                            $thumbRel = $relDir . '/thumb_' . $token . '.webp';
-                        }
-                    }
-                }
                 $w = (int)$info[0];
                 $h = (int)$info[1];
                 $bytes = (int)@filesize($fullAbs);
