@@ -128,6 +128,7 @@ try {
         }
 
         rlNotifJson(1, '', array(
+            'is_admin'         => rlNotifIsAdmin($conn, $runnerId),
             'unread_count'     => $unreadCount,
             'push_subs_count'  => $subsCount,
             'vapid_public_key' => $vapid['public_key'],
@@ -270,6 +271,159 @@ try {
             'tag'   => 'cpr-test-' . time()
         ), true);
         rlNotifJson(1, '', array('push_sent_devices' => $sent));
+    }
+
+// 8. (אדמין בלבד) שליפת רשימת כל המשתמשים ומצב ההתרעות שלהם
+    if ($action === 'admin_list_users') {
+        if (!rlNotifIsAdmin($conn, $runnerId)) {
+            http_response_code(403);
+            rlNotifJson(0, 'פעולה זו מורשית למנהלי מערכת בלבד.');
+        }
+
+        $rCols = rlNotifGetTableColumns($conn, 'tl_runners');
+        $whereActive = isset($rCols['m_show_profile']) ? 'WHERE COALESCE(r.m_show_profile, 1) = 1' : '';
+
+        $sql = "
+            SELECT r.id AS runner_id,
+                   r.member_name,
+                   COALESCE(p.master_enabled, 0) AS master_enabled,
+                   COALESCE(p.in_app_enabled, 0) AS in_app_enabled,
+                   COALESCE(p.push_enabled, 0) AS push_enabled,
+                   p.muted_until,
+                   COALESCE(s.subs_cnt, 0) AS push_devices
+            FROM tl_runners r
+            LEFT JOIN tl_runner_notification_prefs p ON p.runner_id = r.id
+            LEFT JOIN (
+                SELECT runner_id, COUNT(*) AS subs_cnt
+                FROM tl_push_subscriptions
+                GROUP BY runner_id
+            ) s ON s.runner_id = r.id
+            $whereActive
+            ORDER BY r.member_name ASC, r.id ASC
+        ";
+        $st = $conn->query($sql);
+        $users = array();
+        $nowTs = time();
+        while ($st && ($rw = $st->fetch(PDO::FETCH_ASSOC))) {
+            $mu = (!empty($rw['muted_until']) && $rw['muted_until'] !== '0000-00-00 00:00:00') ? $rw['muted_until'] : '';
+            $muTs = $mu !== '' ? strtotime($mu) : 0;
+            $isMuted = ($muTs > $nowTs);
+            $mutedShort = $isMuted ? date('d/m H:i', $muTs) : '';
+
+            $masterOn = ((int)$rw['master_enabled'] === 1 && ((int)$rw['in_app_enabled'] === 1 || (int)$rw['push_enabled'] === 1)) ? 1 : 0;
+            $users[] = array(
+                'runner_id'      => (int)$rw['runner_id'],
+                'member_name'    => (string)$rw['member_name'],
+                'master_enabled' => $masterOn,
+                'in_app_enabled' => $masterOn ? (int)$rw['in_app_enabled'] : 0,
+                'push_enabled'   => $masterOn ? (int)$rw['push_enabled'] : 0,
+                'is_muted_now'   => $isMuted,
+                'muted_short'    => $mutedShort,
+                'push_devices'   => (int)$rw['push_devices']
+            );
+        }
+
+        rlNotifJson(1, '', array('users' => $users));
+    }
+
+    // 9. (אדמין בלבד) הדלקה / כיבוי / עריכת ערוצי התרעות עבור משתמש ספציפי
+    if ($action === 'admin_set_user_prefs') {
+        if (!rlNotifIsAdmin($conn, $runnerId)) {
+            http_response_code(403);
+            rlNotifJson(0, 'פעולה זו מורשית למנהלי מערכת בלבד.');
+        }
+
+        $targetId = isset($_POST['target_runner_id']) ? (int)$_POST['target_runner_id'] : 0;
+        if ($targetId <= 0) {
+            rlNotifJson(0, 'מזהה משתמש חסר.');
+        }
+
+        $oldTargetPrefs = rlNotifGetOrCreatePrefs($conn, $targetId);
+        $master = isset($_POST['master_enabled']) ? ((int)$_POST['master_enabled'] ? 1 : 0) : 0;
+        $inApp  = isset($_POST['in_app_enabled']) ? ((int)$_POST['in_app_enabled'] ? 1 : 0) : 0;
+        $push   = isset($_POST['push_enabled'])   ? ((int)$_POST['push_enabled'] ? 1 : 0)   : 0;
+        $clearMute = !empty($_POST['clear_mute']);
+
+        if ($master === 0) {
+            $inApp = 0;
+            $push  = 0;
+        } elseif ($inApp === 0 && $push === 0) {
+            $inApp = 1;
+        }
+
+        if ((int)$oldTargetPrefs['master_enabled'] === 0 && $master === 1) {
+            $freshBase = rlNotifGetCurrentMaxCommentId($conn);
+            $conn->prepare("
+                UPDATE tl_runner_notification_prefs
+                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p,
+                    baseline_comment_id = GREATEST(baseline_comment_id, :fb),
+                    muted_until = NULL
+                WHERE runner_id = :rid
+            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':fb' => $freshBase, ':rid' => $targetId));
+        } else {
+            $muteSql = ($clearMute || $master === 0) ? ", muted_until = NULL" : "";
+            $conn->prepare("
+                UPDATE tl_runner_notification_prefs
+                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p $muteSql
+                WHERE runner_id = :rid
+            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':rid' => $targetId));
+        }
+
+        $updatedPrefs = rlNotifGetOrCreatePrefs($conn, $targetId);
+        $stD = $conn->prepare("SELECT COUNT(*) FROM tl_push_subscriptions WHERE runner_id = :rid");
+        $stD->execute(array(':rid' => $targetId));
+        $devCnt = (int)$stD->fetchColumn();
+
+        rlNotifJson(1, '', array(
+            'user' => array(
+                'runner_id'      => $targetId,
+                'master_enabled' => (int)$updatedPrefs['master_enabled'],
+                'in_app_enabled' => (int)$updatedPrefs['in_app_enabled'],
+                'push_enabled'   => (int)$updatedPrefs['push_enabled'],
+                'is_muted_now'   => (bool)$updatedPrefs['is_muted_now'],
+                'muted_short'    => $updatedPrefs['is_muted_now'] ? date('d/m H:i', strtotime($updatedPrefs['muted_until'])) : '',
+                'push_devices'   => $devCnt
+            )
+        ));
+    }
+
+    // 10. (אדמין בלבד) הדלקה או כיבוי מרוכז לכל חברי הקבוצה בלחיצה אחת
+    if ($action === 'admin_bulk_set') {
+        if (!rlNotifIsAdmin($conn, $runnerId)) {
+            http_response_code(403);
+            rlNotifJson(0, 'פעולה זו מורשית למנהלי מערכת בלבד.');
+        }
+
+        $mode = isset($_POST['mode']) ? trim((string)$_POST['mode']) : '';
+        $freshBase = rlNotifGetCurrentMaxCommentId($conn);
+        $rCols = rlNotifGetTableColumns($conn, 'tl_runners');
+        $whereActive = isset($rCols['m_show_profile']) ? 'WHERE COALESCE(m_show_profile, 1) = 1' : '';
+
+        if ($mode === 'enable_inapp_all') {
+            $conn->exec("
+                INSERT INTO tl_runner_notification_prefs (runner_id, master_enabled, in_app_enabled, push_enabled, muted_until, baseline_comment_id)
+                SELECT id, 1, 1, 0, NULL, " . (int)$freshBase . " FROM tl_runners $whereActive
+                ON DUPLICATE KEY UPDATE
+                    baseline_comment_id = CASE WHEN master_enabled = 0 THEN GREATEST(baseline_comment_id, " . (int)$freshBase . ") ELSE baseline_comment_id END,
+                    master_enabled = 1,
+                    in_app_enabled = 1,
+                    muted_until = NULL
+            ");
+        } elseif ($mode === 'disable_all') {
+            $conn->exec("
+                INSERT INTO tl_runner_notification_prefs (runner_id, master_enabled, in_app_enabled, push_enabled, muted_until, baseline_comment_id)
+                SELECT id, 0, 0, 0, NULL, " . (int)$freshBase . " FROM tl_runners $whereActive
+                ON DUPLICATE KEY UPDATE
+                    master_enabled = 0,
+                    in_app_enabled = 0,
+                    push_enabled = 0,
+                    muted_until = NULL
+            ");
+        } else {
+            rlNotifJson(0, 'מצב עדכון מרוכז לא תקין.');
+        }
+
+        rlNotifJson(1, '');
     }
 
     rlNotifJson(0, 'פעולה לא מוכרת.');
