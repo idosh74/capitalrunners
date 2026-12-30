@@ -175,64 +175,6 @@ article[id]{scroll-margin-top:96px}
         { key: 'pray',   emoji: '🙏🏻', label: 'תודה' }
     ];
 
-    var SHVOONG_BUILTIN_ARTICLE = {
-        id: 900217608,
-        slug: 'how-fast-do-you-lose-running-fitness',
-        category: 'guides',
-        badge_label: '🎯 פיזיולוגיה ואימון • שוונג',
-        title: 'לא מה שחשבתם: כמה מהר מאבדים כושר ריצה?',
-        author_name: 'מגזין שוונג (Shvoong)',
-        author_role: 'כתבה מומלצת לקריאה',
-        author_photo: '',
-        cover_image: '',
-        read_minutes: 5,
-        external_url: 'https://www.shvoong.co.il/%d7%9c%d7%90-%d7%9e%d7%94-%d7%a9%d7%97%d7%a9%d7%91%d7%aa%d7%9d-%d7%9b%d7%9e%d7%94-%d7%9e%d7%94%d7%a8-%d7%9e%d7%90%d7%91%d7%93%d7%99%d7%9d-%d7%9b%d7%95%d7%a9%d7%a8-%d7%a8%d7%99%d7%a6%d7%94/217608/',
-        excerpt: 'חופשה, מחלה קלה או שבוע עמוס גרמו לכם לפספס כמה אימונים ואתם בטוחים שכל הכושר נעלם? מה באמת קורה לצח״מ (VO2max), לנפח הפלזמה ולסיבולת השרירית אחרי שבוע, שבועיים וחודש ללא ריצה — ומתי באמת מתחילה ירידה בכושר.',
-        body_content: '',
-        is_builtin_external: true,
-        reactions: {},
-        comments: []
-    };
-
-    try {
-        var savedExtReact = localStorage.getItem('cpr_ext_react_900217608');
-        if (savedExtReact) SHVOONG_BUILTIN_ARTICLE.reactions = JSON.parse(savedExtReact) || {};
-    } catch (_er) {}
-
-    function isOffsiteUrl(u) {
-        if (!u) return false;
-        var s = String(u).trim();
-        return /^https?:\/\//i.test(s) && !/^https?:\/\/(?:www\.)?cp-runners\.com(?:\/|$)/i.test(s);
-    }
-
-    function getExternalCtaLabel(u) {
-        var s = String(u || '').toLowerCase();
-        if (s.indexOf('shvoong.co.il') !== -1) return 'לקריאת הכתבה המלאה בשוונג ↗';
-        if (isOffsiteUrl(u)) return 'לקריאת הכתבה המלאה ↗';
-        return 'לפתיחת המדריך המלא ←';
-    }
-
-    function getExternalShareMenuLabel(u) {
-        var s = String(u || '').toLowerCase();
-        if (s.indexOf('shvoong.co.il') !== -1) return 'פתיחת הכתבה בשוונג ↗';
-        if (isOffsiteUrl(u)) return 'פתיחה באתר החיצוני ↗';
-        return 'פתיחה בעמוד נפרד';
-    }
-
-    function mergeBuiltinArticles(dbList) {
-        var arr = Array.isArray(dbList) ? dbList.slice() : [];
-        var exists = arr.some(function (item) {
-            var ext = String(item.external_url || '').toLowerCase();
-            var sl = String(item.slug || '').toLowerCase();
-            return ext.indexOf('217608') !== -1 || sl === 'how-fast-do-you-lose-running-fitness';
-        });
-        if (!exists) {
-            var insertPos = arr.length >= 1 ? 1 : 0;
-            arr.splice(insertPos, 0, SHVOONG_BUILTIN_ARTICLE);
-        }
-        return arr;
-    }
-
     var state = {
         filter: 'all',
         viewer: { is_logged_in: false, is_admin: false, member_name: '' },
@@ -263,8 +205,20 @@ article[id]{scroll-margin-top:96px}
             .replace(/'/g, '&#039;');
     }
 
+    function isOffsiteUrl(u) {
+        if (!u) return false;
+        var s = String(u).trim();
+        return /^https?:\/\//i.test(s) && !/^https?:\/\/(?:www\.)?cp-runners\.com(?:\/|$)/i.test(s);
+    }
+
+    function getOffsiteCtaLabel(u) {
+        var s = String(u || '').toLowerCase();
+        if (s.indexOf('shvoong.co.il') !== -1) return 'לקריאת הכתבה המלאה באתר שוונג ↗';
+        return 'לקריאת כתבת המקור המלאה ↗';
+    }
+
     function getArticleShareUrl(a) {
-        if (a.external_url) {
+        if (a.external_url && !isOffsiteUrl(a.external_url)) {
             if (/^https?:\/\//i.test(a.external_url)) return a.external_url;
             return 'https://cp-runners.com/' + String(a.external_url).replace(/^\.\/?/, '');
         }
@@ -381,19 +335,11 @@ article[id]{scroll-margin-top:96px}
             popBtns += '<button type="button" class="art_pick_em" title="' + escHtml(r.label) + '" onclick="ClubMag.pickReaction(' + a.id + ',\'' + r.key + '\',event)">' + r.emoji + '</button>';
         });
 
-        var directHref = a.external_url ? a.external_url : ('./article.php?id=' + a.id);
-        var offsite = isOffsiteUrl(directHref);
-        var extTargetAttr = offsite ? ' target="_blank" rel="noopener noreferrer"' : '';
-        var openMenuLbl = getExternalShareMenuLabel(directHref);
+        var directHref = (a.external_url && !isOffsiteUrl(a.external_url)) ? a.external_url : ('./article.php?id=' + a.id);
         var hasNative = (typeof navigator !== 'undefined' && !!navigator.share);
         var nativeItem = hasNative
             ? '<button type="button" class="art_share_item" onclick="ClubMag.shareNative(' + a.id + ',event)"><span>📲</span><span>שיתוף מהיר מהנייד</span></button>'
             : '';
-        var commentsBtnHtml = a.is_builtin_external
-            ? ''
-            : ('<button type="button" onclick="ClubMag.toggleCommentsBox(' + a.id + ')" class="text-xs sm:text-sm font-extrabold text-purple-800 hover:text-pink-700 cursor-pointer">' +
-                '💬 תגובות (' + ((a.comments || []).length) + ')' +
-               '</button>');
 
         return '<div class="pt-4 mt-4 border-t border-purple-100 flex flex-wrap items-center justify-between gap-3">' +
             '<div class="flex flex-wrap items-center gap-2">' +
@@ -404,7 +350,9 @@ article[id]{scroll-margin-top:96px}
                 '</div>' +
             '</div>' +
             '<div class="flex items-center gap-3">' +
-                commentsBtnHtml +
+                '<button type="button" onclick="ClubMag.toggleCommentsBox(' + a.id + ')" class="text-xs sm:text-sm font-extrabold text-purple-800 hover:text-pink-700 cursor-pointer">' +
+                    '💬 תגובות (' + ((a.comments || []).length) + ')' +
+                '</button>' +
                 '<div class="art_share_wrap" id="art-share-' + a.id + '">' +
                     '<button type="button" onclick="ClubMag.openShareMenu(' + a.id + ',event)" id="art-share-btn-' + a.id + '" class="px-3 py-1.5 rounded-full bg-purple-100/80 hover:bg-purple-200 text-purple-900 text-xs sm:text-sm font-extrabold transition cursor-pointer inline-flex items-center gap-1.5">' +
                         '<span>🔗</span><span>שיתוף מאמר</span>' +
@@ -414,7 +362,7 @@ article[id]{scroll-margin-top:96px}
                         '<button type="button" class="art_share_item" onclick="ClubMag.shareFacebook(' + a.id + ',event)"><span>🔵</span><span>שיתוף בפייסבוק</span></button>' +
                         '<button type="button" class="art_share_item" onclick="ClubMag.copyArticleLink(' + a.id + ',event)"><span>📋</span><span id="art-copy-lbl-' + a.id + '">העתקת קישור ישיר</span></button>' +
                         nativeItem +
-                        '<a href="' + escHtml(directHref) + '"' + extTargetAttr + ' class="art_share_item"><span>📄</span><span>' + escHtml(openMenuLbl) + '</span></a>' +
+                        '<a href="' + escHtml(directHref) + '" class="art_share_item"><span>📄</span><span>פתיחה בעמוד נפרד</span></a>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
@@ -422,7 +370,6 @@ article[id]{scroll-margin-top:96px}
     }
 
     function buildCommentsSectionHtml(a) {
-        if (a.is_builtin_external) return '';
         var list = a.comments || [];
         var itemsHtml = '';
         list.forEach(function (c) {
@@ -500,13 +447,14 @@ article[id]{scroll-margin-top:96px}
         state.articles.forEach(function (a, idx) {
             var visible = (state.filter === 'all' || String(a.category).indexOf(state.filter) !== -1);
             var offsite = isOffsiteUrl(a.external_url);
+            var internalSpecial = !!(a.external_url && !offsite);
             var cardDomId = a.slug || ('article-' + a.id);
-            var anchorHref = (a.external_url && !offsite) ? a.external_url : ('#' + cardDomId);
-            var tocBg = a.category === 'members' ? 'bg-pink-50/70 hover:bg-pink-100' : (a.external_url ? 'bg-amber-50 hover:bg-amber-100 text-amber-950' : 'bg-purple-50/70 hover:bg-purple-100');
+            var anchorHref = internalSpecial ? a.external_url : ('#' + cardDomId);
+            var tocBg = a.category === 'members' ? 'bg-pink-50/70 hover:bg-pink-100' : (internalSpecial ? 'bg-amber-50 hover:bg-amber-100 text-amber-950' : 'bg-purple-50/70 hover:bg-purple-100');
 
             tocHtml += '<a href="' + escHtml(anchorHref) + '" class="p-2.5 rounded-xl ' + tocBg + ' transition flex items-center gap-2">' +
                 '<span class="font-[\'Rubik\'] text-xs font-black text-purple-700">' + (idx + 1) + '.</span>' +
-                '<span class="truncate">' + escHtml(a.title) + (offsite ? ' ↗' : '') + '</span></a>';
+                '<span class="truncate">' + escHtml(a.title) + '</span></a>';
 
             if (!visible) return;
 
@@ -516,21 +464,28 @@ article[id]{scroll-margin-top:96px}
                 ? '<div class="rounded-2xl overflow-hidden border border-purple-100 max-h-96"><img src="' + escHtml(a.cover_image) + '" alt="' + escHtml(a.title) + '" width="1200" height="630" loading="lazy" class="w-full h-full object-cover"></div>'
                 : '';
 
-            var titleHref = a.external_url ? a.external_url : ('./article.php?id=' + a.id);
-            var titleTarget = offsite ? ' target="_blank" rel="noopener noreferrer"' : '';
-            var ctaBtnLabel = getExternalCtaLabel(a.external_url);
-
-            var bodyOrLinkHtml = a.external_url
-                ? ('<p class="text-slate-700 text-base leading-relaxed">' + escHtml(a.excerpt || a.body_content) + '</p>' +
-                   '<div><a href="' + escHtml(a.external_url) + '"' + titleTarget + ' class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-[\'Rubik\'] font-extrabold text-sm shadow transition">' + escHtml(ctaBtnLabel) + '</a></div>')
-                : ('<div class="space-y-3.5">' + formatArticleRichBody(a.body_content) + '</div>');
+            var titleHref = internalSpecial ? a.external_url : ('./article.php?id=' + a.id);
+            var bodyOrLinkHtml = '';
+            if (internalSpecial) {
+                bodyOrLinkHtml = '<p class="text-slate-700 text-base leading-relaxed">' + escHtml(a.excerpt || a.body_content) + '</p>' +
+                    '<div><a href="' + escHtml(a.external_url) + '" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-club-gradient text-white font-[\'Rubik\'] font-extrabold text-sm shadow">לפתיחת המדריך המלא &larr;</a></div>';
+            } else {
+                var richText = String(a.body_content || '').trim() !== ''
+                    ? ('<div class="space-y-3.5">' + formatArticleRichBody(a.body_content) + '</div>')
+                    : ('<p class="text-slate-700 text-base leading-relaxed">' + escHtml(a.excerpt || '') + '</p>');
+                var alreadyHasExtLink = offsite && String(a.body_content || '').indexOf(a.external_url) !== -1;
+                var extBtnHtml = (offsite && !alreadyHasExtLink)
+                    ? ('<div class="pt-2"><a href="' + escHtml(a.external_url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-[\'Rubik\'] font-extrabold text-sm shadow transition">' + escHtml(getOffsiteCtaLabel(a.external_url)) + '</a></div>')
+                    : '';
+                bodyOrLinkHtml = richText + extBtnHtml;
+            }
 
             feedHtml += '<article id="' + escHtml(cardDomId) + '" class="art_card p-6 sm:p-9 space-y-4' + borderAccent + '">' +
                 '<div class="flex flex-wrap items-center justify-between gap-3">' +
                     '<span class="px-3 py-1 rounded-full ' + badgeBg + ' text-xs font-extrabold">' + escHtml(a.badge_label || 'מאמר רצי הבירה') + '</span>' +
                     buildAuthorBadgeHtml(a) +
                 '</div>' +
-                '<h2 class="font-[\'Rubik\'] font-black text-2xl sm:text-3xl text-[#1E1035] leading-snug"><a href="' + escHtml(titleHref) + '"' + titleTarget + ' class="hover:text-purple-800 transition">' + escHtml(a.title) + '</a></h2>' +
+                '<h2 class="font-[\'Rubik\'] font-black text-2xl sm:text-3xl text-[#1E1035] leading-snug"><a href="' + escHtml(titleHref) + '" class="hover:text-purple-800 transition">' + escHtml(a.title) + '</a></h2>' +
                 coverHtml +
                 bodyOrLinkHtml +
                 buildReactionsBarHtml(a) +
@@ -549,7 +504,7 @@ article[id]{scroll-margin-top:96px}
             .then(function (res) {
                 if (!res || !res.status || Number(res.status.ecode) !== 0 || !res.data) return;
                 state.viewer = res.data.viewer || state.viewer;
-                state.articles = mergeBuiltinArticles(res.data.articles || []);
+                state.articles = res.data.articles || [];
                 renderAllArticles();
                 if (window.location.hash) {
                     var t = document.querySelector(window.location.hash);
@@ -646,22 +601,6 @@ article[id]{scroll-margin-top:96px}
             ClubMag.toggleReaction(aid, rKey);
         },
         toggleReaction: function (aid, rKey) {
-            var targetArt = ClubMag.findArt(aid);
-            if (targetArt && targetArt.is_builtin_external) {
-                targetArt.reactions = targetArt.reactions || {};
-                var cur = targetArt.reactions[rKey] || { count: 0, mine: false, names: [] };
-                if (cur.mine) {
-                    cur.mine = false;
-                    cur.count = Math.max(0, (cur.count || 1) - 1);
-                } else {
-                    cur.mine = true;
-                    cur.count = (cur.count || 0) + 1;
-                }
-                targetArt.reactions[rKey] = cur;
-                try { localStorage.setItem('cpr_ext_react_' + aid, JSON.stringify(targetArt.reactions)); } catch (_er) {}
-                renderAllArticles();
-                return;
-            }
             var fd = new FormData();
             fd.append('action', 'toggle_reaction');
             fd.append('article_id', String(aid));
@@ -859,24 +798,14 @@ function sendMemberArticleWhatsApp(ev) {
             <h2 class="font-['Rubik'] font-extrabold text-base text-[#2e1065] mb-3">ניווט מהיר בין המאמרים בעמוד:</h2>
             <div id="dynamic-toc-grid" class="grid sm:grid-cols-2 gap-2.5 text-sm font-bold text-purple-900">
                 <a href="#member-marathon-journey" class="p-2.5 rounded-xl bg-pink-50/70 hover:bg-pink-100 transition flex items-center gap-2"><span>1.</span><span>מבקרי החורף בגבעת רם לקו הסיום באמסטרדם, טבריה וסביליה</span></a>
-                <a href="#how-fast-do-you-lose-running-fitness" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 transition flex items-center gap-2"><span>2.</span><span>לא מה שחשבתם: כמה מהר מאבדים כושר ריצה? (שוונג) ↗</span></a>
-                <a href="#jerusalem-routes" class="p-2.5 rounded-xl bg-purple-50/70 hover:bg-purple-100 transition flex items-center gap-2"><span>3.</span><span>מסלולי הריצה הטובים ביותר בירושלים (פארק המסילה, גבעת רם והרים)</span></a>
-                <a href="#sub3-marathon-principles" class="p-2.5 rounded-xl bg-pink-50/70 hover:bg-pink-100 transition flex items-center gap-2"><span>4.</span><span>לרדת מ-3 שעות במרתון (Sub-3) או לנפץ שיא בחצי</span></a>
-                <a href="./jerusalem-marathon-2027.html" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 transition flex items-center gap-2"><span>5.</span><span>הכנה למרתון ירושלים 2027 (19.3): מסלול ותוכנית אימונים &larr;</span></a><a href="./jerusalem-marathon-pace.html" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 transition flex items-center gap-2"><span>6.</span><span>מדריך הקצבים והעליות המלא למרתון ירושלים &larr;</span></a>
+                <a href="#jerusalem-routes" class="p-2.5 rounded-xl bg-purple-50/70 hover:bg-purple-100 transition flex items-center gap-2"><span>2.</span><span>מסלולי הריצה הטובים ביותר בירושלים (פארק המסילה, גבעת רם והרים)</span></a>
+                <a href="#sub3-marathon-principles" class="p-2.5 rounded-xl bg-pink-50/70 hover:bg-pink-100 transition flex items-center gap-2"><span>3.</span><span>לרדת מ-3 שעות במרתון (Sub-3) או לנפץ שיא בחצי</span></a>
+                <a href="./jerusalem-marathon-2027.html" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 transition flex items-center gap-2"><span>4.</span><span>הכנה למרתון ירושלים 2027 (19.3): מסלול ותוכנית אימונים &larr;</span></a><a href="./jerusalem-marathon-pace.html" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 transition flex items-center gap-2"><span>5.</span><span>מדריך הקצבים והעליות המלא למרתון ירושלים &larr;</span></a>
             </div>
         </nav>
 
         <!-- Articles Feed (Pre-populated with static SEO HTML fallback, automatically replaced by ordered DB articles + reactions & comments!) -->
         <div id="dynamic-articles-feed" class="space-y-8">
-            <article id="how-fast-do-you-lose-running-fitness" data-cat="guides" class="mag_article_block art_card p-6 sm:p-9 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-xs font-extrabold">🎯 פיזיולוגיה ואימון • שוונג</span>
-                    <span class="text-xs font-bold text-slate-500">מגזין שוונג (Shvoong) • 5 דק׳ קריאה</span>
-                </div>
-                <h2 class="font-['Rubik'] font-black text-2xl sm:text-3xl text-[#1E1035]"><a href="https://www.shvoong.co.il/%d7%9c%d7%90-%d7%9e%d7%94-%d7%a9%d7%97%d7%a9%d7%91%d7%aa%d7%9d-%d7%9b%d7%9e%d7%94-%d7%9e%d7%94%d7%a8-%d7%9e%d7%90%d7%91%d7%93%d7%99%d7%9d-%d7%9b%d7%95%d7%a9%d7%a8-%d7%a8%d7%99%d7%a6%d7%94/217608/" target="_blank" rel="noopener noreferrer" class="hover:text-purple-800 transition">לא מה שחשבתם: כמה מהר מאבדים כושר ריצה?</a></h2>
-                <p class="text-slate-700 text-base leading-relaxed">חופשה, מחלה קלה או שבוע עמוס גרמו לכם לפספס כמה אימונים ואתם בטוחים שכל הכושר נעלם? מה באמת קורה לצח״מ (VO2max), לנפח הפלזמה ולסיבולת השרירית אחרי שבוע, שבועיים וחודש ללא ריצה — ומתי באמת מתחילה ירידה בכושר.</p>
-                <div><a href="https://www.shvoong.co.il/%d7%9c%d7%90-%d7%9e%d7%94-%d7%a9%d7%97%d7%a9%d7%91%d7%aa%d7%9d-%d7%9b%d7%9e%d7%94-%d7%9e%d7%94%d7%a8-%d7%9e%d7%90%d7%91%d7%93%d7%99%d7%9d-%d7%9b%d7%95%d7%a9%d7%a8-%d7%a8%d7%99%d7%a6%d7%94/217608/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-sm shadow transition">לקריאת הכתבה המלאה בשוונג ↗</a></div>
-            </article>
             <article id="jerusalem-routes" data-cat="jerusalem guides" class="mag_article_block art_card p-6 sm:p-9 space-y-4">
                 <h2 class="font-['Rubik'] font-black text-2xl text-[#1E1035]">מסלולי הריצה הטובים ביותר בירושלים: מפארק המסילה וגבעת רם ועד הרי ירושלים</h2>
                 <p class="text-slate-700">פארק המסילה לריצות טמפו שטוחות, אצטדיון גבעת רם וגן סאקר לאימוני איכות, טיילת ארמון הנציב ומסלולי הר איתן והסטף בהרי ירושלים.</p>

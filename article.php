@@ -77,9 +77,11 @@ try {
         }
 
         if ($article) {
-            // אם מדובר בכרטיס שמפנה לעמוד חיצוני/ייעודי - נפנה אליו
-            if (!empty($article['external_url']) && strpos((string)$article['external_url'], 'article.php') === false) {
-                header('Location: ' . $article['external_url'], true, 302);
+            // הפניה אוטומטית רק אם מדובר בעמוד כלים פנימי של cp-runners.com ללא גוף מאמר (ולא אתר חיצוני כמו שוונג)
+            $extCandidate = trim((string)$article['external_url']);
+            $isOffsiteExt = (bool)(preg_match('#^https?://#i', $extCandidate) && !preg_match('#^https?://(?:www\.)?cp-runners\.com(?:/|$)#i', $extCandidate));
+            if ($extCandidate !== '' && !$isOffsiteExt && trim((string)$article['body_content']) === '' && strpos($extCandidate, 'article.php') === false) {
+                header('Location: ' . $extCandidate, true, 302);
                 exit;
             }
             $articleId = (int)$article['id'];
@@ -105,6 +107,13 @@ $authorRole  = singleArtDecode4Byte($article['author_role']);
 $badgeLabel  = singleArtDecode4Byte($article['badge_label']);
 $authorPhoto = trim((string)$article['author_photo']);
 $coverImage  = trim((string)$article['cover_image']);
+$externalUrl = trim((string)$article['external_url']);
+$isOffsiteSource = (bool)($externalUrl !== '' && preg_match('#^https?://#i', $externalUrl) && !preg_match('#^https?://(?:www\.)?cp-runners\.com(?:/|$)#i', $externalUrl));
+$showSourceReferralBox = ($isOffsiteSource && strpos($bodyContent, $externalUrl) === false);
+$sourceBtnLabel = (stripos($externalUrl, 'shvoong.co.il') !== false) ? 'לקריאת הכתבה המקורית המלאה באתר שוונג ↗' : 'לקריאת כתבת המקור המלאה ↗';
+if (trim($bodyContent) === '' && $excerpt !== '') {
+    $bodyContent = $excerpt;
+}
 $readMin     = max(1, (int)$article['read_minutes']);
 $createdTs   = strtotime((string)$article['created_at']);
 $dateIso     = $createdTs ? date('Y-m-d', $createdTs) : date('Y-m-d');
@@ -271,7 +280,7 @@ gtag('config', 'G-T5V02YCFG6');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./site.css?v=20261231b">
+<link rel="stylesheet" href="./site.css?v=20261231c">
 
 <style>
 html,body{max-width:100%;overflow-x:clip}
@@ -376,6 +385,15 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
                 <?php echo nl2br(singleArtEsc($bodyContent)); ?>
             </div>
 
+            <?php if ($showSourceReferralBox) { ?>
+            <div class="p-4 sm:p-5 rounded-2xl bg-purple-50/80 border border-purple-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-sm font-bold text-[#2e1065]">רוצים לקרוא את הכתבה המקורית המלאה באתר המקור?</div>
+                <a href="<?php echo singleArtEsc($externalUrl); ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow transition">
+                    <?php echo singleArtEsc($sourceBtnLabel); ?>
+                </a>
+            </div>
+            <?php } ?>
+
             <!-- סרגל שיתוף חיצוני למדיה חברתית -->
             <div class="p-4 rounded-2xl bg-[#faf5ff] border border-purple-200/80 flex flex-wrap items-center justify-between gap-3">
                 <span class="font-['Rubik'] font-bold text-sm text-[#3b0764]">אהבתם את המאמר? שתפו עם חברים לריצה:</span>
@@ -410,7 +428,9 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
                 <?php foreach ($moreArticles as $ma) {
                     $mTitle = singleArtDecode4Byte($ma['title']);
                     $mAuthor = singleArtDecode4Byte($ma['author_name']);
-                    $mHref = !empty($ma['external_url']) ? $ma['external_url'] : ('./article.php?id=' . (int)$ma['id']);
+                    $mExt = trim((string)$ma['external_url']);
+                    $mIsOffsite = (bool)($mExt !== '' && preg_match('#^https?://#i', $mExt) && !preg_match('#^https?://(?:www\.)?cp-runners\.com(?:/|$)#i', $mExt));
+                    $mHref = ($mExt !== '' && !$mIsOffsite) ? $mExt : ('./article.php?id=' . (int)$ma['id']);
                 ?>
                 <a href="<?php echo singleArtEsc($mHref); ?>" class="art_card p-5 hover:border-purple-400 transition flex flex-col justify-between gap-3">
                     <div class="font-['Rubik'] font-bold text-base text-[#1E1035] leading-snug"><?php echo singleArtEsc($mTitle); ?></div>
