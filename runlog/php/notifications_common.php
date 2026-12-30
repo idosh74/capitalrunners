@@ -109,10 +109,18 @@ function rlNotifEnsureTables($conn) {
         master_enabled TINYINT(1) NOT NULL DEFAULT 0,
         in_app_enabled TINYINT(1) NOT NULL DEFAULT 0,
         push_enabled TINYINT(1) NOT NULL DEFAULT 0,
+        coach_only TINYINT(1) NOT NULL DEFAULT 0,
         muted_until DATETIME NULL DEFAULT NULL,
         baseline_comment_id INT NOT NULL DEFAULT 0,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+    try {
+        $chkCoachOnly = $conn->query("SHOW COLUMNS FROM tl_runner_notification_prefs LIKE 'coach_only'");
+        if ($chkCoachOnly && $chkCoachOnly->fetchColumn() === false) {
+            $conn->exec("ALTER TABLE tl_runner_notification_prefs ADD COLUMN coach_only TINYINT(1) NOT NULL DEFAULT 0 AFTER push_enabled");
+        }
+    } catch (Exception $ignore) {}
 
     $conn->exec("CREATE TABLE IF NOT EXISTS tl_comment_notifications (
         id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -195,14 +203,16 @@ function rlNotifResolveCommentsSchema($conn) {
         foreach (array('created_at', 'comment_date', 'date_added', 'timestamp') as $cand) {
             if (isset($cols[$cand])) { $dtCol = $cand; break; }
         }
+        $icCol = isset($cols['is_coach']) ? 'is_coach' : '';
         if ($idCol !== '' && $evCol !== '' && $auCol !== '' && $txCol !== '') {
             return array(
-                'table'      => $tbl,
-                'id_col'     => $idCol,
-                'event_col'  => $evCol,
-                'author_col' => $auCol,
-                'text_col'   => $txCol,
-                'date_col'   => $dtCol
+                'table'        => $tbl,
+                'id_col'       => $idCol,
+                'event_col'    => $evCol,
+                'author_col'   => $auCol,
+                'text_col'     => $txCol,
+                'date_col'     => $dtCol,
+                'is_coach_col' => $icCol
             );
         }
     }
@@ -265,9 +275,9 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
         $maxCid = rlNotifGetCurrentMaxCommentId($conn);
         $stIns = $conn->prepare("
             INSERT IGNORE INTO tl_runner_notification_prefs
-                (runner_id, master_enabled, in_app_enabled, push_enabled, muted_until, baseline_comment_id)
+                (runner_id, master_enabled, in_app_enabled, push_enabled, coach_only, muted_until, baseline_comment_id)
             VALUES
-                (:rid, 0, 0, 0, NULL, :base)
+                (:rid, 0, 0, 0, 0, NULL, :base)
         ");
         $stIns->execute(array(':rid' => $runnerId, ':base' => $maxCid));
         $st->execute(array(':rid' => $runnerId));
@@ -301,6 +311,7 @@ function rlNotifGetOrCreatePrefs($conn, $runnerId) {
         'master_enabled'      => isset($row['master_enabled']) ? (int)$row['master_enabled'] : 0,
         'in_app_enabled'      => isset($row['in_app_enabled']) ? (int)$row['in_app_enabled'] : 0,
         'push_enabled'        => isset($row['push_enabled']) ? (int)$row['push_enabled'] : 0,
+        'coach_only'          => isset($row['coach_only']) ? (int)$row['coach_only'] : 0,
         'muted_until'         => $mutedUntil ? $mutedUntil : '',
         'is_muted_now'        => $isMutedNow,
         'muted_label'         => $mutedLabel,
@@ -476,7 +487,7 @@ function rlNotifEncryptWebPushPayload($plaintextJson, $uaPubB64Url, $uaAuthB64Ur
 }
 
 /**
- * שליחת התרעת Web Push למכשירים של מתאמן — רק אם הוא הדליק התראות + Push ואינו בהשתקה!
+ * שליחת התראת Web Push למכשירים של מתאמן — רק אם הוא הדליק התראות + Push ואינו בהשתקה!
  */
 function rlNotifDispatchPushToRunner($conn, $runnerId, $payloadArr, $bypassPrefsForTest = false) {
     if (!function_exists('curl_init')) return 0;
@@ -555,9 +566,15 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
     if (!$schema || !rlNotifTableExists($conn, 'tl_events')) return 0;
 
     $rCols = rlNotifGetTableColumns($conn, 'tl_runners');
-    $coachCol = '';
+    $coachExprParts = array();
     foreach (array('m_is_coach', 'is_coach', 'coach') as $cc) {
-        if (isset($rCols[$cc])) { $coachCol = $cc; break; }
+        if (isset($rCols[$cc])) {
+            $coachExprParts[] = "COALESCE(r.`$cc`, 0) = 1";
+        }
+    }
+    if (!empty($schema['is_coach_col'])) {
+        $icCol = $schema['is_coach_col'];
+        $coachExprParts[] = "COALESCE(c.`$icCol`, 0) = 1";
     }
 
     $cTbl = $schema['table'];
@@ -567,7 +584,8 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
     $cTx  = $schema['text_col'];
     $cDt  = $schema['date_col'];
 
-    $coachSel = ($coachCol !== '') ? "COALESCE(r.`$coachCol`, 0)" : "0";
+    $coachCondSql = !empty($coachExprParts) ? ('(' . implode(' OR ', $coachExprParts) . ')') : '0 = 1';
+    $coachSel = "CASE WHEN $coachCondSql THEN 1 ELSE 0 END";
     $dateSel  = ($cDt !== '') ? "c.`$cDt`" : "NOW()";
 
     if ($specificEventId > 0) {
@@ -591,11 +609,12 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
     } else {
         if ($recipientRunnerId <= 0) return 0;
         $prefs = rlNotifGetOrCreatePrefs($conn, $recipientRunnerId);
-        // במצב "0" (כבוי) — לא מושכים ולא מייצרים שום התרעה!
+        // במצב "0" (כבוי) — לא מושכים ולא מייצרים שום התראה!
         if ($prefs['master_enabled'] !== 1 || ($prefs['in_app_enabled'] !== 1 && $prefs['push_enabled'] !== 1)) {
             return 0;
         }
         $baseId = (int)$prefs['baseline_comment_id'];
+        $coachOnlyWhere = ((int)$prefs['coach_only'] === 1) ? " AND $coachCondSql" : "";
 
         $sql = "
             SELECT c.`$cId` AS cid, c.`$cEv` AS eid, c.`$cAu` AS commenter_id, c.`$cTx` AS ctext,
@@ -607,9 +626,10 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
             FROM `$cTbl` c
             INNER JOIN tl_events e ON e.id = c.`$cEv`
             LEFT JOIN tl_runners r ON r.id = c.`$cAu`
-              WHERE e.runner_id = :owner1
+            WHERE e.runner_id = :owner1
               AND c.`$cAu` <> :owner2
               AND c.`$cId` > :base
+              $coachOnlyWhere
             ORDER BY c.`$cId` DESC
             LIMIT 25
         ";
@@ -664,6 +684,9 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
 
         $commenterName = trim((string)$rw['commenter_name']);
         $isCoach = ((int)$rw['is_coach'] === 1) ? 1 : 0;
+        if ((int)$ownerPrefs['coach_only'] === 1 && $isCoach !== 1) {
+            continue;
+        }
 
         $pushSentFlag = 0;
         if ($triggerPush && $ownerPrefs['push_enabled'] === 1 && !$ownerPrefs['is_muted_now']) {
@@ -681,7 +704,7 @@ function rlNotifSyncFromCommentsTable($conn, $recipientRunnerId, $specificEventI
             if ($pushed > 0) $pushSentFlag = 1;
         }
 
-        // אם המשתמש בחר רק Push לנייד וכיבה התרעות באתר — נסמן מראש כנקרא באתר כדי שלא יקפוץ באנר
+        // אם המשתמש בחר רק Push לנייד וכיבה התראות באתר — נסמן מראש כנקרא באתר כדי שלא יקפוץ באנר
         $initRead = ($ownerPrefs['in_app_enabled'] === 1) ? 0 : 1;
 
         $stIns->execute(array(

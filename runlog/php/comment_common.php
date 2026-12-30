@@ -18,7 +18,7 @@ function getEventComment() {
         die(getErrorStatusWithDummyData("הטקסט ארוך מדי"));
     }
 
-    // שליחת התרעה אוטומטית בסיום השמירה (אך ורק אם בעל האימון בחר להדליק התרעות בהעדפות האישיות שלו)
+    // שליחת התראה אוטומטית בסיום השמירה (אך ורק אם בעל האימון בחר להדליק התראות בהעדפות האישיות שלו)
     if (is_object($eventComment) && !empty($eventComment->event_id) && empty($eventComment->id)) {
         $targetEventId = (int)$eventComment->event_id;
         register_shutdown_function(function () use ($targetEventId) {

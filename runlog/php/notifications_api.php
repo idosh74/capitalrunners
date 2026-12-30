@@ -92,7 +92,8 @@ try {
         $items = array();
 
         if ($prefs['master_enabled'] === 1) {
-            $stCnt = $conn->prepare("SELECT COUNT(*) FROM tl_comment_notifications WHERE recipient_runner_id = :rid AND is_read = 0");
+            $coachFilterSql = ((int)$prefs['coach_only'] === 1) ? " AND is_coach_comment = 1" : "";
+            $stCnt = $conn->prepare("SELECT COUNT(*) FROM tl_comment_notifications WHERE recipient_runner_id = :rid AND is_read = 0" . $coachFilterSql);
             $stCnt->execute(array(':rid' => $runnerId));
             $unreadCount = (int)$stCnt->fetchColumn();
 
@@ -102,7 +103,7 @@ try {
                        workout_label, comment_preview, is_read, banner_dismissed,
                        DATE_FORMAT(created_at, '%d/%m %H:%i') AS created_short
                 FROM tl_comment_notifications
-                WHERE recipient_runner_id = :rid
+                WHERE recipient_runner_id = :rid" . $coachFilterSql . "
                 ORDER BY id DESC
                 LIMIT 20
             ");
@@ -154,10 +155,11 @@ try {
 
     // 3. שמירת העדפות פלטפורמה והפעלה/כיבוי ("מצב 0" -> הדלקה יוזמת ע"י המשתמש)
     if ($action === 'save_prefs') {
-        $oldPrefs = rlNotifGetOrCreatePrefs($conn, $runnerId);
-        $master = isset($_POST['master_enabled']) ? ((int)$_POST['master_enabled'] ? 1 : 0) : 0;
-        $inApp  = isset($_POST['in_app_enabled']) ? ((int)$_POST['in_app_enabled'] ? 1 : 0) : 0;
-        $push   = isset($_POST['push_enabled'])   ? ((int)$_POST['push_enabled'] ? 1 : 0)   : 0;
+        $oldPrefs  = rlNotifGetOrCreatePrefs($conn, $runnerId);
+        $master    = isset($_POST['master_enabled']) ? ((int)$_POST['master_enabled'] ? 1 : 0) : 0;
+        $inApp     = isset($_POST['in_app_enabled']) ? ((int)$_POST['in_app_enabled'] ? 1 : 0) : 0;
+        $push      = isset($_POST['push_enabled'])   ? ((int)$_POST['push_enabled'] ? 1 : 0)   : 0;
+        $coachOnly = isset($_POST['coach_only'])     ? ((int)$_POST['coach_only'] ? 1 : 0)     : (int)$oldPrefs['coach_only'];
 
         // אם שתי הפלטפורמות כבויות — גם המתג הראשי חוזר למצב "0"
         if ($inApp === 0 && $push === 0) {
@@ -169,17 +171,17 @@ try {
             $freshBase = rlNotifGetCurrentMaxCommentId($conn);
             $conn->prepare("
                 UPDATE tl_runner_notification_prefs
-                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p,
+                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p, coach_only = :co,
                     baseline_comment_id = GREATEST(baseline_comment_id, :fb),
                     muted_until = NULL
                 WHERE runner_id = :rid
-            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':fb' => $freshBase, ':rid' => $runnerId));
+            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':co' => $coachOnly, ':fb' => $freshBase, ':rid' => $runnerId));
         } else {
             $conn->prepare("
                 UPDATE tl_runner_notification_prefs
-                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p
+                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p, coach_only = :co
                 WHERE runner_id = :rid
-            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':rid' => $runnerId));
+            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':co' => $coachOnly, ':rid' => $runnerId));
         }
 
         rlNotifJson(1, '', array('prefs' => rlNotifGetOrCreatePrefs($conn, $runnerId)));
@@ -265,7 +267,7 @@ try {
     // 7. שליחת התראת Push לבדיקה מיידית במכשיר
     if ($action === 'send_test') {
         $sent = rlNotifDispatchPushToRunner($conn, $runnerId, array(
-            'title' => '🔔 בדיקת התרעה • רצי הבירה',
+            'title' => '🔔 בדיקת התראה • רצי הבירה',
             'body'  => 'מעולה! התראות Push על תגובות לאימונים פועלות במכשיר שלך.',
             'url'   => 'feed.php',
             'tag'   => 'cpr-test-' . time()
@@ -289,6 +291,7 @@ try {
                    COALESCE(p.master_enabled, 0) AS master_enabled,
                    COALESCE(p.in_app_enabled, 0) AS in_app_enabled,
                    COALESCE(p.push_enabled, 0) AS push_enabled,
+                   COALESCE(p.coach_only, 0) AS coach_only,
                    p.muted_until,
                    COALESCE(s.subs_cnt, 0) AS push_devices
             FROM tl_runners r
@@ -317,6 +320,7 @@ try {
                 'master_enabled' => $masterOn,
                 'in_app_enabled' => $masterOn ? (int)$rw['in_app_enabled'] : 0,
                 'push_enabled'   => $masterOn ? (int)$rw['push_enabled'] : 0,
+                'coach_only'     => (int)$rw['coach_only'] ? 1 : 0,
                 'is_muted_now'   => $isMuted,
                 'muted_short'    => $mutedShort,
                 'push_devices'   => (int)$rw['push_devices']
@@ -339,9 +343,10 @@ try {
         }
 
         $oldTargetPrefs = rlNotifGetOrCreatePrefs($conn, $targetId);
-        $master = isset($_POST['master_enabled']) ? ((int)$_POST['master_enabled'] ? 1 : 0) : 0;
-        $inApp  = isset($_POST['in_app_enabled']) ? ((int)$_POST['in_app_enabled'] ? 1 : 0) : 0;
-        $push   = isset($_POST['push_enabled'])   ? ((int)$_POST['push_enabled'] ? 1 : 0)   : 0;
+        $master    = isset($_POST['master_enabled']) ? ((int)$_POST['master_enabled'] ? 1 : 0) : 0;
+        $inApp     = isset($_POST['in_app_enabled']) ? ((int)$_POST['in_app_enabled'] ? 1 : 0) : 0;
+        $push      = isset($_POST['push_enabled'])   ? ((int)$_POST['push_enabled'] ? 1 : 0)   : 0;
+        $coachOnly = isset($_POST['coach_only'])     ? ((int)$_POST['coach_only'] ? 1 : 0)     : (int)$oldTargetPrefs['coach_only'];
         $clearMute = !empty($_POST['clear_mute']);
 
         if ($master === 0) {
@@ -355,18 +360,18 @@ try {
             $freshBase = rlNotifGetCurrentMaxCommentId($conn);
             $conn->prepare("
                 UPDATE tl_runner_notification_prefs
-                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p,
+                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p, coach_only = :co,
                     baseline_comment_id = GREATEST(baseline_comment_id, :fb),
                     muted_until = NULL
                 WHERE runner_id = :rid
-            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':fb' => $freshBase, ':rid' => $targetId));
+            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':co' => $coachOnly, ':fb' => $freshBase, ':rid' => $targetId));
         } else {
             $muteSql = ($clearMute || $master === 0) ? ", muted_until = NULL" : "";
             $conn->prepare("
                 UPDATE tl_runner_notification_prefs
-                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p $muteSql
+                SET master_enabled = :m, in_app_enabled = :ia, push_enabled = :p, coach_only = :co $muteSql
                 WHERE runner_id = :rid
-            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':rid' => $targetId));
+            ")->execute(array(':m' => $master, ':ia' => $inApp, ':p' => $push, ':co' => $coachOnly, ':rid' => $targetId));
         }
 
         $updatedPrefs = rlNotifGetOrCreatePrefs($conn, $targetId);
@@ -380,6 +385,7 @@ try {
                 'master_enabled' => (int)$updatedPrefs['master_enabled'],
                 'in_app_enabled' => (int)$updatedPrefs['in_app_enabled'],
                 'push_enabled'   => (int)$updatedPrefs['push_enabled'],
+                'coach_only'     => (int)$updatedPrefs['coach_only'],
                 'is_muted_now'   => (bool)$updatedPrefs['is_muted_now'],
                 'muted_short'    => $updatedPrefs['is_muted_now'] ? date('d/m H:i', strtotime($updatedPrefs['muted_until'])) : '',
                 'push_devices'   => $devCnt
@@ -401,12 +407,24 @@ try {
 
         if ($mode === 'enable_inapp_all') {
             $conn->exec("
-                INSERT INTO tl_runner_notification_prefs (runner_id, master_enabled, in_app_enabled, push_enabled, muted_until, baseline_comment_id)
-                SELECT id, 1, 1, 0, NULL, " . (int)$freshBase . " FROM tl_runners $whereActive
+                INSERT INTO tl_runner_notification_prefs (runner_id, master_enabled, in_app_enabled, push_enabled, coach_only, muted_until, baseline_comment_id)
+                SELECT id, 1, 1, 0, 0, NULL, " . (int)$freshBase . " FROM tl_runners $whereActive
                 ON DUPLICATE KEY UPDATE
                     baseline_comment_id = CASE WHEN master_enabled = 0 THEN GREATEST(baseline_comment_id, " . (int)$freshBase . ") ELSE baseline_comment_id END,
                     master_enabled = 1,
                     in_app_enabled = 1,
+                    coach_only = 0,
+                    muted_until = NULL
+            ");
+        } elseif ($mode === 'enable_coach_only_all') {
+            $conn->exec("
+                INSERT INTO tl_runner_notification_prefs (runner_id, master_enabled, in_app_enabled, push_enabled, coach_only, muted_until, baseline_comment_id)
+                SELECT id, 1, 1, 0, 1, NULL, " . (int)$freshBase . " FROM tl_runners $whereActive
+                ON DUPLICATE KEY UPDATE
+                    baseline_comment_id = CASE WHEN master_enabled = 0 THEN GREATEST(baseline_comment_id, " . (int)$freshBase . ") ELSE baseline_comment_id END,
+                    master_enabled = 1,
+                    in_app_enabled = 1,
+                    coach_only = 1,
                     muted_until = NULL
             ");
         } elseif ($mode === 'disable_all') {
