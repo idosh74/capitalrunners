@@ -2045,7 +2045,7 @@ button.rl_np_pill_btn.is-unmute {
         <div id="rl_np_channels_box" style="display:flex; flex-direction:column; gap:6px; padding-right:4px; margin-bottom:8px;">
             <label style="display:inline-flex; align-items:center; gap:7px; font-weight:700; color:#334155; cursor:pointer;">
                 <input type="checkbox" id="rl_np_inapp" onchange="window.onToggleInAppNotifPref(this);">
-                <span>🖥️ התרעה בראש העמוד באתר (באנר ופעמון)</span>
+                <span>🖥️ התראה בראש העמוד באתר (באנר ופעמון)</span>
             </label>
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
                 <label style="display:inline-flex; align-items:center; gap:7px; font-weight:700; color:#334155; cursor:pointer;">
@@ -2151,7 +2151,7 @@ button.rl_np_pill_btn.is-unmute {
             $('#rl_np_mark_all_btn').toggle(masterOn && unread.length > 0);
         }
 
-        // א. באנר התרעה בראש העמוד (מוצג אך ורק אם המשתמש הדליק התראות + באנר באתר ואינו בהשתקה)
+        // א. באנר התראה בראש העמוד (מוצג אך ורק אם המשתמש הדליק התראות + באנר באתר ואינו בהשתקה)
         var $tray = $('#comment_notif_tray').empty();
         if (showInApp) {
             var bannerItems = $.grep(unread, function (it) { return !it.banner_dismissed; }).slice(0, 2);
@@ -2260,7 +2260,7 @@ button.rl_np_pill_btn.is-unmute {
         if (chk.checked) {
             var inApp = $('#rl_np_inapp').is(':checked');
             var push  = $('#rl_np_push').is(':checked');
-            // אם המשתמש הדליק את המתג הראשי ממצב "0", נדליק כברירת מחדל את ההתרעה בראש העמוד (והוא יכול לבחור גם/רק Push)
+            // אם המשתמש הדליק את המתג הראשי ממצב "0", נדליק כברירת מחדל את ההתראה בראש העמוד (והוא יכול לבחור גם/רק Push)
             if (!inApp && !push) {
                 inApp = true;
                 $('#rl_np_inapp').prop('checked', true);
@@ -2435,7 +2435,7 @@ button.rl_np_pill_btn.is-unmute {
         }
     });
 
-    // קפיצה אוטומטית לתאריך האימון ביומן או הדגשת האימון בפיד בלחיצה על התרעה
+    // קפיצה אוטומטית לתאריך האימון ביומן או הדגשת האימון בפיד בלחיצה על התראה
     function handleNotifDeepLink() {
         var search = window.location.search || '';
         if (search.indexOf('notifDate=') === -1 && search.indexOf('notifEvent=') === -1) return;
