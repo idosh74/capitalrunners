@@ -145,6 +145,44 @@
     }
 ?>
 
+<?php
+    $hdr_current_page_file = isset($_SERVER['SCRIPT_NAME']) ? basename($_SERVER['SCRIPT_NAME']) : 'dashboard.php';
+?>
+<link rel="apple-touch-icon" sizes="180x180" href="php/app_icon.php?size=180&v=1">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="php/app_icon.php?size=180&v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="php/app_icon.php?size=192&v=1">
+<link rel="manifest" href="php/app_manifest.php?page=<?php echo urlencode($hdr_current_page_file); ?>&v=1">
+<meta name="apple-mobile-web-app-title" content="רצי הבירה">
+<meta name="application-name" content="רצי הבירה">
+<meta name="theme-color" content="#2e1065">
+<script type="text/javascript">
+(function () {
+    var head = document.head || document.getElementsByTagName('head')[0];
+    if (!head) return;
+    var pageName = <?php echo json_encode($hdr_current_page_file); ?>;
+    var defs = [
+        { tag: 'link', sel: 'link[rel="apple-touch-icon"]', attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: 'php/app_icon.php?size=180&v=1' } },
+        { tag: 'link', sel: 'link[rel="apple-touch-icon-precomposed"]', attrs: { rel: 'apple-touch-icon-precomposed', sizes: '180x180', href: 'php/app_icon.php?size=180&v=1' } },
+        { tag: 'link', sel: 'link[rel="icon"][sizes="192x192"]', attrs: { rel: 'icon', type: 'image/png', sizes: '192x192', href: 'php/app_icon.php?size=192&v=1' } },
+        { tag: 'link', sel: 'link[rel="manifest"]', attrs: { rel: 'manifest', href: 'php/app_manifest.php?page=' + encodeURIComponent(pageName) + '&v=1' } },
+        { tag: 'meta', sel: 'meta[name="apple-mobile-web-app-title"]', attrs: { name: 'apple-mobile-web-app-title', content: 'רצי הבירה' } },
+        { tag: 'meta', sel: 'meta[name="application-name"]', attrs: { name: 'application-name', content: 'רצי הבירה' } },
+        { tag: 'meta', sel: 'meta[name="theme-color"]', attrs: { name: 'theme-color', content: '#2e1065' } }
+    ];
+    for (var i = 0; i < defs.length; i++) {
+        var d = defs[i];
+        var el = head.querySelector ? head.querySelector(d.sel) : null;
+        if (!el) {
+            el = document.createElement(d.tag);
+            for (var k in d.attrs) {
+                if (d.attrs.hasOwnProperty(k)) el.setAttribute(k, d.attrs[k]);
+            }
+            head.appendChild(el);
+        }
+    }
+})();
+</script>
+
 <script type='text/javascript' src='https://www.google.com/jsapi'></script>
 <script type='text/javascript'>
     google.load('visualization', '1', {packages:['gauge']});
@@ -1069,11 +1107,12 @@ body.rl-has-top-banners .rl_club_event_alert_tray {
 }
 </style>
 
-<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + תגובות לאימונים + כיבוד קבוצתי + בקשות החלפת כיבוד) -->
+<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + תגובות לאימונים + כיבוד קבוצתי + הצעה להוספה למסך הבית בנייד) -->
 <div id="rl_top_banners_stack">
     <div id="comment_notif_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
     <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
     <div id="refreshment_alert_tray" class="rl_refreshment_tray" style="display:none;" role="status" aria-live="polite"></div>
+    <div id="a2hs_install_tray" class="rl_garmin_tray" style="display:none;" role="region" aria-label="הוספת היומן למסך הבית"></div>
 </div>
 
 <script>
@@ -1084,7 +1123,8 @@ window.syncTopBannersLayout = function () {
     var hasComments = $('#comment_notif_tray').children().length > 0 && $('#comment_notif_tray').css('display') !== 'none';
     var hasGarmin = $('#garmin_pending_tray').children().length > 0 && $('#garmin_pending_tray').css('display') !== 'none';
     var hasRefresh = $('#refreshment_alert_tray').children().length > 0 && $('#refreshment_alert_tray').css('display') !== 'none';
-    var anyVisible = (hasComments || hasGarmin || hasRefresh);
+    var hasA2hs = $('#a2hs_install_tray').children().length > 0 && $('#a2hs_install_tray').css('display') !== 'none';
+    var anyVisible = (hasComments || hasGarmin || hasRefresh || hasA2hs);
 
     $stack.toggleClass('has-banners', anyVisible);
     $('body').toggleClass('rl-has-top-banners', anyVisible);
@@ -2758,6 +2798,280 @@ button.rl_np_pill_btn.is-unmute {
     };
 
 
+})();
+</script>
+<?php } ?>
+
+<?php if (!empty($runner_id)) { ?>
+<style>
+.rl_a2hs_card {
+    width: 100%;
+    background: linear-gradient(135deg, #fdfbff 0%, #f5f0ff 100%);
+    border: 1px solid #d8b4fe;
+    border-radius: 15px;
+    padding: 10px 14px;
+    box-shadow: 0 4px 14px rgba(91, 33, 182, 0.08);
+    color: #2e1065;
+    font-family: "Assistant", sans-serif;
+    direction: rtl;
+    text-align: right;
+    box-sizing: border-box;
+}
+.rl_a2hs_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.rl_a2hs_icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    box-shadow: 0 2px 6px rgba(46, 16, 101, 0.1);
+    object-fit: contain;
+    flex-shrink: 0;
+    padding: 2px;
+    box-sizing: border-box;
+}
+.rl_a2hs_body {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: #3b0764;
+    font-weight: 600;
+}
+.rl_a2hs_body strong {
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #2e1065;
+}
+.rl_a2hs_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+button.rl_a2hs_cta {
+    min-width: 0 !important;
+    width: auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 5px 12px !important;
+    border-radius: 999px !important;
+    border: none !important;
+    background: linear-gradient(135deg, #6d28d9 0%, #d91b82 100%) !important;
+    color: #ffffff !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(109, 40, 217, 0.22) !important;
+}
+button.rl_a2hs_close {
+    min-width: 0 !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid #d8b4fe !important;
+    background: rgba(255, 255, 255, 0.85) !important;
+    color: #6b21a8 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 24px !important;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.rl_a2hs_steps {
+    display: none;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed #d8b4fe;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+    font-weight: 700;
+}
+.rl_a2hs_step_chip {
+    display: inline-block;
+    padding: 1px 7px;
+    margin: 0 2px;
+    border-radius: 6px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-weight: 800;
+    font-size: 12px;
+}
+@media screen and (max-width: 480px) {
+    .rl_a2hs_card {
+        padding: 9px 11px;
+    }
+    .rl_a2hs_body {
+        font-size: 12.8px;
+    }
+    .rl_a2hs_body strong {
+        display: block;
+        font-size: 13px;
+    }
+}
+</style>
+
+<script>
+(function () {
+    var DISMISS_KEY = 'rl_a2hs_dismissed_v1';
+    var INSTALLED_KEY = 'rl_a2hs_installed_v1';
+    var deferredInstallPrompt = null;
+
+    function isStandaloneMode() {
+        if (window.navigator && window.navigator.standalone === true) return true;
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+        return false;
+    }
+
+    function isMobileOrTabletDevice() {
+        var ua = navigator.userAgent || '';
+        if (/Android|iPhone|iPad|iPod|Mobile|CriOS|FxiOS/i.test(ua)) return true;
+        if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints && navigator.maxTouchPoints > 1) return true;
+        return false;
+    }
+
+    function isIosDevice() {
+        var ua = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/i.test(ua)) return true;
+        if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints && navigator.maxTouchPoints > 1) return true;
+        return false;
+    }
+
+    function hasDismissedBanner() {
+        try {
+            if (!window.localStorage) return false;
+            if (localStorage.getItem(INSTALLED_KEY) === '1') return true;
+            var ts = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
+            if (!ts) return false;
+            // אם נסגר — לא מציקים שוב במשך 45 ימים
+            return (Date.now() - ts) < (45 * 86400 * 1000);
+        } catch (_e) {
+            return false;
+        }
+    }
+
+    function dismissA2hsBanner(markInstalled) {
+        try {
+            if (window.localStorage) {
+                if (markInstalled) {
+                    localStorage.setItem(INSTALLED_KEY, '1');
+                } else {
+                    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+                }
+            }
+        } catch (_e) {}
+        var $tray = $('#a2hs_install_tray');
+        $tray.slideUp(160, function () {
+            $tray.empty().hide();
+            if (typeof window.syncTopBannersLayout === 'function') {
+                window.syncTopBannersLayout();
+            }
+        });
+    }
+
+    function buildStepsHtml() {
+        var ua = navigator.userAgent || '';
+        if (isIosDevice()) {
+            var isCriOS = /CriOS/i.test(ua);
+            var shareLoc = isCriOS ? 'בפינה העליונה של שורת הכתובת' : 'בסרגל הדפדפן';
+            return (
+                '<div>1. לחצו על כפתור השיתוף <span class="rl_a2hs_step_chip">⬆️ Share</span> ' + shareLoc + '.</div>' +
+                '<div style="margin-top:3px;">2. גללו ובחרו <span class="rl_a2hs_step_chip">➕ הוסף למסך הבית / Add to Home Screen</span> ולחצו <strong>הוסף</strong>.</div>' +
+                '<div style="margin-top:4px; font-size:11.5px; color:#6d28d9;">💡 שמירה למסך הבית באייפון מציגה את לוגו הקבוצה ומאפשרת גם קבלת התראות Push על תגובות והערות מאמן.</div>'
+            );
+        }
+        return (
+            '<div>1. לחצו על תפריט הדפדפן <span class="rl_a2hs_step_chip">⋮</span> בפינה העליונה.</div>' +
+            '<div style="margin-top:3px;">2. בחרו <span class="rl_a2hs_step_chip">📲 הוספה למסך הבית / התקנת אפליקציה</span> ואשרו.</div>'
+        );
+    }
+
+    function renderA2hsBanner() {
+        var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        if (page === 'login.php' || page === 'reset_password.php') return;
+        if (isStandaloneMode() || !isMobileOrTabletDevice() || hasDismissedBanner()) return;
+
+        var $tray = $('#a2hs_install_tray');
+        if (!$tray.length) return;
+        $tray.empty();
+
+        var canDirectPrompt = (deferredInstallPrompt !== null);
+        var ctaText = canDirectPrompt ? '+ הוסף למסך הבית' : 'איך מוסיפים?';
+
+        var $card = $('<div class="rl_a2hs_card"></div>');
+        var $row = $('<div class="rl_a2hs_row"></div>');
+        var $icon = $('<img class="rl_a2hs_icon" src="php/app_icon.php?size=180&v=1" alt="רצי הבירה">').on('error', function () {
+            $(this).attr('src', '../logo.jpeg');
+        });
+        var $body = $('<div class="rl_a2hs_body"><strong>📱 יומן רצי הבירה במסך הבית</strong> <span>גישה מהירה מהנייד כמו אפליקציה עם לוגו הקבוצה.</span></div>');
+        var $actions = $('<div class="rl_a2hs_actions"></div>');
+        var $cta = $('<button type="button" class="rl_a2hs_cta"></button>').text(ctaText);
+        var $close = $('<button type="button" class="rl_a2hs_close" title="סגור ולא להציג שוב" aria-label="סגור באנר">✕</button>');
+        var $steps = $('<div class="rl_a2hs_steps"></div>').html(buildStepsHtml());
+
+        $cta.on('click', function () {
+            if (deferredInstallPrompt) {
+                var promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
+                promptEvent.prompt();
+                if (promptEvent.userChoice) {
+                    promptEvent.userChoice.then(function (choice) {
+                        if (choice && choice.outcome === 'accepted') {
+                            dismissA2hsBanner(true);
+                        } else {
+                            $cta.text('איך מוסיפים?');
+                        }
+                    });
+                }
+            } else {
+                $steps.slideToggle(150);
+            }
+        });
+
+        $close.on('click', function () {
+            dismissA2hsBanner(false);
+        });
+
+        $actions.append($cta, $close);
+        $row.append($icon, $body, $actions);
+        $card.append($row, $steps);
+        $tray.append($card).show();
+
+        if (typeof window.syncTopBannersLayout === 'function') {
+            window.syncTopBannersLayout();
+        }
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        renderA2hsBanner();
+    });
+
+    window.addEventListener('appinstalled', function () {
+        deferredInstallPrompt = null;
+        dismissA2hsBanner(true);
+    });
+
+    $(function () {
+        renderA2hsBanner();
+    });
 })();
 </script>
 <?php } ?>
