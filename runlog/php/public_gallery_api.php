@@ -149,6 +149,12 @@ function galEnsureSchemaAndSeed($pdo) {
         INDEX idx_album_sort (album_id, sort_order, id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tl_gallery_photo_blobs (
+        photo_id INT NOT NULL PRIMARY KEY,
+        full_blob MEDIUMBLOB NULL,
+        thumb_blob MEDIUMBLOB NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
     // Seed initial 3 albums from existing site photos if table is completely empty
     $cnt = (int)$pdo->query("SELECT COUNT(*) FROM tl_gallery_albums")->fetchColumn();
     if ($cnt === 0) {
@@ -306,7 +312,67 @@ function galSaveResizedWebp($srcIm, $destBaseNoExt, $maxDim, $quality = 82) {
 }
 
 
-function galResolveAndHealPhotoPaths($pubRoot, $filePath, $thumbPath) {
+function galVaultRootDir() {
+    // Outside public_html so Hostinger Git Deploy (git clean -fdx) never touches it
+    return dirname(galPublicRootDir()) . '/cpr_gallery_vault';
+}
+
+function galBackupPhotoToVaultAndDb($pdo, $photoId, $fullRel, $thumbRel, $pubRoot) {
+    $photoId = (int)$photoId;
+    $fp = ltrim(trim((string)$fullRel), './');
+    $tp = ltrim(trim((string)$thumbRel), './');
+    $fAbs = ($fp !== '') ? ($pubRoot . '/' . $fp) : '';
+    $tAbs = ($tp !== '') ? ($pubRoot . '/' . $tp) : '';
+
+    // Layer 1: Outside-public_html filesystem vault
+    $vaultRoot = galVaultRootDir();
+    if ($fAbs !== '' && is_file($fAbs) && strpos($fp, 'uploads/gallery/') === 0) {
+        $vf = $vaultRoot . '/' . $fp;
+        @mkdir(dirname($vf), 0755, true);
+        if (is_dir(dirname($vf))) {
+            @copy($fAbs, $vf);
+            @chmod($vf, 0644);
+        }
+    }
+    if ($tAbs !== '' && $tAbs !== $fAbs && is_file($tAbs) && strpos($tp, 'uploads/gallery/') === 0) {
+        $vt = $vaultRoot . '/' . $tp;
+        @mkdir(dirname($vt), 0755, true);
+        if (is_dir(dirname($vt))) {
+            @copy($tAbs, $vt);
+            @chmod($vt, 0644);
+        }
+    }
+
+    // Layer 2: MySQL MEDIUMBLOB backup (immune even if open_basedir restricts outside public_html)
+    if ($pdo && $photoId > 0) {
+        try {
+            $fBin = ($fAbs !== '' && is_file($fAbs) && (int)@filesize($fAbs) <= 4500000) ? @file_get_contents($fAbs) : null;
+            $tBin = ($tAbs !== '' && $tAbs !== $fAbs && is_file($tAbs) && (int)@filesize($tAbs) <= 2000000) ? @file_get_contents($tAbs) : null;
+            if ($fBin || $tBin) {
+                $stB = $pdo->prepare("REPLACE INTO tl_gallery_photo_blobs (photo_id, full_blob, thumb_blob) VALUES (:pid, :fb, :tb)");
+                $stB->execute(array(':pid' => $photoId, ':fb' => $fBin, ':tb' => $tBin));
+            }
+        } catch (Throwable $e) {}
+    }
+}
+
+function galPurgePhotoFromVaultAndDb($pdo, $photoId, $fullRel, $thumbRel) {
+    $vaultRoot = galVaultRootDir();
+    foreach (array($fullRel, $thumbRel) as $rel) {
+        $rel = ltrim(trim((string)$rel), './');
+        if ($rel !== '' && strpos($rel, 'uploads/gallery/') === 0) {
+            $vAbs = $vaultRoot . '/' . $rel;
+            if (is_file($vAbs)) @unlink($vAbs);
+        }
+    }
+    if ($pdo && (int)$photoId > 0) {
+        try {
+            $pdo->prepare("DELETE FROM tl_gallery_photo_blobs WHERE photo_id = :pid")->execute(array(':pid' => (int)$photoId));
+        } catch (Throwable $e) {}
+    }
+}
+
+function galResolveAndHealPhotoPaths($pubRoot, $filePath, $thumbPath, $pdo = null, $photoId = 0) {
     $fp = ltrim(trim((string)$filePath), './');
     $tp = ltrim(trim((string)$thumbPath), './');
     if ($tp === '') $tp = $fp;
@@ -314,6 +380,64 @@ function galResolveAndHealPhotoPaths($pubRoot, $filePath, $thumbPath) {
 
     $fAbs = ($fp !== '' && strpos($fp, 'http') !== 0) ? ($pubRoot . '/' . $fp) : '';
     $tAbs = ($tp !== '' && strpos($tp, 'http') !== 0) ? ($pubRoot . '/' . $tp) : '';
+
+    $fOk = (strpos($fp, 'http') === 0) || ($fAbs !== '' && is_file($fAbs) && (int)@filesize($fAbs) > 128);
+    $tOk = (strpos($tp, 'http') === 0) || ($tAbs !== '' && is_file($tAbs) && (int)@filesize($tAbs) > 128);
+
+    // Auto-restore from Layer 1 (cpr_gallery_vault outside public_html) if Git Deploy wiped public_html/uploads!
+    if ((!$fOk || !$tOk) && (strpos($fp, 'uploads/gallery/') === 0 || strpos($tp, 'uploads/gallery/') === 0)) {
+        $vaultRoot = galVaultRootDir();
+        if (!$fOk && $fAbs !== '') {
+            $vf = $vaultRoot . '/' . $fp;
+            if (is_file($vf) && (int)@filesize($vf) > 128) {
+                @mkdir(dirname($fAbs), 0755, true);
+                if (@copy($vf, $fAbs)) {
+                    @chmod($fAbs, 0644);
+                    $fOk = true;
+                }
+            }
+        }
+        if (!$tOk && $tAbs !== '') {
+            $vt = $vaultRoot . '/' . $tp;
+            if (is_file($vt) && (int)@filesize($vt) > 128) {
+                @mkdir(dirname($tAbs), 0755, true);
+                if (@copy($vt, $tAbs)) {
+                    @chmod($tAbs, 0644);
+                    $tOk = true;
+                }
+            }
+        }
+    }
+
+    // Auto-restore from Layer 2 (MySQL tl_gallery_photo_blobs) if still missing on disk!
+    if ((!$fOk || !$tOk) && $pdo && (int)$photoId > 0) {
+        try {
+            $stB = $pdo->prepare("SELECT full_blob, thumb_blob FROM tl_gallery_photo_blobs WHERE photo_id = :pid LIMIT 1");
+            $stB->execute(array(':pid' => (int)$photoId));
+            $bRow = $stB->fetch(PDO::FETCH_ASSOC);
+            if ($bRow) {
+                if (!$fOk && $fAbs !== '' && !empty($bRow['full_blob']) && strlen($bRow['full_blob']) > 128) {
+                    @mkdir(dirname($fAbs), 0755, true);
+                    if (@file_put_contents($fAbs, $bRow['full_blob']) > 128) {
+                        @chmod($fAbs, 0644);
+                        $fOk = true;
+                    }
+                }
+                if (!$tOk && $tAbs !== '') {
+                    $binToUse = (!empty($bRow['thumb_blob']) && strlen($bRow['thumb_blob']) > 128)
+                        ? $bRow['thumb_blob']
+                        : ((!empty($bRow['full_blob']) && strlen($bRow['full_blob']) > 128) ? $bRow['full_blob'] : null);
+                    if ($binToUse) {
+                        @mkdir(dirname($tAbs), 0755, true);
+                        if (@file_put_contents($tAbs, $binToUse) > 128) {
+                            @chmod($tAbs, 0644);
+                            $tOk = true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {}
+    }
 
     if ($fAbs !== '' && is_file($fAbs)) {
         @chmod(dirname($fAbs), 0755);
@@ -323,9 +447,6 @@ function galResolveAndHealPhotoPaths($pubRoot, $filePath, $thumbPath) {
         @chmod(dirname($tAbs), 0755);
         @chmod($tAbs, 0644);
     }
-
-    $fOk = (strpos($fp, 'http') === 0) || ($fAbs !== '' && is_file($fAbs) && (int)@filesize($fAbs) > 128);
-    $tOk = (strpos($tp, 'http') === 0) || ($tAbs !== '' && is_file($tAbs) && (int)@filesize($tAbs) > 128);
 
     if (!$fOk && $tOk) {
         $fp = $tp;
@@ -359,7 +480,7 @@ function galRefreshAlbumCover($pdo, $albumId) {
     $fallbackAny = null;
     foreach ($allPhotos as $cand) {
         if (!$fallbackAny) $fallbackAny = $cand;
-        $healed = galResolveAndHealPhotoPaths($pubRoot, $cand['file_path'], $cand['thumb_path']);
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $cand['file_path'], $cand['thumb_path'], $pdo, (int)$cand['id']);
         if ($healed['exists']) {
             $cand['file_path'] = $healed['file_path'];
             $cand['thumb_path'] = $healed['thumb_path'];
@@ -476,7 +597,7 @@ if ($action === 'list_public') {
     $sp = $pdo->query("SELECT * FROM tl_gallery_photos ORDER BY album_id ASC, sort_order ASC, id ASC");
     foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $pr) {
         $aid = (int)$pr['album_id'];
-        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path']);
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path'], $pdo, (int)$pr['id']);
         if (!$healed['exists']) {
             continue;
         }
@@ -496,7 +617,7 @@ if ($action === 'list_public') {
     foreach ($rows as $r) {
         $aid = (int)$r['id'];
         $validPhotos = isset($photosByAlbum[$aid]) ? $photosByAlbum[$aid] : array();
-        $covHeal = galResolveAndHealPhotoPaths($pubRoot, $r['cover_path'], $r['cover_thumb_path']);
+        $covHeal = galResolveAndHealPhotoPaths($pubRoot, $r['cover_path'], $r['cover_thumb_path'], $pdo, (int)$r['cover_photo_id']);
         if ($covHeal['exists']) {
             $cPath = $covHeal['file_path'];
             $ctPath = $covHeal['thumb_path'];
@@ -567,7 +688,7 @@ if ($action === 'get_album') {
     $photos = array();
     $pubRoot = galPublicRootDir();
     foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $pr) {
-        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path']);
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path'], $pdo, (int)$pr['id']);
         $photos[] = array(
             'id'              => (int)$pr['id'],
             'file_path'       => $healed['file_path'],
@@ -891,6 +1012,7 @@ if ($action === 'upload_photo') {
         ':so'  => $nextOrd
     ));
     $photoId = (int)$pdo->lastInsertId();
+    galBackupPhotoToVaultAndDb($pdo, $photoId, $fullRel, $thumbRel, $pubRoot);
 
     if ($setAsCover) {
         $pdo->prepare("UPDATE tl_gallery_albums SET cover_photo_id = :pid WHERE id = :aid")
@@ -949,6 +1071,7 @@ if ($action === 'delete_photo') {
             if (is_file($abs)) @unlink($abs);
         }
     }
+    galPurgePhotoFromVaultAndDb($pdo, $photoId, $ph['file_path'], $ph['thumb_path']);
     $pdo->prepare("DELETE FROM tl_gallery_photos WHERE id = :pid")->execute(array(':pid' => $photoId));
     galRefreshAlbumCover($pdo, $albumId);
     galSendJson(0, 'התמונה הוסרה מהאלבום');
@@ -958,10 +1081,11 @@ if ($action === 'delete_album') {
     $albumId = isset($_POST['album_id']) ? (int)$_POST['album_id'] : 0;
     if ($albumId <= 0) galSendJson(400, 'חסר מזהה אלבום.');
 
-    $sp = $pdo->prepare("SELECT file_path, thumb_path FROM tl_gallery_photos WHERE album_id = :aid");
+    $sp = $pdo->prepare("SELECT id, file_path, thumb_path FROM tl_gallery_photos WHERE album_id = :aid");
     $sp->execute(array(':aid' => $albumId));
     $pubRoot = galPublicRootDir();
     foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $ph) {
+        galPurgePhotoFromVaultAndDb($pdo, (int)$ph['id'], $ph['file_path'], $ph['thumb_path']);
         foreach (array($ph['file_path'], $ph['thumb_path']) as $rel) {
             $rel = trim((string)$rel);
             if ($rel !== '' && strpos($rel, 'uploads/gallery/') === 0) {
@@ -988,6 +1112,26 @@ if ($action === 'reorder_albums') {
         $ord += 10;
     }
     galSendJson(0, 'סדר האלבומים נשמר');
+}
+
+
+if ($action === 'clear_missing_photos') {
+    $albumId = isset($_POST['album_id']) ? (int)$_POST['album_id'] : 0;
+    if ($albumId <= 0) galSendJson(400, 'חסר מזהה אלבום.');
+
+    $pubRoot = galPublicRootDir();
+    $sp = $pdo->prepare("SELECT id, file_path, thumb_path FROM tl_gallery_photos WHERE album_id = :aid");
+    $sp->execute(array(':aid' => $albumId));
+    $removed = 0;
+    foreach ($sp->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+        $healed = galResolveAndHealPhotoPaths($pubRoot, $pr['file_path'], $pr['thumb_path'], $pdo, (int)$pr['id']);
+        if (!$healed['exists']) {
+            $pdo->prepare("DELETE FROM tl_gallery_photos WHERE id = :pid")->execute(array(':pid' => (int)$pr['id']));
+            $removed++;
+        }
+    }
+    galRefreshAlbumCover($pdo, $albumId);
+    galSendJson(0, 'נוקו רשומות חסרות', array('removed' => $removed));
 }
 
 galSendJson(400, 'פעולה לא מוכרת.');
