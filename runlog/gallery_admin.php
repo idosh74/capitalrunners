@@ -736,7 +736,7 @@ var GalAdm = (function () {
         var html = '';
         list.forEach(function (p) {
             var isCov = (Number(p.id) === covId);
-            var kbTxt = p.file_bytes ? (Math.round(p.file_bytes / 1024) + ' KB') : 'WebP';
+            var kbTxt = p.missing_on_disk ? '⚠️ חסר בשרת' : (p.file_bytes ? (Math.round(p.file_bytes / 1024) + ' KB') : 'WebP');
             html += '<div class="ga_photo_card' + (isCov ? ' is-cover' : '') + '">' +
                 '<div class="ga_photo_img_wrap">' +
                     '<img src="' + esc(imgUrl(p.thumb_path || p.file_path)) + '" alt="" loading="lazy">' +
