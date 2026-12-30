@@ -429,6 +429,13 @@
                 <?php if (!empty($member_display_name)) { ?>
                     <span class="logged_runner_name">שלום, <?php echo htmlspecialchars($member_display_name, ENT_QUOTES, 'UTF-8'); ?></span>
                 <?php } ?>
+                <?php if (!empty($runner_id)) { ?>
+                    <a id="rl_notif_bell_btn" class="rl_admin_top_pill" href="#comment-notifs" aria-haspopup="true" aria-expanded="false" title="התרעות על תגובות לאימונים" onclick="if(window.toggleCommentNotifMenu){window.toggleCommentNotifMenu(event);} return false;">
+                        <span id="rl_notif_bell_icon">🔕</span>
+                        <span>התרעות</span>
+                        <span id="rl_notif_badge" style="display:none; padding:1px 6px; border-radius:999px; background:#ec4899; color:#ffffff; font-size:11px; font-weight:800; line-height:1.25;">0</span>
+                    </a>
+                <?php } ?>
                 <?php if ($admin) { ?>
                     <a id="admin_system_tab" class="rl_admin_top_pill" href="#admin-menu" aria-haspopup="true" aria-expanded="false" onclick="if(window.toggleAdminSysMenu){window.toggleAdminSysMenu(event);} return false;">⚙️ ניהול מערכת ▾</a>
                 <?php } ?>
@@ -1062,8 +1069,9 @@ body.rl-has-top-banners .rl_club_event_alert_tray {
 }
 </style>
 
-<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + כיבוד קבוצתי + בקשות החלפת כיבוד) -->
+<!-- מיכל אב מאוחד לבאנרים העליונים (Garmin + תגובות לאימונים + כיבוד קבוצתי + בקשות החלפת כיבוד) -->
 <div id="rl_top_banners_stack">
+    <div id="comment_notif_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
     <div id="garmin_pending_tray" class="rl_garmin_tray" style="display:none;" aria-live="polite"></div>
     <div id="refreshment_alert_tray" class="rl_refreshment_tray" style="display:none;" role="status" aria-live="polite"></div>
 </div>
@@ -1073,9 +1081,10 @@ window.syncTopBannersLayout = function () {
     var $stack = $('#rl_top_banners_stack');
     if (!$stack.length) return;
 
+    var hasComments = $('#comment_notif_tray').children().length > 0 && $('#comment_notif_tray').css('display') !== 'none';
     var hasGarmin = $('#garmin_pending_tray').children().length > 0 && $('#garmin_pending_tray').css('display') !== 'none';
     var hasRefresh = $('#refreshment_alert_tray').children().length > 0 && $('#refreshment_alert_tray').css('display') !== 'none';
-    var anyVisible = (hasGarmin || hasRefresh);
+    var anyVisible = (hasComments || hasGarmin || hasRefresh);
 
     $stack.toggleClass('has-banners', anyVisible);
     $('body').toggleClass('rl-has-top-banners', anyVisible);
@@ -1945,3 +1954,528 @@ $(function() {
     }
 });
 </script>
+
+<?php if (!empty($runner_id)) { ?>
+<style>
+#rl_notif_popover {
+    position: absolute;
+    z-index: 100000;
+    width: 365px;
+    max-width: calc(100vw - 20px);
+    background: #ffffff;
+    color: #1e1035;
+    border: 1.5px solid #d8b4fe;
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(26, 11, 46, 0.35);
+    direction: rtl;
+    text-align: right;
+    font-family: "Assistant", sans-serif;
+    overflow: hidden;
+    display: none;
+}
+#rl_notif_popover.is-open {
+    display: block;
+}
+button.rl_np_pill_btn {
+    min-width: 0 !important;
+    width: auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    border: 1px solid #d8b4fe !important;
+    background: #ffffff !important;
+    color: #4c1d95 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.35 !important;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+button.rl_np_pill_btn:hover {
+    background: #f3e8ff !important;
+    border-color: #9333ea !important;
+}
+button.rl_np_pill_btn.is-header-btn {
+    border-color: rgba(255, 255, 255, 0.42) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+}
+button.rl_np_pill_btn.is-header-btn:hover {
+    background: rgba(255, 255, 255, 0.28) !important;
+}
+button.rl_np_pill_btn.is-unmute {
+    border-color: transparent !important;
+    background: #be185d !important;
+    color: #ffffff !important;
+}
+.rl_comment_top_banner {
+    background: linear-gradient(135deg, #2e1065 0%, #6d28d9 52%, #0284c7 100%) !important;
+    border: 1px solid rgba(125, 211, 252, 0.55) !important;
+    cursor: pointer;
+}
+</style>
+
+<div id="rl_notif_popover" role="dialog" aria-label="הגדרות והתרעות תגובות לאימונים">
+    <div style="background:linear-gradient(135deg,#2e1065 0%,#6d28d9 58%,#d91b82 100%); color:#ffffff; padding:12px 15px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <strong style="font-family:'Rubik',sans-serif; font-size:14.5px; font-weight:800;">🔔 התרעות תגובות לאימונים</strong>
+        <button type="button" id="rl_np_mark_all_btn" class="rl_np_pill_btn is-header-btn" style="display:none;" onclick="window.markAllCommentNotifsRead();">סמן הכל כנקרא ✓</button>
+    </div>
+
+    <div style="padding:11px 14px; background:#faf5ff; border-bottom:1px solid #ede9fe; font-size:13px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:7px;">
+            <label style="display:inline-flex; align-items:center; gap:7px; font-weight:800; color:#2e1065; cursor:pointer;">
+                <input type="checkbox" id="rl_np_master" onchange="window.onToggleMasterNotifPref(this);">
+                <span>הפעל התרעות על תגובות חדשות</span>
+            </label>
+            <span id="rl_np_status_pill" style="font-size:11px; font-weight:800; padding:1px 8px; border-radius:999px; background:#e2e8f0; color:#475569;">כבוי</span>
+        </div>
+
+        <div id="rl_np_channels_box" style="display:flex; flex-direction:column; gap:6px; padding-right:4px; margin-bottom:8px;">
+            <label style="display:inline-flex; align-items:center; gap:7px; font-weight:700; color:#334155; cursor:pointer;">
+                <input type="checkbox" id="rl_np_inapp" onchange="window.onToggleInAppNotifPref(this);">
+                <span>🖥️ התרעה בראש העמוד באתר (באנר ופעמון)</span>
+            </label>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <label style="display:inline-flex; align-items:center; gap:7px; font-weight:700; color:#334155; cursor:pointer;">
+                    <input type="checkbox" id="rl_np_push" onchange="window.onToggleMobilePushPref(this);">
+                    <span>📱 התרעת Push לטלפון / למחשב</span>
+                </label>
+                <button type="button" id="rl_np_test_btn" class="rl_np_pill_btn" style="display:none;" onclick="window.sendTestPushNotif();">בדיקת Push</button>
+            </div>
+        </div>
+
+        <div id="rl_np_mute_bar" style="display:none; align-items:center; gap:5px; flex-wrap:wrap; padding-top:7px; border-top:1px dashed #d8b4fe;">
+            <span style="font-size:11.5px; font-weight:800; color:#475569;">🔕 השתק זמנית:</span>
+            <button type="button" class="rl_np_pill_btn" onclick="window.setCommentNotifMute('1h');">שעה</button>
+            <button type="button" class="rl_np_pill_btn" onclick="window.setCommentNotifMute('1w');">שבוע</button>
+            <button type="button" class="rl_np_pill_btn" onclick="window.setCommentNotifMute('1m');">חודש</button>
+            <button type="button" id="rl_np_unmute_btn" class="rl_np_pill_btn is-unmute" style="display:none;" onclick="window.setCommentNotifMute('off');">בטל השתקה</button>
+        </div>
+        <div id="rl_np_mute_detail" style="display:none; margin-top:5px; font-size:11.5px; font-weight:800; color:#be185d;"></div>
+    </div>
+
+    <div id="rl_notif_list_box" style="max-height:285px; overflow-y:auto; padding:9px 11px; display:flex; flex-direction:column; gap:6px;"></div>
+</div>
+
+<script>
+(function () {
+    var notifState = {
+        vapidKey: '',
+        prefs: { master_enabled: 0, in_app_enabled: 0, push_enabled: 0, is_muted_now: false, muted_label: '' },
+        items: []
+    };
+
+    function urlB64ToUint8Array(base64String) {
+        var padding = '='.repeat((4 - base64String.length % 4) % 4);
+        var base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+        var rawData = window.atob(base64);
+        var outputArray = new Uint8Array(rawData.length);
+        for (var i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+    }
+
+    function escN(s) {
+        return $('<div>').text(String(s || '')).html();
+    }
+
+    function positionNotifPopover() {
+        var $btn = $('#rl_notif_bell_btn');
+        var $pop = $('#rl_notif_popover');
+        if (!$btn.length || !$pop.length) return;
+        var off = $btn.offset();
+        var btnH = $btn.outerHeight() || 34;
+        var popW = $pop.outerWidth() || 360;
+        var winW = $(window).width();
+        var leftPos = Math.round(off.left);
+        if (leftPos + popW > winW - 10) {
+            leftPos = Math.max(10, winW - popW - 10);
+        }
+        if (leftPos < 10) leftPos = 10;
+        $pop.css({
+            top: Math.round(off.top + btnH + 6) + 'px',
+            left: leftPos + 'px'
+        });
+    }
+
+    function renderNotifUI() {
+        var p = notifState.prefs || { master_enabled: 0, in_app_enabled: 0, push_enabled: 0, is_muted_now: false, muted_label: '' };
+        var masterOn = (Number(p.master_enabled) === 1 && (Number(p.in_app_enabled) === 1 || Number(p.push_enabled) === 1));
+        var isMuted  = !!p.is_muted_now;
+        var isActive = (masterOn && !isMuted);
+
+        $('#rl_np_master').prop('checked', masterOn);
+        $('#rl_np_inapp').prop('checked', masterOn && Number(p.in_app_enabled) === 1);
+        $('#rl_np_push').prop('checked', masterOn && Number(p.push_enabled) === 1);
+
+        $('#rl_np_channels_box').css('opacity', masterOn ? 1 : 0.65);
+        $('#rl_np_test_btn').toggle(masterOn && Number(p.push_enabled) === 1);
+        $('#rl_np_mute_bar').css('display', masterOn ? 'flex' : 'none');
+        $('#rl_np_unmute_btn').toggle(masterOn && isMuted);
+
+        if (!masterOn) {
+            $('#rl_np_status_pill').text('כבוי').css({ background: '#e2e8f0', color: '#475569' });
+            $('#rl_np_mute_detail').hide().text('');
+            $('#rl_notif_bell_icon').text('🔕');
+        } else if (isMuted) {
+            $('#rl_np_status_pill').text('מושתק').css({ background: '#fce7f3', color: '#be185d' });
+            $('#rl_np_mute_detail').text('⏳ ' + (p.muted_label || 'מושתק זמנית')).show();
+            $('#rl_notif_bell_icon').text('🔕');
+        } else {
+            $('#rl_np_status_pill').text('פעיל ✓').css({ background: '#dcfce7', color: '#166534' });
+            $('#rl_np_mute_detail').hide().text('');
+            $('#rl_notif_bell_icon').text('🔔');
+        }
+
+        var unread = $.grep(notifState.items, function (it) { return !it.is_read; });
+        var showInApp = (isActive && Number(p.in_app_enabled) === 1);
+
+        if (showInApp && unread.length > 0) {
+            $('#rl_notif_badge').text(unread.length).show();
+            $('#rl_np_mark_all_btn').show();
+        } else {
+            $('#rl_notif_badge').hide();
+            $('#rl_np_mark_all_btn').toggle(masterOn && unread.length > 0);
+        }
+
+        // א. באנר התרעה בראש העמוד (מוצג אך ורק אם המשתמש הדליק התרעות + באנר באתר ואינו בהשתקה)
+        var $tray = $('#comment_notif_tray').empty();
+        if (showInApp) {
+            var bannerItems = $.grep(unread, function (it) { return !it.banner_dismissed; }).slice(0, 2);
+            $.each(bannerItems, function (_, it) {
+                var badgeLbl = it.is_coach_comment ? '📋 תגובת מאמן' : '💬 תגובה לאימון';
+                var msgHtml = '<strong>' + escN(it.commenter_name) + '</strong> הגיב/ה על <strong>' + escN(it.workout_label) + '</strong>: "' + escN(it.comment_preview) + '"';
+
+                var $bar = $('<div class="rl_refreshment_banner rl_comment_top_banner"></div>');
+                $bar.append($('<span class="rl_refreshment_badge"></span>').text(badgeLbl));
+                $bar.append($('<span class="rl_refreshment_msg"></span>').html(msgHtml));
+
+                var $openLink = $('<a class="rl_refreshment_link">לצפייה בתגובה</a>').attr('href', it.url);
+                $openLink.on('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    $.post('php/notifications_api.php', { action: 'mark_read', notification_id: it.id }).always(function () {
+                        window.location.href = it.url;
+                    });
+                });
+                $bar.append($openLink);
+
+                var $close = $('<button type="button" class="rl_garmin_dismiss" title="הסתר באנר זה">✕</button>');
+                $close.on('click', function (e) {
+                    e.stopPropagation();
+                    $.post('php/notifications_api.php', { action: 'mark_read', notification_id: it.id, dismiss_banner_only: 1 }, function () {
+                        window.pollCommentNotifications();
+                    });
+                });
+                $bar.append($close);
+
+                $bar.on('click', function () {
+                    $.post('php/notifications_api.php', { action: 'mark_read', notification_id: it.id }).always(function () {
+                        window.location.href = it.url;
+                    });
+                });
+                $tray.append($bar);
+            });
+        }
+        if ($tray.children().length > 0) {
+            $tray.show();
+        } else {
+            $tray.hide();
+        }
+        if (typeof window.syncTopBannersLayout === 'function') {
+            window.syncTopBannersLayout();
+        }
+
+        // ב. תוכן רשימת ההתרעות בתפריט הפעמון
+        var $list = $('#rl_notif_list_box').empty();
+        if (!masterOn) {
+            $list.html(
+                '<div style="padding:16px 10px; text-align:center; color:#475569; font-size:13px; line-height:1.5;">' +
+                    '<div style="font-size:22px; margin-bottom:4px;">🔕</div>' +
+                    '<strong>ההתרעות כבויות כברירת מחדל.</strong><br>' +
+                    'סמן למעלה את הפלטפורמה המועדפת עליך (בראש העמוד באתר או התרעת Push לנייד) כדי להתחיל לקבל עדכון כשמגיבים לך על אימון.' +
+                '</div>'
+            );
+            return;
+        }
+
+        if (!notifState.items.length) {
+            $list.html(
+                '<div style="padding:16px 10px; text-align:center; color:#64748b; font-size:13px; font-weight:700;">' +
+                    'ההתרעות מופעלות ✓<br>תגובות חדשות שייכתבו מעכשיו על האימונים שלך יופיעו כאן.' +
+                '</div>'
+            );
+            return;
+        }
+
+        $.each(notifState.items, function (_, it) {
+            var bg = it.is_read ? '#ffffff' : '#fdf4ff';
+            var bdr = it.is_read ? '#e2e8f0' : '#e879f9';
+            var $card = $('<div style="padding:9px 11px; border-radius:12px; background:' + bg + '; border:1px solid ' + bdr + '; cursor:pointer;"></div>');
+            var topLine =
+                '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; font-weight:800; color:#5b21b6; margin-bottom:3px;">' +
+                    '<span>' + (it.is_coach_comment ? '📋 ' : '💬 ') + escN(it.commenter_name) + ' • ' + escN(it.workout_label) + '</span>' +
+                    '<span style="color:#94a3b8; font-weight:700; white-space:nowrap;">' + escN(it.created_short) + '</span>' +
+                '</div>';
+            var bodyLine =
+                '<div style="font-size:13px; color:#1e293b; line-height:1.4; font-weight:' + (it.is_read ? '600' : '800') + ';">"' + escN(it.comment_preview) + '"</div>';
+            $card.html(topLine + bodyLine);
+            $card.on('click', function () {
+                $.post('php/notifications_api.php', { action: 'mark_read', notification_id: it.id }).always(function () {
+                    window.location.href = it.url;
+                });
+            });
+            $list.append($card);
+        });
+    }
+
+    function sendPrefsToServer(masterVal, inAppVal, pushVal) {
+        $.post('php/notifications_api.php', {
+            action: 'save_prefs',
+            master_enabled: masterVal ? 1 : 0,
+            in_app_enabled: inAppVal ? 1 : 0,
+            push_enabled: pushVal ? 1 : 0
+        }, function (res) {
+            if (res && res.data && res.data.prefs) {
+                notifState.prefs = res.data.prefs;
+                window.pollCommentNotifications();
+            }
+        }, 'json');
+    }
+
+    window.onToggleMasterNotifPref = function (chk) {
+        if (chk.checked) {
+            var inApp = $('#rl_np_inapp').is(':checked');
+            var push  = $('#rl_np_push').is(':checked');
+            // אם המשתמש הדליק את המתג הראשי ממצב "0", נדליק כברירת מחדל את ההתרעה בראש העמוד (והוא יכול לבחור גם/רק Push)
+            if (!inApp && !push) {
+                inApp = true;
+                $('#rl_np_inapp').prop('checked', true);
+            }
+            sendPrefsToServer(1, inApp ? 1 : 0, push ? 1 : 0);
+        } else {
+            sendPrefsToServer(0, 0, 0);
+        }
+    };
+
+    window.onToggleInAppNotifPref = function (chk) {
+        var inApp = chk.checked ? 1 : 0;
+        var push  = $('#rl_np_push').is(':checked') ? 1 : 0;
+        var master = (inApp || push) ? 1 : 0;
+        $('#rl_np_master').prop('checked', master === 1);
+        sendPrefsToServer(master, inApp, push);
+    };
+
+    window.onToggleMobilePushPref = function (chk) {
+        var inApp = $('#rl_np_inapp').is(':checked') ? 1 : 0;
+
+        if (!chk.checked) {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistration('./sw_push.js').then(function (reg) {
+                    if (reg && reg.pushManager) {
+                        reg.pushManager.getSubscription().then(function (sub) {
+                            if (sub) {
+                                $.post('php/notifications_api.php', { action: 'remove_push_sub', endpoint: sub.endpoint });
+                                sub.unsubscribe();
+                            }
+                        });
+                    }
+                });
+            }
+            var nextMaster = inApp ? 1 : 0;
+            $('#rl_np_master').prop('checked', nextMaster === 1);
+            sendPrefsToServer(nextMaster, inApp, 0);
+            return;
+        }
+
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            chk.checked = false;
+            alert('הדפדפן הנוכחי אינו תומך בהתראות Web Push.\nטיפ למשתמשי אייפון (iOS): בצעו פעם אחת ב-Safari "שיתוף -> הוסף למסך הבית" (Add to Home Screen) כדי לקבל התראות Push לנייד.');
+            return;
+        }
+        if (!notifState.vapidKey) {
+            chk.checked = false;
+            alert('מפתח ההתרעות עדיין נטען — נסה שוב בעוד שנייה.');
+            return;
+        }
+
+        Notification.requestPermission().then(function (perm) {
+            if (perm !== 'granted') {
+                chk.checked = false;
+                alert('כדי לקבל התראות Push לטלפון/מחשב יש לאשר הרשאת התראות בדפדפן.');
+                return;
+            }
+            navigator.serviceWorker.register('./sw_push.js')
+                .then(function (reg) {
+                    return navigator.serviceWorker.ready.then(function () {
+                        return reg.pushManager.getSubscription().then(function (existingSub) {
+                            if (existingSub) return existingSub;
+                            return reg.pushManager.subscribe({
+                                userVisibleOnly: true,
+                                applicationServerKey: urlB64ToUint8Array(notifState.vapidKey)
+                            });
+                        });
+                    });
+                })
+                .then(function (sub) {
+                    var subObj = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : sub;
+                    $.post('php/notifications_api.php', {
+                        action: 'save_push_sub',
+                        subscription: JSON.stringify(subObj)
+                    }, function (res) {
+                        if (res && res.status && Number(res.status.ecode) === 1 && res.data) {
+                            notifState.prefs = res.data.prefs;
+                            window.pollCommentNotifications();
+                        } else {
+                            chk.checked = false;
+                            alert('שמירת רישום ה-Push נכשלה.');
+                        }
+                    }, 'json');
+                })
+                .catch(function (err) {
+                    chk.checked = false;
+                    alert('רישום התראות Push נכשל: ' + (err && err.message ? err.message : err));
+                });
+        });
+    };
+
+    window.setCommentNotifMute = function (dur) {
+        $.post('php/notifications_api.php', { action: 'set_mute', duration: dur }, function (res) {
+            if (res && res.data && res.data.prefs) {
+                notifState.prefs = res.data.prefs;
+                renderNotifUI();
+            }
+        }, 'json');
+    };
+
+    window.markAllCommentNotifsRead = function () {
+        $.post('php/notifications_api.php', { action: 'mark_read', all: 1 }, function () {
+            window.pollCommentNotifications();
+        }, 'json');
+    };
+
+    window.sendTestPushNotif = function () {
+        $.post('php/notifications_api.php', { action: 'send_test' }, function (res) {
+            if (res && res.data && Number(res.data.push_sent_devices) > 0) {
+                alert('✓ נשלחה התרעת בדיקה למכשיר שלך!');
+            } else {
+                alert('לא נמצא מכשיר Push פעיל — נסה לכבות ולהדליק מחדש את תיבת ה-Push למעלה.');
+            }
+        }, 'json');
+    };
+
+    window.pollCommentNotifications = function () {
+        $.ajax({
+            url: 'php/notifications_api.php',
+            dataType: 'json',
+            cache: false,
+            data: { action: 'poll' },
+            success: function (res) {
+                if (!res || !res.status || Number(res.status.ecode) !== 1 || !res.data) return;
+                notifState.vapidKey = res.data.vapid_public_key || '';
+                notifState.prefs = res.data.prefs || notifState.prefs;
+                notifState.items = res.data.notifications || [];
+                renderNotifUI();
+            }
+        });
+    };
+
+    window.toggleCommentNotifMenu = function (ev) {
+        if (ev) {
+            if (ev.preventDefault) ev.preventDefault();
+            if (ev.stopPropagation) ev.stopPropagation();
+        }
+        var $pop = $('#rl_notif_popover');
+        var $btn = $('#rl_notif_bell_btn');
+        if (!$pop.length) return;
+        if ($pop.parent()[0] !== document.body) {
+            $('body').append($pop);
+        }
+        var willOpen = !$pop.hasClass('is-open');
+        if (willOpen) {
+            $('#rl_admin_sys_popover').removeClass('is-open');
+            $('#admin_system_tab').attr('aria-expanded', 'false');
+            $pop.addClass('is-open');
+            positionNotifPopover();
+            $btn.attr('aria-expanded', 'true');
+        } else {
+            $pop.removeClass('is-open');
+            $btn.attr('aria-expanded', 'false');
+        }
+    };
+
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('#rl_notif_popover, #rl_notif_bell_btn').length) {
+            $('#rl_notif_popover').removeClass('is-open');
+            $('#rl_notif_bell_btn').attr('aria-expanded', 'false');
+        }
+    });
+    $(document).on('keydown', function (e) {
+        if (e.key === 'Escape' || e.keyCode === 27) {
+            $('#rl_notif_popover').removeClass('is-open');
+            $('#rl_notif_bell_btn').attr('aria-expanded', 'false');
+        }
+    });
+    $(window).on('resize', function () {
+        if ($('#rl_notif_popover').hasClass('is-open')) {
+            positionNotifPopover();
+        }
+    });
+
+    // קפיצה אוטומטית לתאריך האימון ביומן או הדגשת האימון בפיד בלחיצה על התרעה
+    function handleNotifDeepLink() {
+        var search = window.location.search || '';
+        if (search.indexOf('notifDate=') === -1 && search.indexOf('notifEvent=') === -1) return;
+        var mDt = search.match(/[?&]notifDate=(\d{4}-\d{2}-\d{2})/);
+        var isoDt = (mDt && mDt[1]) ? mDt[1] : '';
+
+        if (isoDt && $('#calendar').length && $.fn.fullCalendar) {
+            var p = isoDt.split('-');
+            var y = parseInt(p[0], 10), m = parseInt(p[1], 10) - 1, d = parseInt(p[2], 10);
+            var tries = 0;
+            var calWait = setInterval(function () {
+                tries++;
+                if ($('#calendar .fc-content').length || tries >= 25) {
+                    clearInterval(calWait);
+                    try { $('#calendar').fullCalendar('gotoDate', y, m, d); } catch (_e) {}
+                }
+            }, 120);
+        }
+        if (isoDt && $('#mobileAgendaDatePicker').length) {
+            $('#mobileAgendaDatePicker').val(isoDt).trigger('change');
+        }
+        if ($('#feed').length) {
+            var fTries = 0;
+            var feedWait = setInterval(function () {
+                fTries++;
+                var $mine = $('#feed .event.my_feed_event').first();
+                if ($mine.length) {
+                    clearInterval(feedWait);
+                    $('html, body').animate({ scrollTop: Math.max(0, $mine.offset().top - 90) }, 280);
+                } else if (fTries >= 25) {
+                    clearInterval(feedWait);
+                }
+            }, 150);
+        }
+    }
+
+    $(function () {
+        var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        if (page !== 'login.php' && page !== 'reset_password.php') {
+            window.pollCommentNotifications();
+            handleNotifDeepLink();
+            setInterval(function () {
+                if (!document.hidden) {
+                    window.pollCommentNotifications();
+                }
+            }, 90000);
+        }
+    });
+})();
+</script>
+<?php } ?>
