@@ -2054,6 +2054,10 @@ button.rl_np_pill_btn.is-unmute {
                 </label>
                 <button type="button" id="rl_np_test_btn" class="rl_np_pill_btn" style="display:none;" onclick="window.sendTestPushNotif();">בדיקת Push</button>
             </div>
+            <label style="display:inline-flex; align-items:center; gap:7px; font-weight:700; color:#5b21b6; cursor:pointer; padding-top:4px; border-top:1px dotted #e9d5ff;">
+                <input type="checkbox" id="rl_np_coach_only" onchange="window.onToggleCoachOnlyNotifPref(this);">
+                <span>📋 התראות על הערות מהמאמן בלבד</span>
+            </label>
         </div>
 
         <div id="rl_np_mute_bar" style="display:none; align-items:center; gap:5px; flex-wrap:wrap; padding-top:7px; border-top:1px dashed #d8b4fe;">
@@ -2072,8 +2076,8 @@ button.rl_np_pill_btn.is-unmute {
 <script>
 (function () {
     var notifState = {
-        vapidKey: '',
-        prefs: { master_enabled: 0, in_app_enabled: 0, push_enabled: 0, is_muted_now: false, muted_label: '' },
+        vapidKey: 'BHzKrfUAQbVZRxZLS69EF3IvlZhKLh_BTTo6eNOJ6-_F_oZXGcHe4cQzs0ekhOnVSMY92jUvmtUTiV2XMI5DhZw',
+        prefs: { master_enabled: 0, in_app_enabled: 0, push_enabled: 0, coach_only: 0, is_muted_now: false, muted_label: '' },
         items: []
     };
 
@@ -2112,14 +2116,16 @@ button.rl_np_pill_btn.is-unmute {
     }
 
     function renderNotifUI() {
-        var p = notifState.prefs || { master_enabled: 0, in_app_enabled: 0, push_enabled: 0, is_muted_now: false, muted_label: '' };
-        var masterOn = (Number(p.master_enabled) === 1 && (Number(p.in_app_enabled) === 1 || Number(p.push_enabled) === 1));
-        var isMuted  = !!p.is_muted_now;
-        var isActive = (masterOn && !isMuted);
+        var p = notifState.prefs || { master_enabled: 0, in_app_enabled: 0, push_enabled: 0, coach_only: 0, is_muted_now: false, muted_label: '' };
+        var masterOn  = (Number(p.master_enabled) === 1 && (Number(p.in_app_enabled) === 1 || Number(p.push_enabled) === 1));
+        var coachOnly = (Number(p.coach_only) === 1);
+        var isMuted   = !!p.is_muted_now;
+        var isActive  = (masterOn && !isMuted);
 
         $('#rl_np_master').prop('checked', masterOn);
         $('#rl_np_inapp').prop('checked', masterOn && Number(p.in_app_enabled) === 1);
         $('#rl_np_push').prop('checked', masterOn && Number(p.push_enabled) === 1);
+        $('#rl_np_coach_only').prop('checked', coachOnly);
 
         $('#rl_np_channels_box').css('opacity', masterOn ? 1 : 0.65);
         $('#rl_np_test_btn').toggle(masterOn && Number(p.push_enabled) === 1);
@@ -2135,7 +2141,7 @@ button.rl_np_pill_btn.is-unmute {
             $('#rl_np_mute_detail').text('⏳ ' + (p.muted_label || 'מושתק זמנית')).show();
             $('#rl_notif_bell_icon').text('🔕');
         } else {
-            $('#rl_np_status_pill').text('פעיל ✓').css({ background: '#dcfce7', color: '#166534' });
+            $('#rl_np_status_pill').text(coachOnly ? 'מאמן בלבד ✓' : 'פעיל ✓').css({ background: '#dcfce7', color: '#166534' });
             $('#rl_np_mute_detail').hide().text('');
             $('#rl_notif_bell_icon').text('🔔');
         }
@@ -2213,9 +2219,12 @@ button.rl_np_pill_btn.is-unmute {
         }
 
         if (!notifState.items.length) {
+            var emptyModeTxt = coachOnly
+                ? 'ההתראות מופעלות (הערות מאמן בלבד) ✓<br>הערות חדשות מהמאמן על האימונים שלך יופיעו כאן.'
+                : 'ההתראות מופעלות ✓<br>תגובות חדשות שייכתבו מעכשיו על האימונים שלך יופיעו כאן.';
             $list.html(
                 '<div style="padding:16px 10px; text-align:center; color:#64748b; font-size:13px; font-weight:700;">' +
-                    'ההתראות מופעלות ✓<br>תגובות חדשות שייכתבו מעכשיו על האימונים שלך יופיעו כאן.' +
+                    emptyModeTxt +
                 '</div>'
             );
             return;
@@ -2242,12 +2251,16 @@ button.rl_np_pill_btn.is-unmute {
         });
     }
 
-    function sendPrefsToServer(masterVal, inAppVal, pushVal) {
+    function sendPrefsToServer(masterVal, inAppVal, pushVal, coachOnlyVal) {
+        var co = (typeof coachOnlyVal !== 'undefined')
+            ? (coachOnlyVal ? 1 : 0)
+            : ($('#rl_np_coach_only').is(':checked') ? 1 : 0);
         $.post('php/notifications_api.php', {
             action: 'save_prefs',
             master_enabled: masterVal ? 1 : 0,
             in_app_enabled: inAppVal ? 1 : 0,
-            push_enabled: pushVal ? 1 : 0
+            push_enabled: pushVal ? 1 : 0,
+            coach_only: co
         }, function (res) {
             if (res && res.data && res.data.prefs) {
                 notifState.prefs = res.data.prefs;
@@ -2257,26 +2270,40 @@ button.rl_np_pill_btn.is-unmute {
     }
 
     window.onToggleMasterNotifPref = function (chk) {
+        var co = $('#rl_np_coach_only').is(':checked') ? 1 : 0;
         if (chk.checked) {
             var inApp = $('#rl_np_inapp').is(':checked');
             var push  = $('#rl_np_push').is(':checked');
-            // אם המשתמש הדליק את המתג הראשי ממצב "0", נדליק כברירת מחדל את ההתראה בראש העמוד (והוא יכול לבחור גם/רק Push)
             if (!inApp && !push) {
                 inApp = true;
                 $('#rl_np_inapp').prop('checked', true);
             }
-            sendPrefsToServer(1, inApp ? 1 : 0, push ? 1 : 0);
+            sendPrefsToServer(1, inApp ? 1 : 0, push ? 1 : 0, co);
         } else {
-            sendPrefsToServer(0, 0, 0);
+            sendPrefsToServer(0, 0, 0, co);
         }
     };
 
     window.onToggleInAppNotifPref = function (chk) {
         var inApp = chk.checked ? 1 : 0;
         var push  = $('#rl_np_push').is(':checked') ? 1 : 0;
+        var co    = $('#rl_np_coach_only').is(':checked') ? 1 : 0;
         var master = (inApp || push) ? 1 : 0;
         $('#rl_np_master').prop('checked', master === 1);
-        sendPrefsToServer(master, inApp, push);
+        sendPrefsToServer(master, inApp, push, co);
+    };
+
+    window.onToggleCoachOnlyNotifPref = function (chk) {
+        var co    = chk.checked ? 1 : 0;
+        var inApp = $('#rl_np_inapp').is(':checked') ? 1 : 0;
+        var push  = $('#rl_np_push').is(':checked') ? 1 : 0;
+        if (co === 1 && !inApp && !push) {
+            inApp = 1;
+            $('#rl_np_inapp').prop('checked', true);
+        }
+        var master = (inApp || push) ? 1 : 0;
+        $('#rl_np_master').prop('checked', master === 1);
+        sendPrefsToServer(master, inApp, push, co);
     };
 
     window.onToggleMobilePushPref = function (chk) {
@@ -2370,7 +2397,7 @@ button.rl_np_pill_btn.is-unmute {
     window.sendTestPushNotif = function () {
         $.post('php/notifications_api.php', { action: 'send_test' }, function (res) {
             if (res && res.data && Number(res.data.push_sent_devices) > 0) {
-                alert('✓ נשלחה התרעת בדיקה למכשיר שלך!');
+                alert('✓ נשלחה התראת בדיקה למכשיר שלך!');
             } else {
                 alert('לא נמצא מכשיר Push פעיל — נסה לכבות ולהדליק מחדש את תיבת ה-Push למעלה.');
             }
@@ -2574,8 +2601,9 @@ button.rl_np_pill_btn.is-unmute {
         <div style="padding:12px 16px; background:#faf5ff; border-bottom:1px solid #ede9fe; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
             <input type="text" id="rl_adm_notif_search" placeholder="חיפוש מתאמן לפי שם..." oninput="window.filterAdminNotifUsers();" style="flex:1; min-width:170px; height:34px; padding:4px 11px; border-radius:10px; border:1.5px solid #d8b4fe; background:#fff; font-family:'Assistant',sans-serif; font-size:13.5px; font-weight:700;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="rl_np_pill_btn" onclick="window.adminBulkNotifs('enable_inapp_all');">🔔 הדלק באנר באתר לכולם</button>
-                <button type="button" class="rl_np_pill_btn is-unmute" onclick="window.adminBulkNotifs('disable_all');">🔕 כבה התראות לכולם</button>
+                <button type="button" class="rl_np_pill_btn" onclick="window.adminBulkNotifs('enable_inapp_all');">🔔 הדלק הכל לכולם</button>
+                <button type="button" class="rl_np_pill_btn" onclick="window.adminBulkNotifs('enable_coach_only_all');">📋 מאמן בלבד לכולם</button>
+                <button type="button" class="rl_np_pill_btn is-unmute" onclick="window.adminBulkNotifs('disable_all');">🔕 כבה לכולם</button>
             </div>
         </div>
 
@@ -2602,11 +2630,12 @@ button.rl_np_pill_btn.is-unmute {
             shown++;
 
             var isOn = Number(u.master_enabled) === 1;
+            var isCoachOnly = Number(u.coach_only) === 1;
             var statusHtml = !isOn
                 ? '<span style="padding:1px 8px; border-radius:999px; background:#f1f5f9; color:#64748b; font-size:11px; font-weight:800;">כבוי</span>'
                 : (u.is_muted_now
                     ? '<span style="padding:1px 8px; border-radius:999px; background:#fce7f3; color:#be185d; font-size:11px; font-weight:800;">מושתק עד ' + escAdm(u.muted_short) + '</span>'
-                    : '<span style="padding:1px 8px; border-radius:999px; background:#dcfce7; color:#166534; font-size:11px; font-weight:800;">פעיל ✓</span>');
+                    : '<span style="padding:1px 8px; border-radius:999px; background:#dcfce7; color:#166534; font-size:11px; font-weight:800;">' + (isCoachOnly ? 'מאמן בלבד ✓' : 'פעיל ✓') + '</span>');
 
             var devBadge = Number(u.push_devices) > 0
                 ? '<span style="font-size:11px; font-weight:700; color:#0284c7;">📱 ' + u.push_devices + ' מכשיר מחובר</span>'
@@ -2621,17 +2650,19 @@ button.rl_np_pill_btn.is-unmute {
 
             var $controls = $('<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"></div>');
 
-            var $chkMaster = $('<input type="checkbox">').prop('checked', isOn);
-            var $chkInApp  = $('<input type="checkbox">').prop('checked', isOn && Number(u.in_app_enabled) === 1);
-            var $chkPush   = $('<input type="checkbox">').prop('checked', isOn && Number(u.push_enabled) === 1);
+            var $chkMaster    = $('<input type="checkbox">').prop('checked', isOn);
+            var $chkInApp     = $('<input type="checkbox">').prop('checked', isOn && Number(u.in_app_enabled) === 1);
+            var $chkPush      = $('<input type="checkbox">').prop('checked', isOn && Number(u.push_enabled) === 1);
+            var $chkCoachOnly = $('<input type="checkbox">').prop('checked', isCoachOnly);
 
-            function saveRow(mVal, iaVal, pVal, clrMute) {
+            function saveRow(mVal, iaVal, pVal, coVal, clrMute) {
                 $.post('php/notifications_api.php', {
                     action: 'admin_set_user_prefs',
                     target_runner_id: u.runner_id,
                     master_enabled: mVal ? 1 : 0,
                     in_app_enabled: iaVal ? 1 : 0,
                     push_enabled: pVal ? 1 : 0,
+                    coach_only: coVal ? 1 : 0,
                     clear_mute: clrMute ? 1 : 0
                 }, function (res) {
                     if (res && res.status && Number(res.status.ecode) === 1 && res.data && res.data.user) {
@@ -2643,31 +2674,42 @@ button.rl_np_pill_btn.is-unmute {
             }
 
             $chkMaster.on('change', function () {
+                var co = $chkCoachOnly.is(':checked') ? 1 : 0;
                 if (this.checked) {
                     var ia = $chkInApp.is(':checked') || !$chkPush.is(':checked');
-                    saveRow(1, ia ? 1 : 0, $chkPush.is(':checked') ? 1 : 0, 1);
+                    saveRow(1, ia ? 1 : 0, $chkPush.is(':checked') ? 1 : 0, co, 1);
                 } else {
-                    saveRow(0, 0, 0, 1);
+                    saveRow(0, 0, 0, co, 1);
                 }
             });
             $chkInApp.on('change', function () {
                 var ia = this.checked ? 1 : 0;
-                var p = $chkPush.is(':checked') ? 1 : 0;
-                saveRow((ia || p) ? 1 : 0, ia, p, 0);
+                var p  = $chkPush.is(':checked') ? 1 : 0;
+                var co = $chkCoachOnly.is(':checked') ? 1 : 0;
+                saveRow((ia || p) ? 1 : 0, ia, p, co, 0);
             });
             $chkPush.on('change', function () {
-                var p = this.checked ? 1 : 0;
+                var p  = this.checked ? 1 : 0;
                 var ia = $chkInApp.is(':checked') ? 1 : 0;
-                saveRow((ia || p) ? 1 : 0, ia, p, 0);
+                var co = $chkCoachOnly.is(':checked') ? 1 : 0;
+                saveRow((ia || p) ? 1 : 0, ia, p, co, 0);
+            });
+            $chkCoachOnly.on('change', function () {
+                var co = this.checked ? 1 : 0;
+                var ia = $chkInApp.is(':checked') ? 1 : 0;
+                var p  = $chkPush.is(':checked') ? 1 : 0;
+                if (co === 1 && !ia && !p) { ia = 1; }
+                saveRow((ia || p) ? 1 : 0, ia, p, co, 0);
             });
 
             $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:800; color:#2e1065; cursor:pointer;"></label>').append($chkMaster, '<span>פעיל</span>'));
             $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;"></label>').append($chkInApp, '<span>🖥️ באתר</span>'));
             $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;"></label>').append($chkPush, '<span>📱 Push</span>'));
+            $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:700; color:#5b21b6; cursor:pointer;"></label>').append($chkCoachOnly, '<span>📋 מאמן בלבד</span>'));
 
             if (u.is_muted_now) {
                 var $unmute = $('<button type="button" class="rl_np_pill_btn is-unmute">בטל השתקה</button>').on('click', function () {
-                    saveRow(u.master_enabled, u.in_app_enabled, u.push_enabled, 1);
+                    saveRow(u.master_enabled, u.in_app_enabled, u.push_enabled, u.coach_only, 1);
                 });
                 $controls.append($unmute);
             }
@@ -2702,8 +2744,10 @@ button.rl_np_pill_btn.is-unmute {
 
     window.adminBulkNotifs = function (mode) {
         var confirmTxt = (mode === 'enable_inapp_all')
-            ? 'להדליק את ההתראות בראש העמוד לכל חברי המועדון?'
-            : 'לכבות את כל ההתראות לכל חברי המועדון?';
+            ? 'להדליק את ההתראות בראש העמוד (כל התגובות) לכל חברי המועדון?'
+            : ((mode === 'enable_coach_only_all')
+                ? 'להדליק התראות על הערות מהמאמן בלבד לכל חברי המועדון?'
+                : 'לכבות את כל ההתראות לכל חברי המועדון?');
         if (!confirm(confirmTxt)) return;
         $.post('php/notifications_api.php', { action: 'admin_bulk_set', mode: mode }, function (res) {
             if (res && res.status && Number(res.status.ecode) === 1) {
