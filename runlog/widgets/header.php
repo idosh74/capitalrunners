@@ -1797,7 +1797,9 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
     <a class="rl_adm_pop_item" data-adm-href="users.php" href="users.php" role="menuitem">
         <span>👥 ניהול משתמשים</span>
     </a>
-    
+    <a class="rl_adm_pop_item" href="#admin-notifs" role="menuitem" onclick="if(window.openAdminNotifsModal){window.openAdminNotifsModal(event);} return false;">
+        <span>🔔 ניהול התרעות למשתמשים</span>
+    </a>
     <a class="rl_adm_pop_item" data-adm-href="security_dashboard.php" href="security_dashboard.php" role="menuitem">
         <span>🛡️ דשבורד אבטחה</span>
     </a>
@@ -2021,9 +2023,14 @@ button.rl_np_pill_btn.is-unmute {
 </style>
 
 <div id="rl_notif_popover" role="dialog" aria-label="הגדרות והתרעות תגובות לאימונים">
-    <div style="background:linear-gradient(135deg,#2e1065 0%,#6d28d9 58%,#d91b82 100%); color:#ffffff; padding:12px 15px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+    <div style="background:linear-gradient(135deg,#2e1065 0%,#6d28d9 58%,#d91b82 100%); color:#ffffff; padding:12px 15px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <strong style="font-family:'Rubik',sans-serif; font-size:14.5px; font-weight:800;">🔔 התרעות תגובות לאימונים</strong>
-        <button type="button" id="rl_np_mark_all_btn" class="rl_np_pill_btn is-header-btn" style="display:none;" onclick="window.markAllCommentNotifsRead();">סמן הכל כנקרא ✓</button>
+        <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <?php if ($admin) { ?>
+                <a id="rl_np_open_adm_btn" href="#admin-notifs" class="rl_np_pill_btn is-header-btn" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.18); color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; line-height:1.35;" onclick="if(window.openAdminNotifsModal){window.openAdminNotifsModal(event);} return false;">🔔 ניהול התרעות למשתמשים</a>
+            <?php } ?>
+            <button type="button" id="rl_np_mark_all_btn" class="rl_np_pill_btn is-header-btn" style="display:none;" onclick="window.markAllCommentNotifsRead();">סמן הכל כנקרא ✓</button>
+        </div>
     </div>
 
     <div style="padding:11px 14px; background:#faf5ff; border-bottom:1px solid #ede9fe; font-size:13px;">
@@ -2706,14 +2713,7 @@ button.rl_np_pill_btn.is-unmute {
         }, 'json');
     };
 
-    // הוספת כפתור מהיר לפתיחת ניהול משתמשים גם בתוך חלונית הפעמון של האדמין
-    $(function () {
-        var $popHdr = $('#rl_notif_popover > div').first();
-        if ($popHdr.length && !$('#rl_np_open_adm_btn').length) {
-            var $admBtn = $('<button type="button" id="rl_np_open_adm_btn" class="rl_np_pill_btn is-header-btn" onclick="window.openAdminNotifsModal(event);">👥 ניהול למשתמשים</button>');
-            $popHdr.append($admBtn);
-        }
-    });
+
 })();
 </script>
 <?php } ?>
