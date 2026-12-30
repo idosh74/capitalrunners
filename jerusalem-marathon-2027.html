@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="scroll-smooth">
+<head>
+<!-- Google Analytics 4 (G-T5V02YCFG6) + מדידת פניות וואטסאפ, טפסים וכניסות מכלי AI -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-T5V02YCFG6"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-T5V02YCFG6');
+(function () {
+    function detectAiSource() {
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var utmSrc = (params.get('utm_source') || '').toLowerCase();
+            var ref = (document.referrer || '').toLowerCase();
+            var aiHosts = [
+                { match: 'chatgpt.com', name: 'ChatGPT' },
+                { match: 'chat.openai.com', name: 'ChatGPT' },
+                { match: 'openai.com', name: 'OpenAI' },
+                { match: 'perplexity.ai', name: 'Perplexity' },
+                { match: 'claude.ai', name: 'Claude' },
+                { match: 'gemini.google.com', name: 'Gemini' },
+                { match: 'copilot.microsoft.com', name: 'Copilot' }
+            ];
+            for (var i = 0; i < aiHosts.length; i++) {
+                if (utmSrc.indexOf(aiHosts[i].match) !== -1 || utmSrc === aiHosts[i].name.toLowerCase() || ref.indexOf(aiHosts[i].match) !== -1) {
+                    return aiHosts[i].name;
+                }
+            }
+        } catch (_e) {}
+        return '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var aiSrc = detectAiSource();
+        if (aiSrc) {
+            gtag('event', 'ai_assistant_visit', {
+                ai_platform: aiSrc,
+                landing_page: window.location.pathname
+            });
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href], button[id]') : null;
+        if (!link) return;
+        var href = String(link.getAttribute('href') || '');
+        var elId = String(link.getAttribute('id') || '');
+
+        if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1 || link.getAttribute('data-ga-event') === 'whatsapp_click') {
+            var isClubDirect = href.indexOf('972528775680') !== -1;
+            var placement = elId || (link.className.indexOf('fixed') !== -1 ? 'floating_whatsapp' : (link.closest('footer') ? 'footer_whatsapp' : 'inline_whatsapp'));
+            gtag('event', 'whatsapp_click', {
+                event_category: 'engagement',
+                link_placement: placement,
+                is_club_lead: isClubDirect ? 'yes' : 'share',
+                page_path: window.location.pathname
+            });
+            if (isClubDirect) {
+                gtag('event', 'generate_lead', {
+                    method: 'whatsapp',
+                    link_placement: placement,
+                    page_path: window.location.pathname
+                });
+            }
+        }
+    }, true);
+})();
+</script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הכנה למרתון ירושלים 2027 (19.3) | רצי הבירה</title>
+    <meta name="description" content="איך מתכוננים למרתון ירושלים 2027 (19.3.2027)? הכרת המסלול והעליות, תוכנית האימונים של המאמן עמנואל ניטקי, הישגי רצי הבירה ומדריך הקצבים.">
+    <meta name="keywords" content="מרתון ירושלים 2027, הכנה למרתון ירושלים, איך מתכוננים למרתון ירושלים, חצי מרתון ירושלים 2027, מסלול מרתון ירושלים, קבוצת ריצה למרתון ירושלים, רצי הבירה, עמנואל ניטקי">
+    <link rel="canonical" href="https://cp-runners.com/jerusalem-marathon-2027.html">
+
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="he_IL">
+    <meta property="og:site_name" content="מועדון רצי הבירה • Capital Runners">
+    <meta property="og:title" content="הכנה למרתון ירושלים 2027 (19.3.2027) | מועדון רצי הבירה">
+    <meta property="og:description" content="המסלול והעליות של מרתון ירושלים, תוכנית האימונים השבועית של המאמן עמנואל ניטקי, ההישגים של רצי הבירה על המסלול הביתי וחיבור למדריך הקצבים.">
+    <meta property="og:url" content="https://cp-runners.com/jerusalem-marathon-2027.html">
+    <meta property="og:image" content="https://cp-runners.com/hero.jpeg">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SportsEvent",
+          "@id": "https://cp-runners.com/jerusalem-marathon-2027.html#event",
+          "name": "מרתון Winner ירושלים 2027",
+          "startDate": "2027-03-19T06:15:00+02:00",
+          "endDate": "2027-03-19T13:30:00+02:00",
+          "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+          "eventStatus": "https://schema.org/EventScheduled",
+          "sport": "Running",
+          "description": "מרתון ירושלים הבינלאומי (19.03.2027): מרתון מלא 42.2 ק״מ (~720 מ׳ טיפוס), חצי מרתון 21.1 ק״מ (~360 מ׳ טיפוס), 10 ק״מ ו-5 ק״מ ברחבי ירושלים.",
+          "location": {
+            "@type": "Place",
+            "name": "קריית הלאום וגן סאקר, ירושלים",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "שדרות רופין / גן סאקר",
+              "addressLocality": "ירושלים",
+              "addressCountry": "IL"
+            }
+          }
+        },
+        {
+          "@type": "Article",
+          "@id": "https://cp-runners.com/jerusalem-marathon-2027.html#article",
+          "headline": "הכנה למרתון ירושלים 2027 (19.3.2027): המסלול, תוכנית האימונים של עמנואל ניטקי והמדריך המלא",
+          "description": "מדריך הכנה מקצועי למרתון ירושלים 2027 מאת מועדון רצי הבירה: ניתוח המסלול, אימוני המסלול והעליות בירושלים, הישגי חברי המועדון ומדריך קצבים.",
+          "inLanguage": "he",
+          "datePublished": "2026-12-30",
+          "dateModified": "2026-12-30",
+          "author": {
+            "@type": "Person",
+            "name": "עמנואל ניטקי"
+          },
+          "publisher": {
+            "@type": "SportsClub",
+            "@id": "https://cp-runners.com/#sportsclub",
+            "name": "מועדון רצי הבירה - Capital Runners Jerusalem",
+            "taxID": "580681351",
+            "telephone": "+972-52-877-5680",
+            "url": "https://cp-runners.com/",
+            "logo": { "@type": "ImageObject", "url": "https://cp-runners.com/logo.jpeg" }
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://cp-runners.com/jerusalem-marathon-2027.html#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "מתי מתקיים מרתון ירושלים 2027 ואילו מקצים יש בו?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "מרתון Winner ירושלים 2027 יתקיים ביום שישי, 19 במרץ 2027 (19.03.2027). האירוע כולל מקצה מרתון מלא (42.195 ק״מ עם כ-720 מ׳ טיפוס מצטבר), חצי מרתון (21.1 ק״מ עם כ-360 מ׳ טיפוס), מקצה 10 ק״מ ומקצה 5 ק״מ, עם הזנקה באזור קריית הלאום/הכנסת וסיום בגן סאקר."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "איך מתכוננים נכון לעליות ולירידות של מרתון ירושלים?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "הכנה נכונה למרתון ירושלים משלבת שלושה מרכיבים: אימוני איכות ומסלול לשיפור סף חומצת החלב, ריצות אמצע-שבוע בשיפועי העיר, וריצות נפח ארוכות בסופי שבוע המשלבות קטעי קצב משתנה על רגליים עייפות וחיזוק אקסצנטרי של שריר הארבע-ראשי כדי לעמוד בירידות התלולות מבלי להתכווץ בקילומטרים האחרונים."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "איך בנויים אימוני ההכנה של מועדון רצי הבירה למרתון ירושלים 2027?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "תוכנית האימונים בהובלת המאמן עמנואל ניטקי מתקיימת בירושלים בדבוקות קצב מותאמות (לבעלי בסיס של 5–10 ק״מ רצוף): יום שני ב-18:00 אימון אינטרוולים באצטדיון גבעת רם, יום רביעי ב-06:00 אימון טמפו ועליות מצומת אורנים, ויום שישי ב-06:00 ריצת נפח ארוכה מסכר בית זית או גן החיות בירושלים — כולל סנכרון מלא ליומן הריצות RunLog ולשעוני Garmin ו-Apple Watch. אימון ניסיון ללא עלות בתיאום מראש בוואטסאפ 052-877-5680."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "איך מחשבים קצב מטרה למרתון ירושלים לעומת מרתון שטוח?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "במרתון המלא בירושלים מוסיפים לרוב כ-5% עד 6% לזמן המטרה במרתון שטוח (כ-12 עד 18 שניות לק״מ בממוצע), ובחצי המרתון כ-4% עד 4.5% (10 עד 15 שניות לק״מ). ניתן להשתמש בטבלאות ההמרה שבמדריך הקצבים למרתון ירושלים ובמחשבון צמיד הקצב באתר רצי הבירה."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234C1D95'/%3E%3Cstop offset='50%25' stop-color='%236D28D9'/%3E%3Cstop offset='100%25' stop-color='%23D91B82'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%231A0B2E'/%3E%3Ccircle cx='47' cy='16' r='6' fill='%23EC4899'/%3E%3Cpath d='M22 22 C30 16, 39 18, 44 26 L53 29 C55 30, 54 34, 51 33 L40 30 L34 39 L43 46 C45 48, 43 52, 40 50 L28 41 C26 39, 26 36, 28 33 L33 25 L23 26 C20 26, 19 23, 22 22 Z' fill='url(%23g)'/%3E%3Cpath d='M25 39 L14 52 C12 54, 9 51, 11 48 L22 35 Z' fill='%23C084FC'/%3E%3Cpath d='M8 56 Q32 49 56 56' stroke='%23EC4899' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./site.css?v=20261231">
+
+    <style>
+        html, body { max-width: 100%; overflow-x: clip; }
+        body { font-family: "Assistant", "Heebo", sans-serif; background: #faf8ff; color: #1e1b4b; }
+        .bg-club-gradient { background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 48%, #D91B82 100%); }
+        .bg-club-gradient-hover:hover { background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 45%, #EC4899 100%); }
+        .rl_card { background: #ffffff; border: 1px solid #ede9fe; border-radius: 24px; padding: 26px; box-shadow: 0 10px 30px rgba(76, 29, 149, 0.06); }
+        @media (max-width: 640px) { .rl_card { padding: 18px; border-radius: 20px; } }
+        .rl_ltr { direction: ltr; display: inline-block; font-variant-numeric: tabular-nums; }
+        details.rl_faq_item summary { list-style: none; cursor: pointer; }
+        details.rl_faq_item summary::-webkit-details-marker { display: none; }
+        details.rl_faq_item[open] .rl_faq_arrow { transform: rotate(180deg); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Club Navbar -->
+    <header class="sticky top-0 inset-x-0 z-50 bg-[#1A0B2E]/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+            <a href="./" class="flex items-center gap-3 group shrink-0">
+                <div class="bg-white rounded-2xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
+                    <img src="logo.jpeg" alt="מועדון רצי הבירה" class="h-9 sm:h-10 w-auto object-contain" onerror="this.style.display='none'" width="120" height="40">
+                </div>
+                <div class="hidden sm:flex flex-col">
+                    <span class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight whitespace-nowrap">רצי הבירה</span>
+                    <span class="text-[10.5px] font-bold tracking-widest text-purple-300 uppercase whitespace-nowrap">CAPITAL RUNNERS</span>
+                </div>
+            </a>
+
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
+                <a href="./jerusalem-marathon-pace.html"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 text-xs sm:text-sm font-extrabold transition shadow">
+                    <span>⛰️ מדריך קצבים לירושלים</span>
+                </a>
+                <a href="./pace.html?course=jerusalem_full"
+                   class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
+                    <span>⏱️ מחשבון וצמיד קצב</span>
+                </a>
+                <a href="./"
+                   class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition">
+                    <span>לעמוד הבית</span>
+                </a>
+                <a href="https://cp-runners.com/runlog/dashboard.php"
+                   class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full shadow-md transition">
+                    <span>RunLog</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+
+        <!-- Hero Section + Live Countdown to 19.03.2027 -->
+        <section class="rounded-3xl bg-gradient-to-br from-[#120721] via-[#1A0B2E] to-[#4C1D95] text-white p-7 sm:p-10 shadow-2xl border border-purple-400/25 space-y-6 relative overflow-hidden">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-block text-xs font-extrabold px-3.5 py-1 rounded-full bg-pink-500/25 text-pink-200 border border-pink-400/35">
+                    🏁 מרוץ הבית שלנו • יום שישי 19.03.2027
+                </span>
+                <span id="jlm27CountdownBadge" class="inline-block text-xs font-extrabold px-3.5 py-1 rounded-full bg-amber-400 text-[#1E1035] shadow-sm">
+                    ספירה לאחור לזינוק בירושלים
+                </span>
+            </div>
+
+            <div class="space-y-3 max-w-3xl">
+                <h1 class="font-['Rubik'] font-black text-2xl sm:text-4xl lg:text-[2.6rem] leading-tight">
+                    איך מתכוננים למרתון ירושלים 2027? המסלול, העליות ותוכנית האימונים של רצי הבירה
+                </h1>
+                <p class="text-purple-100/90 text-base sm:text-lg leading-relaxed">
+                    מרתון Winner ירושלים יוזנק ב-<strong>19 במרץ 2027</strong>. עבור מועדון <strong>רצי הבירה (Capital Runners)</strong> זה לא עוד מרוץ בלוח השנה — אלו הרחובות, העליות ואצטדיון גבעת רם שעליהם אנחנו רצים כל השנה. הנה המדריך המלא להכנה חכמה ל-42.2 ק״מ, לחצי המרתון (21.1 ק״מ) ול-10 ק״מ בירושלים.
+                </p>
+            </div>
+
+            <!-- Key Race Facts Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <div class="rounded-2xl bg-white/10 border border-purple-300/25 p-4 text-center">
+                    <div class="text-xs font-bold text-purple-200">תאריך המרוץ</div>
+                    <div class="font-['Rubik'] font-black text-xl sm:text-2xl text-amber-300 mt-0.5 rl_ltr">19.03.2027</div>
+                    <div class="text-[11px] text-purple-200/80 mt-0.5">יום שישי בבוקר</div>
+                </div>
+                <div class="rounded-2xl bg-white/10 border border-purple-300/25 p-4 text-center">
+                    <div class="text-xs font-bold text-purple-200">זמן שנותר להכנה</div>
+                    <div id="jlm27DaysLeft" class="font-['Rubik'] font-black text-xl sm:text-2xl text-white mt-0.5">—</div>
+                    <div id="jlm27WeeksLeft" class="text-[11px] text-emerald-300 font-bold mt-0.5">חלון אימונים ממוקד</div>
+                </div>
+                <div class="rounded-2xl bg-white/10 border border-purple-300/25 p-4 text-center">
+                    <div class="text-xs font-bold text-purple-200">טיפוס מצטבר</div>
+                    <div class="font-['Rubik'] font-black text-xl sm:text-2xl text-pink-300 mt-0.5">~720 מ׳</div>
+                    <div class="text-[11px] text-purple-200/80 mt-0.5">ובחצי המרתון ~360 מ׳</div>
+                </div>
+                <div class="rounded-2xl bg-white/10 border border-purple-300/25 p-4 text-center">
+                    <div class="text-xs font-bold text-purple-200">זינוק וסיום</div>
+                    <div class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white mt-1">קריית הלאום / גן סאקר</div>
+                    <div class="text-[11px] text-purple-200/80 mt-0.5">צמוד לאצטדיון גבעת רם</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%21%20%D7%90%D7%A0%D7%99%20%D7%9E%D7%AA%D7%9B%D7%95%D7%A0%D7%9F%2F%D7%AA%20%D7%9C%D7%9E%D7%A8%D7%AA%D7%95%D7%9F%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%202027%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%A2%D7%9D%20%D7%A8%D7%A6%D7%99%20%D7%94%D7%91%D7%99%D7%A8%D7%94"
+                   target="_blank" rel="noopener noreferrer"
+                   class="px-6 py-3.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-sm shadow-lg transition">
+                    💬 הצטרפות לדבוקת ההכנה (אימון ניסיון חינם)
+                </a>
+                <a href="./jerusalem-marathon-pace.html"
+                   class="px-5 py-3.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-sm shadow-lg transition">
+                    ⛰️ למדריך הקצבים וטבלאות ההמרה לירושלים &larr;
+                </a>
+                <a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full"
+                   class="px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-purple-300/35 text-white font-['Rubik'] font-bold text-sm transition">
+                    ⌚ בניית צמיד קצב אישי למרוץ
+                </a>
+            </div>
+        </section>
+
+        <!-- Section 1: The Course & Distances Breakdown -->
+        <section id="course" class="rl_card space-y-6">
+            <div class="space-y-2">
+                <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-purple-100 text-purple-900">
+                    1 • הכרת המסלול והמקצים
+                </span>
+                <h2 class="font-['Rubik'] font-extrabold text-2xl sm:text-3xl text-[#1E1035]">
+                    המסלול של מרתון ירושלים: איפה מרוויחים זמן ואיפה שומרים רגליים?
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    בניגוד למרתונים שטוחים שבהם ננעלים על קצב קבוע מהקילומטר הראשון, בירושלים המפתח הוא <strong>ניהול מאמץ לפי תוואי השטח</strong> — לא להישרף בעלייה הראשונה להר הצופים, ולשמור על שריר הארבע-ראשי בירידות החדות כדי לסיים חזק בגן סאקר.
+                </p>
+            </div>
+
+            <!-- 3 Distances Overview Cards -->
+            <div class="grid md:grid-cols-3 gap-4">
+                <div class="p-5 rounded-2xl bg-[#faf8ff] border border-purple-200 flex flex-col justify-between space-y-3">
+                    <div class="space-y-1.5">
+                        <span class="text-xs font-extrabold text-pink-700">42.195 ק״מ • ~720 מ׳ טיפוס</span>
+                        <h3 class="font-['Rubik'] font-extrabold text-lg text-[#1E1035]">מרתון מלא ירושלים</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            כולל את הטיפוס הכפול (הר הצופים וגבעת המבתר/הגבעה הצרפתית), העיר העתיקה, טיילת ארמון הנציב ועליות הקטמונים. דורש תוספת של כ-<strong>5%–6%</strong> לזמן שלכם במרתון שטוח.
+                        </p>
+                    </div>
+                    <a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full" class="text-xs font-extrabold text-purple-800 hover:underline pt-2 border-t border-purple-100">
+                        פתיחת מחשבון למרתון המלא &larr;
+                    </a>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-[#faf8ff] border border-purple-200 flex flex-col justify-between space-y-3">
+                    <div class="space-y-1.5">
+                        <span class="text-xs font-extrabold text-purple-700">21.097 ק״מ • ~360 מ׳ טיפוס</span>
+                        <h3 class="font-['Rubik'] font-extrabold text-lg text-[#1E1035]">חצי מרתון ירושלים</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            המקצה הפופולרי והמהיר: שער יפו, ז׳בוטינסקי, המושבה הגרמנית, ארמון הנציב והטיפוס של כובשי קטמון עד הגלישה לגן סאקר. תוספת אופיינית של כ-<strong>4%–4.5%</strong> לעומת חצי שטוח.
+                        </p>
+                    </div>
+                    <a href="./pace.html?dist=21.0975&pace=297&course=jerusalem_half" class="text-xs font-extrabold text-purple-800 hover:underline pt-2 border-t border-purple-100">
+                        פתיחת מחשבון לחצי מרתון &larr;
+                    </a>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-[#faf8ff] border border-purple-200 flex flex-col justify-between space-y-3">
+                    <div class="space-y-1.5">
+                        <span class="text-xs font-extrabold text-amber-800">10 ק״מ • מהיר וגלי</span>
+                        <h3 class="font-['Rubik'] font-extrabold text-lg text-[#1E1035]">מקצה 10 ק״מ תחרותי</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            מסלול מתגלגל סביב קריית הלאום, מרכז העיר, רחוב בצלאל/עזה והסיום המהיר בשדרות בן-צבי וגן סאקר. אידיאלי לרצי 10 ק״מ שמחפשים אווירה בינלאומית ומרוץ מטרה חד.
+                        </p>
+                    </div>
+                    <a href="./pace.html?dist=10&pace=270" class="text-xs font-extrabold text-purple-800 hover:underline pt-2 border-t border-purple-100">
+                        פתיחת מחשבון ל-10 ק״מ &larr;
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4 Tactical Segments -->
+            <div class="grid sm:grid-cols-2 gap-4 pt-2">
+                <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-1.5">
+                    <span class="text-xs font-extrabold text-purple-800">מקטע 1 • קריית הלאום – הר הצופים (ק״מ 0–12)</span>
+                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">פתיחה רגועה והטיפוס הארוך לאוניברסיטה</h3>
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        האדרנלין בירידה הראשונית מרחוב רופין למרכז העיר מפתה לפתוח מהר מדי. שמרו כוחות לטיפוס הממושך להר הצופים (ק״מ 7–11): מותר להאט ב-20–30 שניות לק״מ בעלייה ולהחזיר אותן בשטף בירידה חזרה.
+                    </p>
+                </div>
+                <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-1.5">
+                    <span class="text-xs font-extrabold text-pink-800">מקטע 2 • שער יפו, העיר העתיקה וז׳בוטינסקי (ק״מ 12–22)</span>
+                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">אבני העיר העתיקה והעלייה של רחביה/טלביה</h3>
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        מעבר קצר ומרוצף אבן דרך שער יפו והרובע הארמני שמחייב ריכוז בצעדים, ומיד לאחריו הטיפוס החד ברחוב ז׳בוטינסקי והנשיא. קצרו צעד ושמרו על קצב נשימה אחיד.
+                    </p>
+                </div>
+                <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-1.5">
+                    <span class="text-xs font-extrabold text-purple-800">מקטע 3 • פארק המסילה וטיילת ארמון הנציב (ק״מ 22–35)</span>
+                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">קצב שיוט ותדלוק לפני הקיר</h3>
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        המגרש הביתי של רצי הבירה: עמק רפאים, קטע פארק המסילה והתצפית הפתוחה בארמון הנציב. זה המקום להתייצב על קצב המטרה ולהקפיד על ג׳ל ומים לפני הכניסה לקילומטרים המכריעים.
+                    </p>
+                </div>
+                <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-1.5">
+                    <span class="text-xs font-extrabold text-pink-800">מקטע 4 • כובשי קטמון, הפלמ״ח וגן סאקר (ק״מ 35–42.2)</span>
+                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">העלייה המכריעה והספרינט לגן סאקר</h3>
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        הטיפוס בכובשי קטמון והפלמ״ח (ק״מ 37–39 במלא, ק״מ 16–18 בחצי) מפריד בין מי שפתח חכם למי שפתח מהר מדי. מרגע שעוברים את רחוב עזה לצומת ניות — נפתחת גלישה מהירה עד שער הסיום בגן סאקר.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Coach Emanuel Nitki's Training System -->
+        <section id="coach-plan" class="rl_card space-y-6 border-t-4 border-t-[#6D28D9]">
+            <div class="space-y-2">
+                <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-pink-100 text-pink-900">
+                    2 • תוכנית האימונים של המאמן עמנואל ניטקי
+                </span>
+                <h2 class="font-['Rubik'] font-extrabold text-2xl sm:text-3xl text-[#1E1035]">
+                    איך בונים רגליים לעליות של ירושלים? שיטת האימון השבועית שלנו
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    המנהל המקצועי והמאמן הראשי של מועדון רצי הבירה, <strong>עמנואל ניטקי</strong>, כותב מדי שבוע את מערך האימונים הקבוצתי עם התאמה ספציפית לדבוקות הקצב (10 ק״מ, חצי מרתון ומרתון מלא). התוכנית משודרת ישירות ל<strong>יומן הריצות (RunLog)</strong> ולשעוני <strong>Garmin</strong> של חברי הקבוצה, ומשלבת דיוק של מסלול אתלטיקה עם עבודת שיפועים ספציפית על תוואי המרוץ בירושלים.
+                </p>
+            </div>
+
+            <!-- Weekly 3-Session Structure -->
+            <div class="grid md:grid-cols-3 gap-4">
+                <div class="p-5 rounded-2xl bg-[#1A0B2E] text-white space-y-2.5 shadow-md">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-pink-500/25 text-pink-200 border border-pink-400/30">יום שני • 18:00</span>
+                        <span class="text-lg">🏟️</span>
+                    </div>
+                    <h3 class="font-['Rubik'] font-extrabold text-lg">אצטדיון האתלטיקה גבעת רם</h3>
+                    <p class="text-xs sm:text-sm text-purple-100/90 leading-relaxed">
+                        <strong>אימון איכות ומסלול:</strong> חימום ותרגילי סגנון, ואינטרוולים מדויקים בדבוקות קצב (כמו סדרות <span class="rl_ltr font-bold">6 × 1,000m</span>, <span class="rl_ltr font-bold">5 × 1,600m</span> או פירמידות קצב) שמעלים את סף חומצת החלב כך שהעליות במרוץ ירגישו בשליטה.
+                    </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-[#261044] text-white space-y-2.5 shadow-md">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-purple-500/25 text-purple-200 border border-purple-300/30">יום רביעי • 06:00</span>
+                        <span class="text-lg">🌅</span>
+                    </div>
+                    <h3 class="font-['Rubik'] font-extrabold text-lg">צומת אורנים, ירושלים</h3>
+                    <p class="text-xs sm:text-sm text-purple-100/90 leading-relaxed">
+                        <strong>טמפו ושיפועי עיר:</strong> ריצת בוקר ירושלמית על הצירים של עמק רפאים, פארק המסילה, קטמון וטלביה — תרגול מעבר חלק מעלייה לירידה ושמירה על קצב מטרה בתוואי מתגלגל זהה ליום המרוץ.
+                    </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-[#3B1968] text-white space-y-2.5 shadow-md">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/35">יום שישי • 06:00</span>
+                        <span class="text-lg">⛰️</span>
+                    </div>
+                    <h3 class="font-['Rubik'] font-extrabold text-lg">סכר בית זית / גן החיות</h3>
+                    <p class="text-xs sm:text-sm text-purple-100/90 leading-relaxed">
+                        <strong>ארוכת סופ״ש מובנית:</strong> ריצות נפח של 18–34 ק״מ בנופי הרי ירושלים, כולל תרגילי קצב משתנה בתוך הארוכה על רגליים עייפות ותרגול תזונה וג׳לים — וקפה וכיבוד קבוצתי בסיום.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 12-Week Periodization Timeline (Jan -> Mar 19, 2027) -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-[#faf5ff] border border-purple-200 space-y-4">
+                <h3 class="font-['Rubik'] font-extrabold text-lg text-[#2e1065]">
+                    📅 שלושת שלבי ההכנה הספציפיים עד לקו הזינוק ב-19.3.2027:
+                </h3>
+                <div class="grid md:grid-cols-3 gap-4 text-sm">
+                    <div class="bg-white p-4 rounded-xl border border-purple-100 space-y-1">
+                        <div class="font-['Rubik'] font-extrabold text-purple-800">ינואר 2027 • כוח ובסיס הררי</div>
+                        <p class="text-slate-600 leading-relaxed">
+                            בניית נפח שבועי מדורג, חיזוק אקסצנטרי לשרירי הארבע-ראשי (נגד כאבי הירידות של הר הצופים ובן-צבי) ואינטרוולים לבניית VO2max בגבעת רם.
+                        </p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-purple-100 space-y-1">
+                        <div class="font-['Rubik'] font-extrabold text-pink-700">פברואר 2027 • סימולציות מסלול ושיא</div>
+                        <p class="text-slate-600 leading-relaxed">
+                            שבועות שיא וריצה מסכמת על תוואי המסלול האמיתי של מרתון ירושלים, תרגול קצב מטרה בעליות הקטמונים ובדיקת פרוטוקול הג׳לים והמלחים (60–90 גרם פחמימה לשעה).
+                        </p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-purple-100 space-y-1">
+                        <div class="font-['Rubik'] font-extrabold text-emerald-800">1–19 במרץ 2027 • טייפר (Taper) וחידוד</div>
+                        <p class="text-slate-600 leading-relaxed">
+                            הורדת נפח מבוקרת (ל-80% ואז 55%) תוך שמירה על חדות קצב, בניית צמיד ספליטים אישי למסלול והגעה רעננים ומלאי אנרגיה לזינוק ביום שישי 19.3.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Roberto Strauss & Club Achievements on the Jerusalem Course -->
+        <section id="achievements" class="rl_card space-y-5 bg-gradient-to-l from-white via-[#faf8ff] to-[#fdf2f8]">
+            <div class="space-y-2">
+                <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900">
+                    3 • תוצאות על המסלול הביתי
+                </span>
+                <h2 class="font-['Rubik'] font-extrabold text-2xl sm:text-3xl text-[#1E1035]">
+                    היתרון הירושלמי בפעולה: ההישג של רוברטו שטראוס ונבחרת רצי הבירה
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    כשמתאמנים כל השנה על העליות של ירושלים ובמסלול של גבעת רם, המסלול שמרתיע רצים מחוץ לעיר הופך ליתרון תחרותי מובהק ביום המרוץ:
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-12 gap-5 items-stretch">
+                <div class="md:col-span-7 p-6 rounded-2xl bg-white border-2 border-purple-200 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-xs font-extrabold">
+                            <span>🥇</span><span>מקום 1 בקטגוריה בחצי מרתון ירושלים — שנתיים ברציפות</span>
+                        </div>
+                        <h3 class="font-['Rubik'] font-extrabold text-xl text-[#1E1035]">
+                            רוברטו שטראוס — דוגמה לעקביות, משמעת קצב ושליטה בעליות
+                        </h3>
+                        <p class="text-slate-700 text-sm sm:text-base leading-relaxed">
+                            חבר המועדון <strong>רוברטו שטראוס</strong> קטף את <strong>המקום ה-1 בקטגוריית הגיל בחצי מרתון ירושלים</strong> שנתיים ברציפות (2024 ו-2025), כחלק מרצף פודיומים ארצי של מעל 10 תחרויות איגוד בעונה במדי רצי הבירה (כולל מקום 1 בקטגוריה במרוץ עמק המעיינות, מודיעין, הרצליה וחדרה).
+                        </p>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            הסוד מאחורי היכולת לרוץ חצי מרתון הררי של 360 מטרי טיפוס בקצב חד ואחיד הוא השילוב בין אימוני המסלול של שני בערב בגבעת רם לבין ההיכרות האינטימית עם כל שיפוע וסיבוב בירושלים.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="md:col-span-5 p-6 rounded-2xl bg-[#1A0B2E] text-white flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">גאוות יחידה סגולה בכל המקצים</div>
+                        <h3 class="font-['Rubik'] font-extrabold text-lg text-white">עוד פודיומים של רצי הבירה במרתון ירושלים</h3>
+                        <ul class="space-y-2 text-xs sm:text-sm text-purple-100 leading-relaxed">
+                            <li>🏆 <strong>מקצה 10 ק״מ ירושלים:</strong> אנה דונן — פודיום <strong>מקום 3 כללי (נשים)</strong> ומקום 1 בקטגוריה.</li>
+                            <li>🏅 <strong>מרתון מלא וחצי מרתון ירושלים:</strong> נציגות קבועה על פודיום קטגוריות הגיל ובצמרת הדירוג (אילנה גוטמן, ארז אידליץ, דבורה קליין, סילבי קדם, אסף גולדברג ורצים רבים נוספים מהדבוקה).</li>
+                            <li>📊 <strong>מעל 2.1 מיליון ק״מ מתועדים:</strong> מעקב ופרגון הדדי על כל אימון ביומן הריצות הקבוצתי שלנו.</li>
+                        </ul>
+                    </div>
+                    <a href="./articles.html" class="inline-flex items-center justify-between text-xs font-extrabold text-pink-300 hover:text-white pt-3 border-t border-purple-400/20">
+                        <span>לסיכומי מרוצים ומאמרי חברי הקבוצה</span>
+                        <span>&larr;</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Direct Connection to Jerusalem Pace Guide & Wrist Band Calculator -->
+        <section id="pace-tools" class="grid md:grid-cols-2 gap-5">
+            <div class="rl_card border-2 border-purple-200 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-purple-100 text-purple-900">כלי חובה ליום המרוץ</span>
+                    <h2 class="font-['Rubik'] font-extrabold text-xl text-[#1E1035]">
+                        ⛰️ מדריך הקצבים וטבלאות ההמרה למרתון ירושלים
+                    </h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        רצתם 3:15 או 3:45 במרתון טבריה או תל אביב ותוהים לאיזה זמן לכוון בירושלים? פתחו את טבלת ההמרה המלאה ממסלול שטוח ל-720 מטרי הטיפוס של מרתון ירושלים ולחצי המרתון.
+                    </p>
+                </div>
+                <div>
+                    <a href="./jerusalem-marathon-pace.html"
+                       class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#4C1D95] hover:bg-[#6D28D9] text-white font-['Rubik'] font-extrabold text-sm shadow transition">
+                        <span>למדריך הקצבים המלא למרתון ירושלים</span>
+                        <span>&larr;</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="rl_card border-2 border-pink-200 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-pink-100 text-pink-900">חינם להדפסה או לנייד</span>
+                    <h2 class="font-['Rubik'] font-extrabold text-xl text-[#1E1035]">
+                        ⌚ מחשבון ספליטים וצמיד קצב במצב טופוגרפיית ירושלים
+                    </h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        חשבו את זמני הביניים לכל קילומטר (כולל אסטרטגיית Negative Split) והורידו צמיד קצב אישי לענידה על היד או לשמירה כתמונת מסך נעילה לבוקר ה-19.3.2027.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                    <a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full"
+                       class="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-sm shadow transition">
+                        <span>צמיד קצב למרתון (42.2)</span>
+                    </a>
+                    <a href="./pace.html?dist=21.0975&pace=297&course=jerusalem_half"
+                       class="inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-950 font-['Rubik'] font-extrabold text-sm transition">
+                        <span>צמיד לחצי מרתון (21.1)</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: FAQ -->
+        <section id="faq" class="rl_card space-y-4">
+            <div>
+                <h2 class="font-['Rubik'] font-extrabold text-xl sm:text-2xl text-[#2e1065]">
+                    שאלות נפוצות לקראת מרתון ירושלים 2027
+                </h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">
+                    כל מה שחשוב לדעת על התאריך, המסלול וההצטרפות לאימוני ההכנה בירושלים
+                </p>
+            </div>
+
+            <div class="space-y-3">
+                <details class="rl_faq_item border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden" open>
+                    <summary class="w-full px-5 py-4 flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065] hover:bg-purple-50/70 transition">
+                        <span>מתי מתקיים מרתון ירושלים 2027 ואילו מקצים כלולים בו?</span>
+                        <span class="rl_faq_arrow transition-transform duration-200 text-purple-700 shrink-0">▼</span>
+                    </summary>
+                    <div class="px-5 pb-4 pt-2 text-sm text-slate-700 leading-relaxed border-t border-purple-100/60">
+                        מרתון Winner ירושלים 2027 מתקיים ביום שישי, <strong>19 במרץ 2027 (19.03.2027)</strong>. המקצים המרכזיים הם מרתון מלא (42.195 ק״מ, ~720 מ׳ טיפוס מצטבר), חצי מרתון (21.1 ק״מ, ~360 מ׳ טיפוס), מקצה 10 ק״מ ומקצה 5 ק״מ, עם זינוק באזור קריית הלאום/הכנסת וסיום בגן סאקר.
+                    </div>
+                </details>
+
+                <details class="rl_faq_item border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden" open>
+                    <summary class="w-full px-5 py-4 flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065] hover:bg-purple-50/70 transition">
+                        <span>מתי כדאי להצטרף לאימוני ההכנה של רצי הבירה בירושלים ומה הרמה הנדרשת?</span>
+                        <span class="rl_faq_arrow transition-transform duration-200 text-purple-700 shrink-0">▼</span>
+                    </summary>
+                    <div class="px-5 pb-4 pt-2 text-sm text-slate-700 leading-relaxed border-t border-purple-100/60">
+                        חודשים ינואר–פברואר הם לב מחזור ההכנה הספציפי ל-19.3.2027. המועדון פתוח לרצים ולרצות המסוגלים לרוץ לפחות <strong>5–10 ק״מ ברצף</strong> (לא למתחילים מאפס), ומחולק לדבוקות קצב מותאמות למקצי ה-10 ק״מ, חצי המרתון והמרתון המלא. <strong>אימון ניסיון ניתן ללא עלות בתיאום מראש.</strong>
+                    </div>
+                </details>
+
+                <details class="rl_faq_item border border-purple-100 rounded-2xl bg-[#faf8ff] overflow-hidden">
+                    <summary class="w-full px-5 py-4 flex items-center justify-between gap-3 font-['Rubik'] font-bold text-sm sm:text-base text-[#2e1065] hover:bg-purple-50/70 transition">
+                        <span>היכן ומתי נפגשים לאימונים השבועיים בירושלים?</span>
+                        <span class="rl_faq_arrow transition-transform duration-200 text-purple-700 shrink-0">▼</span>
+                    </summary>
+                    <div class="px-5 pb-4 pt-2 text-sm text-slate-700 leading-relaxed border-t border-purple-100/60">
+                        לוח האימונים הקבוע שלנו בירושלים: <strong>יום שני בשעה 18:00</strong> אימון איכות ומסלול באצטדיון האתלטיקה גבעת רם, <strong>יום רביעי בשעה 06:00</strong> אימון בוקר מצומת אורנים, ו<strong>יום שישי בשעה 06:00</strong> ריצת נפח ארוכה מסכר בית זית או גן החיות התנ״כי בירושלים. לתיאום הגעה שלחו הודעה בוואטסאפ ל-<a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-purple-800 font-extrabold underline rl_ltr">052-877-5680</a>.
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- Bottom CTA -->
+        <section class="rounded-3xl bg-club-gradient text-white p-7 sm:p-9 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
+            <div class="space-y-1.5">
+                <h2 class="font-['Rubik'] font-extrabold text-xl sm:text-2xl">בואו להגיע לקו הזינוק ב-19.3.2027 עם הקבוצה של ירושלים!</h2>
+                <p class="text-purple-100 text-sm sm:text-base">
+                    אימון ניסיון ללא עלות בתיאום מראש באצטדיון גבעת רם או בריצות הבוקר בירושלים — שלחו לנו הודעה ונשמח לצרף אתכם לדבוקת הקצב המתאימה.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%21%20%D7%A7%D7%A8%D7%90%D7%AA%D7%99%20%D7%90%D7%AA%20%D7%A2%D7%9E%D7%95%D7%93%20%D7%94%D7%94%D7%9B%D7%A0%D7%94%20%D7%9C%D7%9E%D7%A8%D7%AA%D7%95%D7%9F%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%202027%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%91%D7%A8%D7%A6%D7%99%20%D7%94%D7%91%D7%99%D7%A8%D7%94"
+                   target="_blank" rel="noopener noreferrer"
+                   class="px-6 py-3.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-sm shadow-lg transition whitespace-nowrap">
+                    💬 תיאום אימון ניסיון בוואטסאפ
+                </a>
+                <a href="./#contact"
+                   class="px-5 py-3.5 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 font-['Rubik'] font-extrabold text-sm shadow-lg transition whitespace-nowrap">
+                    לטופס הצטרפות באתר
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Unified Club Footer -->
+    <footer class="no-print bg-[#120721] text-purple-100/90 pt-14 pb-10 border-t border-purple-400/20 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-purple-400/15">
+                <div class="md:col-span-5 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-white rounded-2xl px-2.5 py-1.5 shadow-md shrink-0 flex items-center">
+                            <img src="logo.jpeg" alt="מועדון רצי הבירה Capital Runners" width="110" height="36" class="h-9 w-auto object-contain" loading="lazy" onerror="this.style.display='none'">
+                        </div>
+                        <div>
+                            <div class="font-['Rubik'] font-extrabold text-lg sm:text-xl text-white leading-tight">מועדון רצי הבירה • Capital Runners</div>
+                            <div class="text-xs font-bold text-purple-300">קבוצת ריצה בירושלים • עמותה רשומה (ע״ר) 580681351</div>
+                        </div>
+                    </div>
+                    <p class="text-xs sm:text-sm text-purple-200/90 leading-relaxed">
+                        מיועד לכלל הרצים, ובעיקר לכאלו המסוגלים לרוץ לפחות 5–10 ק״מ ברצף. <strong>אימון ניסיון ללא עלות בתיאום מראש.</strong>
+                    </p>
+                    <ul class="text-xs sm:text-sm text-purple-100 space-y-1.5 pt-1">
+                        <li>🏟️ <strong>שני 18:00:</strong> אצטדיון האתלטיקה גבעת רם, ירושלים</li>
+                        <li>🌅 <strong>רביעי 06:00:</strong> צומת אורנים, ירושלים</li>
+                        <li>⛰️ <strong>שישי 06:00:</strong> סכר בית זית או גן החיות בירושלים</li>
+                        <li>📱 <strong>וואטסאפ לתיאום:</strong> <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-emerald-300 hover:underline font-extrabold" dir="ltr">052-877-5680</a></li>
+                    </ul>
+                </div>
+
+                <div class="md:col-span-4 space-y-3">
+                    <h4 class="font-['Rubik'] font-extrabold text-sm sm:text-base text-white">דפי האתר וכלים לרצים</h4>
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:text-sm font-bold text-purple-200">
+                        <li><a href="https://cp-runners.com/" class="hover:text-white transition">🏠 ראשי (דף הבית)</a></li>
+                        <li><a href="https://cp-runners.com/jerusalem-marathon-2027.html" class="text-amber-300 hover:text-white transition">🏁 מרתון ירושלים 2027</a></li>
+                        <li><a href="https://cp-runners.com/pace.html" class="hover:text-white transition">⏱️ מחשבון קצב ריצה</a></li>
+                        <li><a href="https://cp-runners.com/jerusalem-marathon-pace.html" class="hover:text-white transition">⛰️ מדריך קצבים לירושלים</a></li>
+                        <li><a href="https://cp-runners.com/articles.html" class="hover:text-white transition">📚 מאמרים ומסלולים</a></li>
+                        <li><a href="https://cp-runners.com/en/" class="hover:text-white transition" dir="ltr">🌐 English (/en/)</a></li>
+                        <li><a href="https://cp-runners.com/runlog/dashboard.php" class="text-purple-300 hover:text-white transition">📊 יומן ריצות (RunLog)</a></li>
+                    </ul>
+                </div>
+
+                <div class="md:col-span-3 space-y-3">
+                    <h4 class="font-['Rubik'] font-extrabold text-sm sm:text-base text-white">קהילה והצטרפות</h4>
+                    <ul class="space-y-2 text-xs sm:text-sm font-bold text-purple-200">
+                        <li><a href="https://www.facebook.com/profile.php?id=61551070708110" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">👍 עמוד הפייסבוק הרשמי</a></li>
+                        <li><a href="https://www.facebook.com/groups/1027057358478243" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">👥 קבוצת הפייסבוק של המועדון</a></li>
+                        <li><a href="https://www.instagram.com/capitalrunners8/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">📸 אינסטגרם (<span dir="ltr">@capitalrunners8</span>)</a></li>
+                    </ul>
+                    <div class="pt-2">
+                        <a href="./#contact"
+                           class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-lg transition">
+                            🏃 לתיאום אימון ניסיון
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-purple-300/75">
+                <p>© כל הזכויות שמורות ל<strong class="text-purple-100">מועדון רצי הבירה ירושלים (Capital Runners)</strong> • עמותה רשומה 580681351</p>
+                <div class="flex items-center gap-4">
+                    <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="hover:text-white font-bold transition" dir="ltr">WhatsApp: 052-877-5680</a>
+                    <span>•</span>
+                    <a href="https://cp-runners.com/en/" class="hover:text-white font-bold transition">English</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating WhatsApp CTA -->
+    <a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%94%D7%92%D7%A2%D7%AA%D7%99%20%D7%9E%D7%A2%D7%9E%D7%95%D7%93%20%D7%94%D7%94%D7%9B%D7%A0%D7%94%20%D7%9C%D7%9E%D7%A8%D7%AA%D7%95%D7%9F%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%202027%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%91%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D"
+       target="_blank" rel="noopener noreferrer"
+       data-ga-event="whatsapp_click"
+       aria-label="שליחת הודעת וואטסאפ למועדון רצי הבירה"
+       class="no-print fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-2xl border-2 border-white/95 transition transform hover:-translate-y-0.5">
+        <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.06c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.43-.15-.2-1.2-1.59-1.2-3.04 0-1.45.76-2.16 1.03-2.45.27-.29.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.29.15.46.12.64-.07.17-.2.74-.86.93-1.15.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+        <span>וואטסאפ לתיאום אימון</span>
+    </a>
+
+    <script>
+    (function () {
+        var raceDate = new Date('2027-03-19T06:30:00+02:00');
+        var now = new Date();
+        var diffMs = raceDate.getTime() - now.getTime();
+        var daysEl = document.getElementById('jlm27DaysLeft');
+        var weeksEl = document.getElementById('jlm27WeeksLeft');
+        var badgeEl = document.getElementById('jlm27CountdownBadge');
+        if (diffMs > 0) {
+            var days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+            var weeks = (days / 7).toFixed(1).replace(/\.0$/, '');
+            if (daysEl) daysEl.textContent = days + ' ימים';
+            if (weeksEl) weeksEl.textContent = 'כ-' + weeks + ' שבועות לזינוק';
+            if (badgeEl) badgeEl.textContent = '⏳ בעוד ' + days + ' ימים על קו הזינוק!';
+        } else if (diffMs > -86400000) {
+            if (daysEl) daysEl.textContent = 'היום!';
+            if (weeksEl) weeksEl.textContent = 'בהצלחה לכל הרצים!';
+            if (badgeEl) badgeEl.textContent = '🏃 יום המרוץ בירושלים!';
+        } else {
+            if (daysEl) daysEl.textContent = '19.03.2027';
+            if (weeksEl) weeksEl.textContent = 'מרתון ירושלים';
+        }
+    })();
+    </script>
+</body>
+</html>
