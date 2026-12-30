@@ -498,9 +498,10 @@ if (!$isAdmin) {
             <div id="photosSectionWrap" style="display:none; margin-top:22px; padding-top:18px; border-top:2px solid #f3e8ff;">
                 <div class="ga_head_row">
                     <div>
-                        <strong style="font-family:'Rubik',sans-serif; font-size:17px; color:#1e1035;">🖼️ תמונות בתיקייה זו (<span id="albumPhotosCount">0</span>)</strong>
-                        <div style="font-size:13px; color:#64748b; font-weight:600;">כל תמונה מוקטנת אוטומטית ומומרת ל-WebP קל ומהיר לפני ההעלאה. לחצו על ⭐ לבחירת התמונה הראשית שתופיע בדף הבית.</div>
+                        <strong style="font-family:'Rubik',sans-serif; font-size:17px; color:#1e1035;">🖼️ תמונות בתיקייה זו (<span id="albumPhotosCount">0</span>) • 🛡️ מוגנות בכספת נגד מחיקה ב-Git Deploy</strong>
+                        <div style="font-size:13px; color:#64748b; font-weight:600;">כל תמונה נשמרת גם בכספת גיבוי מחוץ ל-public_html ובמסד הנתונים, כך שדיפלוי מ-GitHub לעולם לא ימחק אותה שוב.</div>
                     </div>
+                    <button type="button" id="btnClearMissingPhotos" class="ga_btn ga_btn_danger" style="display:none;" onclick="GalAdm.clearMissingPhotos()">🧹 נקה תמונות חסרות להעלאה מחדש</button>
                 </div>
 
                 <div id="uploadDropzone" class="ga_dropzone">
@@ -728,6 +729,13 @@ var GalAdm = (function () {
     function renderPhotosGrid() {
         var list = (currentAlbum && currentAlbum.photos) ? currentAlbum.photos : [];
         $('#albumPhotosCount').text(list.length);
+        var missingCnt = 0;
+        list.forEach(function (p) { if (p.missing_on_disk) missingCnt++; });
+        if (missingCnt > 0) {
+            $('#btnClearMissingPhotos').show().text('🧹 נקה ' + missingCnt + ' תמונות חסרות בשרת (לפני העלאה מחדש)');
+        } else {
+            $('#btnClearMissingPhotos').hide();
+        }
         if (!list.length) {
             $('#albumPhotosGrid').html('<div style="grid-column:1/-1; padding:18px; text-align:center; color:#64748b; font-weight:700;">התיקייה ריקה — העלו תיקיית תמונות או בחרו תמונות למעלה.</div>');
             return;
@@ -896,6 +904,16 @@ var GalAdm = (function () {
         }, 'json');
     }
 
+    function clearMissingPhotos() {
+        if (!currentAlbum) return;
+        $.post(API_URL, { action: 'clear_missing_photos', album_id: currentAlbum.id }, function (res) {
+            if (res && res.status && res.status.ecode === 0) {
+                toast('✓ נוקו ' + (res.data.removed || 0) + ' רשומות חסרות — כעת ניתן להעלות את התיקייה מחדש!');
+                loadAll(currentAlbum.id);
+            }
+        }, 'json');
+    }
+
     function deleteCurrentAlbum() {
         if (!currentAlbum) return;
         if (!confirm('למחוק לחלוטין את תיקיית האירוע "' + currentAlbum.title + '" ואת כל התמונות שהועלו אליה?')) return;
@@ -968,6 +986,7 @@ var GalAdm = (function () {
         setCover: setCover,
         saveCaption: saveCaption,
         deletePhoto: deletePhoto,
+        clearMissingPhotos: clearMissingPhotos,
         deleteCurrentAlbum: deleteCurrentAlbum,
         moveAlbum: moveAlbum,
         optimizeCoreImages: optimizeCoreImages
