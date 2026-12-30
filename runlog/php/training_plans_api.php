@@ -121,6 +121,7 @@ function tpEnsureTables($conn) {
         repeats_count INT NOT NULL DEFAULT 0,
         rep_distance_m INT NOT NULL DEFAULT 0,
         rest_sec INT NOT NULL DEFAULT 0,
+        garmin_steps_json TEXT NULL,
         target_pace_hint VARCHAR(120) NOT NULL DEFAULT '',
         details TEXT NULL,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -153,6 +154,13 @@ function tpEnsureTables($conn) {
         $chkCleanCol = $conn->query("SHOW COLUMNS FROM tl_garmin_pushed_workouts LIKE 'cleaned_at'");
         if ($chkCleanCol && $chkCleanCol->fetchColumn() === false) {
             $conn->exec("ALTER TABLE tl_garmin_pushed_workouts ADD COLUMN cleaned_at DATETIME NULL DEFAULT NULL");
+        }
+    } catch (Exception $ignore) {}
+
+    try {
+        $chkStepsCol = $conn->query("SHOW COLUMNS FROM tl_training_plan_workouts LIKE 'garmin_steps_json'");
+        if ($chkStepsCol && $chkStepsCol->fetchColumn() === false) {
+            $conn->exec("ALTER TABLE tl_training_plan_workouts ADD COLUMN garmin_steps_json TEXT NULL AFTER rest_sec");
         }
     } catch (Exception $ignore) {}
 
@@ -609,6 +617,8 @@ function tpLoadRunnerPlanSnapshot($conn, $runnerId, $weekOffset = 0) {
             'repeats_count'       => (int)$w['repeats_count'],
             'rep_distance_m'      => (int)$w['rep_distance_m'],
             'rest_sec'            => (int)$w['rest_sec'],
+            'garmin_steps'        => isset($w['garmin_steps_json']) ? tpNormalizeGarminBlocks($w['garmin_steps_json']) : array(),
+            'garmin_summary'      => isset($w['garmin_steps_json']) ? tpSummarizeGarminBlocks($w['garmin_steps_json']) : '',
             'target_pace_hint'    => (string)$w['target_pace_hint'],
             'details'             => (string)$w['details'],
             'logged_done'         => isset($doneByDate[$dt]),
@@ -678,7 +688,182 @@ function tpLoadRunnerPlanSnapshot($conn, $runnerId, $weekOffset = 0) {
 }
 
 /**
+ * נרמול ואימות מבנה בלוקים וצעדים לשעון Garmin (ללא חימום/שחרור, עם תמיכה במרחקים משתנים ובמנוחה עד לחיצה על Lap)
+ */
+function tpNormalizeGarminSingleStep($rawStep) {
+    if (!is_array($rawStep)) return null;
+    $kind = isset($rawStep['kind']) ? strtolower(trim((string)$rawStep['kind'])) : '';
+    if ($kind === 'rest_lap' || $kind === 'rest' || $kind === 'recovery') {
+        return array('kind' => 'rest_lap');
+    }
+    if ($kind === 'run' || $kind === 'step') {
+        $unit = (isset($rawStep['unit']) && strtolower(trim((string)$rawStep['unit'])) === 'km') ? 'km' : 'm';
+        $distM = 0;
+        if (isset($rawStep['distance_m']) && is_numeric($rawStep['distance_m'])) {
+            $distM = (int)round(max(0, min(250000, (float)$rawStep['distance_m'])));
+        } elseif (isset($rawStep['distance_val']) && is_numeric($rawStep['distance_val'])) {
+            $v = max(0.0, (float)$rawStep['distance_val']);
+            $distM = (int)round(min(250000, $unit === 'km' ? ($v * 1000.0) : $v));
+        }
+        $paceHint = isset($rawStep['pace_hint']) ? mb_substr(trim((string)$rawStep['pace_hint']), 0, 60, 'UTF-8') : '';
+        return array(
+            'kind'       => 'run',
+            'distance_m' => $distM,
+            'unit'       => $unit,
+            'pace_hint'  => $paceHint
+        );
+    }
+    return null;
+}
+
+function tpNormalizeGarminBlocks($rawInput) {
+    if (is_string($rawInput)) {
+        $trimmed = trim($rawInput);
+        if ($trimmed === '') return array();
+        $decoded = @json_decode($trimmed, true);
+        if (!is_array($decoded)) return array();
+        $rawInput = $decoded;
+    }
+    if (!is_array($rawInput)) return array();
+
+    $out = array();
+    foreach ($rawInput as $blk) {
+        if (!is_array($blk)) continue;
+        $kind = isset($blk['kind']) ? strtolower(trim((string)$blk['kind'])) : '';
+        if ($kind === 'repeat') {
+            $reps = isset($blk['repeats']) ? max(1, min(99, (int)$blk['repeats'])) : 1;
+            $innerRaw = (isset($blk['steps']) && is_array($blk['steps'])) ? $blk['steps'] : array();
+            $innerClean = array();
+            foreach ($innerRaw as $is) {
+                $norm = tpNormalizeGarminSingleStep($is);
+                if ($norm !== null) {
+                    $innerClean[] = $norm;
+                }
+            }
+            if (!empty($innerClean)) {
+                $out[] = array(
+                    'kind'    => 'repeat',
+                    'repeats' => $reps,
+                    'steps'   => $innerClean
+                );
+            }
+        } else {
+            $normTop = tpNormalizeGarminSingleStep($blk);
+            if ($normTop !== null) {
+                $out[] = $normTop;
+            }
+        }
+    }
+    return $out;
+}
+
+function tpFormatGarminStepShort($step) {
+    if (!is_array($step)) return '';
+    if ($step['kind'] === 'rest_lap') {
+        return 'מנוחה עד Lap';
+    }
+    $dm = isset($step['distance_m']) ? (int)$step['distance_m'] : 0;
+    if ($dm <= 0) {
+        return 'ריצה עד Lap';
+    }
+    $unit = isset($step['unit']) ? $step['unit'] : 'm';
+    if ($unit === 'km') {
+        $km = round($dm / 1000.0, 2);
+        $kmStr = rtrim(rtrim(number_format($km, 2, '.', ''), '0'), '.');
+        return $kmStr . 'ק״מ';
+    }
+    return $dm . 'מ׳';
+}
+
+function tpSummarizeGarminBlocks($blocks) {
+    $blocks = tpNormalizeGarminBlocks($blocks);
+    if (empty($blocks)) return '';
+    $parts = array();
+    foreach ($blocks as $blk) {
+        if ($blk['kind'] === 'repeat') {
+            $innerLabels = array();
+            foreach ($blk['steps'] as $st) {
+                $lbl = tpFormatGarminStepShort($st);
+                if ($lbl !== '') $innerLabels[] = $lbl;
+            }
+            if (!empty($innerLabels)) {
+                if (count($innerLabels) === 1) {
+                    $parts[] = $blk['repeats'] . '×' . $innerLabels[0];
+                } else {
+                    $parts[] = $blk['repeats'] . '×(' . implode(' + ', $innerLabels) . ')';
+                }
+            }
+        } else {
+            $lbl = tpFormatGarminStepShort($blk);
+            if ($lbl !== '') $parts[] = $lbl;
+        }
+    }
+    return implode(' + ', $parts);
+}
+
+function tpParsePaceSpeedRange($paceText) {
+    $paceText = trim((string)$paceText);
+    if ($paceText === '') return null;
+    if (preg_match('/(\d{1,2}):([0-5]\d)\s*[\-–]\s*(\d{1,2}):([0-5]\d)/', $paceText, $pm)) {
+        $p1 = ((int)$pm[1] * 60) + (int)$pm[2];
+        $p2 = ((int)$pm[3] * 60) + (int)$pm[4];
+        $fastSec = min($p1, $p2);
+        $slowSec = max($p1, $p2);
+        if ($fastSec >= 140 && $slowSec <= 700) {
+            return array(
+                'low'  => round(1000.0 / $slowSec, 3),
+                'high' => round(1000.0 / $fastSec, 3)
+            );
+        }
+    } elseif (preg_match('/(\d{1,2}):([0-5]\d)/', $paceText, $pm1)) {
+        $pMid = ((int)$pm1[1] * 60) + (int)$pm1[2];
+        if ($pMid >= 140 && $pMid <= 700) {
+            return array(
+                'low'  => round(1000.0 / ($pMid + 5), 3),
+                'high' => round(1000.0 / max(130, $pMid - 5), 3)
+            );
+        }
+    }
+    return null;
+}
+
+function tpBuildGarminSingleStepObj($stepArr, $stepOrder, $fallbackSpeedRange = null, $fallbackPaceLabel = '') {
+    if ($stepArr['kind'] === 'rest_lap') {
+        return array(
+            'type'         => 'WorkoutStep',
+            'stepOrder'    => (int)$stepOrder,
+            'intensity'    => 'RECOVERY',
+            'description'  => 'מנוחה עד לחיצה על Lap',
+            'durationType' => 'OPEN',
+            'targetType'   => 'OPEN'
+        );
+    }
+    $distM = isset($stepArr['distance_m']) ? max(0, (int)$stepArr['distance_m']) : 0;
+    $stepPaceTxt = isset($stepArr['pace_hint']) ? trim((string)$stepArr['pace_hint']) : '';
+    $spd = ($stepPaceTxt !== '') ? tpParsePaceSpeedRange($stepPaceTxt) : $fallbackSpeedRange;
+    $descLabel = ($stepPaceTxt !== '') ? $stepPaceTxt : ($fallbackPaceLabel !== '' ? $fallbackPaceLabel : 'ריצה');
+
+    $obj = array(
+        'type'         => 'WorkoutStep',
+        'stepOrder'    => (int)$stepOrder,
+        'intensity'    => 'ACTIVE',
+        'description'  => mb_substr($descLabel, 0, 100, 'UTF-8'),
+        'durationType' => ($distM > 0) ? 'DISTANCE' : 'OPEN',
+        'targetType'   => ($spd !== null) ? 'SPEED' : 'OPEN'
+    );
+    if ($distM > 0) {
+        $obj['durationValue'] = (int)$distM;
+    }
+    if ($spd !== null) {
+        $obj['targetValueLow']  = $spd['low'];
+        $obj['targetValueHigh'] = $spd['high'];
+    }
+    return $obj;
+}
+
+/**
  * בניית מבנה JSON תקני של Garmin Training API v2 עבור אימון מתוכנן
+ * (ללא חימום וללא שחרור; מנוחות תמיד מוגדרות עד לחיצה על כפתור Lap — durationType: OPEN)
  */
 function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
     $rtype = (int)$workoutRow['run_type_id'];
@@ -686,135 +871,124 @@ function tpBuildGarminWorkoutPayload($workoutRow, $runnerGoalPaceSec = 270) {
     if ($title === '') $title = tpRunTypeLabel($rtype);
 
     $totalKm  = max(0, (float)$workoutRow['planned_distance_km']);
-    $warmKm   = max(0, (float)$workoutRow['warmup_km']);
-    $coolKm   = max(0, (float)$workoutRow['cooldown_km']);
     $reps     = max(0, (int)$workoutRow['repeats_count']);
     $repDistM = max(0, (int)$workoutRow['rep_distance_m']);
     $restSec  = max(0, (int)$workoutRow['rest_sec']);
     $details  = trim((string)$workoutRow['details']);
     $paceHint = trim((string)$workoutRow['target_pace_hint']);
 
-    // זיהוי אוטומטי של אינטרוולים מהכותרת/תיאור — כולל "6x1000", "6×1000", וגם עם רווח כמו "אצטדיון 6 1000"
-    if ($reps <= 0) {
-        $combinedTxt = $title . ' ' . $details;
-        if (preg_match('/(\d{1,2})\s*[xX×*]\s*(\d{3,4})/', $combinedTxt, $m)) {
-            $reps = (int)$m[1];
-            $repDistM = (int)$m[2];
-        } elseif (preg_match('/(?:^|\s)(\d{1,2})\s+(200|300|400|500|600|800|1000|1200|1500|1600|2000|3000)(?:\s|$)/u', $combinedTxt, $m2)) {
-            $reps = (int)$m2[1];
-            $repDistM = (int)$m2[2];
-        }
-        if ($reps > 0 && $repDistM > 0) {
-            if ($restSec <= 0) $restSec = ($repDistM >= 1000) ? 90 : 60;
-            if ($warmKm <= 0) $warmKm = ($totalKm >= 6 || $totalKm == 0) ? 2.0 : 0.0;
-            if ($coolKm <= 0) $coolKm = ($totalKm >= 6 || $totalKm == 0) ? 2.0 : 0.0;
-        }
-    }
-
-    // חישוב טווח מהירות מטרה ב-m/s אם יש רמז קצב מפורש (למשל 4:00 או 3:55-4:05)
-    $speedLow = null;
-    $speedHigh = null;
-    if (preg_match('/(\d{1,2}):([0-5]\d)\s*[\-–]\s*(\d{1,2}):([0-5]\d)/', $paceHint . ' ' . $details, $pm)) {
-        $p1 = ((int)$pm[1] * 60) + (int)$pm[2];
-        $p2 = ((int)$pm[3] * 60) + (int)$pm[4];
-        $fastSec = min($p1, $p2);
-        $slowSec = max($p1, $p2);
-        if ($fastSec >= 140 && $slowSec <= 700) {
-            $speedLow  = round(1000.0 / $slowSec, 3);
-            $speedHigh = round(1000.0 / $fastSec, 3);
-        }
-    } elseif (preg_match('/(\d{1,2}):([0-5]\d)/', $paceHint, $pm1)) {
-        $pMid = ((int)$pm1[1] * 60) + (int)$pm1[2];
-        if ($pMid >= 140 && $pMid <= 700) {
-            $speedLow  = round(1000.0 / ($pMid + 5), 3);
-            $speedHigh = round(1000.0 / max(130, $pMid - 5), 3);
-        }
+    $customBlocks = isset($workoutRow['garmin_steps_json']) ? tpNormalizeGarminBlocks($workoutRow['garmin_steps_json']) : array();
+    $workoutLevelSpeed = tpParsePaceSpeedRange($paceHint);
+    if ($workoutLevelSpeed === null && $details !== '' && empty($customBlocks)) {
+        $workoutLevelSpeed = tpParsePaceSpeedRange($details);
     }
 
     $steps = array();
     $order = 1;
 
-    if ($warmKm > 0) {
-        $steps[] = array(
-            'type'          => 'WorkoutStep',
-            'stepOrder'     => $order++,
-            'intensity'     => 'WARMUP',
-            'description'   => 'חימום',
-            'durationType'  => 'DISTANCE',
-            'durationValue' => (int)round($warmKm * 1000),
-            'targetType'    => 'OPEN'
-        );
-    }
+    if (!empty($customBlocks)) {
+        $runStepsCount = 0;
+        foreach ($customBlocks as $cb) {
+            if ($cb['kind'] === 'repeat') {
+                foreach ($cb['steps'] as $cs) {
+                    if ($cs['kind'] === 'run') $runStepsCount++;
+                }
+            } elseif ($cb['kind'] === 'run') {
+                $runStepsCount++;
+            }
+        }
+        $singleRunFallbackSpd = ($runStepsCount === 1) ? $workoutLevelSpeed : null;
+        $singleRunFallbackLbl = ($runStepsCount === 1) ? $paceHint : '';
 
-    if ($reps > 0 && $repDistM > 0) {
-        $workStep = array(
-            'type'          => 'WorkoutStep',
-            'stepOrder'     => 1,
-            'intensity'     => 'ACTIVE',
-            'description'   => $paceHint !== '' ? $paceHint : 'מקטע איכות',
-            'durationType'  => 'DISTANCE',
-            'durationValue' => (int)$repDistM,
-            'targetType'    => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
-        );
-        if ($speedLow && $speedHigh) {
-            $workStep['targetValueLow']  = $speedLow;
-            $workStep['targetValueHigh'] = $speedHigh;
+        foreach ($customBlocks as $blk) {
+            if ($blk['kind'] === 'repeat') {
+                $innerSteps = array();
+                $innerOrder = 1;
+                foreach ($blk['steps'] as $inSt) {
+                    $innerSteps[] = tpBuildGarminSingleStepObj($inSt, $innerOrder++, $singleRunFallbackSpd, $singleRunFallbackLbl);
+                }
+                if (!empty($innerSteps)) {
+                    $steps[] = array(
+                        'type'        => 'WorkoutRepeatStep',
+                        'stepOrder'   => $order++,
+                        'repeatType'  => 'REPEAT_UNTIL_STEPS_CMPLT',
+                        'repeatValue' => (int)$blk['repeats'],
+                        'steps'       => $innerSteps
+                    );
+                }
+            } else {
+                $steps[] = tpBuildGarminSingleStepObj($blk, $order++, $singleRunFallbackSpd, $singleRunFallbackLbl);
+            }
         }
-        $innerSteps = array($workStep);
-        if ($restSec > 0) {
-            $innerSteps[] = array(
-                'type'          => 'WorkoutStep',
-                'stepOrder'     => 2,
-                'intensity'     => 'RECOVERY',
-                'description'   => 'התאוששות',
-                'durationType'  => 'TIME',
-                'durationValue' => (int)$restSec,
-                'targetType'    => 'OPEN'
-            );
-        }
-        $steps[] = array(
-            'type'        => 'WorkoutRepeatStep',
-            'stepOrder'   => $order++,
-            'repeatType'  => 'REPEAT_UNTIL_STEPS_CMPLT',
-            'repeatValue' => (int)$reps,
-            'steps'       => $innerSteps
-        );
     } else {
-        $mainKm = max(0.0, $totalKm - $warmKm - $coolKm);
-        if ($mainKm <= 0 && $totalKm > 0) $mainKm = $totalKm;
-        $mainStep = array(
-            'type'         => 'WorkoutStep',
-            'stepOrder'    => $order++,
-            'intensity'    => 'ACTIVE',
-            'description'  => mb_substr($details !== '' ? $details : $title, 0, 120, 'UTF-8'),
-            'durationType' => ($mainKm > 0) ? 'DISTANCE' : 'OPEN',
-            'targetType'   => ($speedLow && $speedHigh) ? 'SPEED' : 'OPEN'
-        );
-        if ($mainKm > 0) {
-            $mainStep['durationValue'] = (int)round($mainKm * 1000);
+        $autoDetectedIntervals = false;
+        if ($reps <= 0) {
+            $combinedTxt = $title . ' ' . $details;
+            if (preg_match('/(\d{1,2})\s*[xX×*]\s*(\d{3,4})/', $combinedTxt, $m)) {
+                $reps = (int)$m[1];
+                $repDistM = (int)$m[2];
+                $autoDetectedIntervals = true;
+            } elseif (preg_match('/(?:^|\s)(\d{1,2})\s+(200|300|400|500|600|800|1000|1200|1500|1600|2000|3000)(?:\s|$)/u', $combinedTxt, $m2)) {
+                $reps = (int)$m2[1];
+                $repDistM = (int)$m2[2];
+                $autoDetectedIntervals = true;
+            }
         }
-        if ($speedLow && $speedHigh) {
-            $mainStep['targetValueLow']  = $speedLow;
-            $mainStep['targetValueHigh'] = $speedHigh;
-        }
-        $steps[] = $mainStep;
-    }
 
-    if ($coolKm > 0) {
-        $steps[] = array(
-            'type'          => 'WorkoutStep',
-            'stepOrder'     => $order++,
-            'intensity'     => 'COOLDOWN',
-            'description'   => 'שחרור',
-            'durationType'  => 'DISTANCE',
-            'durationValue' => (int)round($coolKm * 1000),
-            'targetType'    => 'OPEN'
-        );
+        if ($reps > 0 && $repDistM > 0) {
+            $workStep = array(
+                'type'          => 'WorkoutStep',
+                'stepOrder'     => 1,
+                'intensity'     => 'ACTIVE',
+                'description'   => $paceHint !== '' ? $paceHint : 'מקטע איכות',
+                'durationType'  => 'DISTANCE',
+                'durationValue' => (int)$repDistM,
+                'targetType'    => ($workoutLevelSpeed !== null) ? 'SPEED' : 'OPEN'
+            );
+            if ($workoutLevelSpeed !== null) {
+                $workStep['targetValueLow']  = $workoutLevelSpeed['low'];
+                $workStep['targetValueHigh'] = $workoutLevelSpeed['high'];
+            }
+            $innerSteps = array($workStep);
+            if ($restSec > 0 || $autoDetectedIntervals) {
+                $innerSteps[] = array(
+                    'type'         => 'WorkoutStep',
+                    'stepOrder'    => 2,
+                    'intensity'    => 'RECOVERY',
+                    'description'  => 'מנוחה עד לחיצה על Lap',
+                    'durationType' => 'OPEN',
+                    'targetType'   => 'OPEN'
+                );
+            }
+            $steps[] = array(
+                'type'        => 'WorkoutRepeatStep',
+                'stepOrder'   => $order++,
+                'repeatType'  => 'REPEAT_UNTIL_STEPS_CMPLT',
+                'repeatValue' => (int)$reps,
+                'steps'       => $innerSteps
+            );
+        } else {
+            $mainStep = array(
+                'type'         => 'WorkoutStep',
+                'stepOrder'    => $order++,
+                'intensity'    => 'ACTIVE',
+                'description'  => mb_substr($details !== '' ? $details : $title, 0, 120, 'UTF-8'),
+                'durationType' => ($totalKm > 0) ? 'DISTANCE' : 'OPEN',
+                'targetType'   => ($workoutLevelSpeed !== null) ? 'SPEED' : 'OPEN'
+            );
+            if ($totalKm > 0) {
+                $mainStep['durationValue'] = (int)round($totalKm * 1000);
+            }
+            if ($workoutLevelSpeed !== null) {
+                $mainStep['targetValueLow']  = $workoutLevelSpeed['low'];
+                $mainStep['targetValueHigh'] = $workoutLevelSpeed['high'];
+            }
+            $steps[] = $mainStep;
+        }
     }
 
     $descFull = trim(($paceHint !== '' ? ('קצב יעד: ' . $paceHint . "\n") : '') . $details);
 
-    // Garmin Training API V2 מחייב עטיפת כל ה-steps בתוך מערך segments עם segmentOrder ו-sport!
     return array(
         'workoutName' => 'רצי הבירה: ' . $title,
         'description' => mb_substr($descFull, 0, 480, 'UTF-8'),
@@ -1339,6 +1513,8 @@ try {
                 'repeats_count'       => (int)$w['repeats_count'],
                 'rep_distance_m'      => (int)$w['rep_distance_m'],
                 'rest_sec'            => (int)$w['rest_sec'],
+                'garmin_steps'        => isset($w['garmin_steps_json']) ? tpNormalizeGarminBlocks($w['garmin_steps_json']) : array(),
+                'garmin_summary'      => isset($w['garmin_steps_json']) ? tpSummarizeGarminBlocks($w['garmin_steps_json']) : '',
                 'target_pace_hint'    => (string)$w['target_pace_hint'],
                 'details'             => (string)$w['details']
             );
@@ -1834,8 +2010,8 @@ try {
         ")->execute(array(':npid' => $newPlanId, ':spid' => $srcPlanId));
 
         $conn->prepare("
-            INSERT INTO tl_training_plan_workouts (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details)
-            SELECT :npid, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details
+            INSERT INTO tl_training_plan_workouts (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, garmin_steps_json, target_pace_hint, details)
+            SELECT :npid, workout_date, run_type_id, title, planned_distance_km, 0, 0, repeats_count, rep_distance_m, 0, garmin_steps_json, target_pace_hint, details
             FROM tl_training_plan_workouts WHERE plan_id = :spid
         ")->execute(array(':npid' => $newPlanId, ':spid' => $srcPlanId));
 
@@ -1856,7 +2032,7 @@ try {
         exit;
     }
 
-    // 8. הוספת / עריכת אימון יומי בתוך התוכנית (עובד חי גם באמצע תקופת התוכנית!)
+    // 8. הוספת / עריכת אימון יומי בתוך התוכנית (ללא חימום/שחרור, תומך בבלוקים משתנים ומנוחה עד לחיצה על Lap)
     if ($action === 'save_plan_workout') {
         $workoutId = isset($_POST['workout_id']) ? (int)$_POST['workout_id'] : 0;
         $planId    = isset($_POST['plan_id']) ? (int)$_POST['plan_id'] : 0;
@@ -1864,13 +2040,27 @@ try {
         $runTypeId = isset($_POST['run_type_id']) ? (int)$_POST['run_type_id'] : 1;
         $title     = isset($_POST['title']) ? trim((string)$_POST['title']) : '';
         $distKm    = isset($_POST['planned_distance_km']) ? max(0, (float)$_POST['planned_distance_km']) : 0.0;
-        $warmKm    = isset($_POST['warmup_km']) ? max(0, (float)$_POST['warmup_km']) : 0.0;
-        $coolKm    = isset($_POST['cooldown_km']) ? max(0, (float)$_POST['cooldown_km']) : 0.0;
-        $reps      = isset($_POST['repeats_count']) ? max(0, (int)$_POST['repeats_count']) : 0;
-        $repDistM  = isset($_POST['rep_distance_m']) ? max(0, (int)$_POST['rep_distance_m']) : 0;
-        $restSec   = isset($_POST['rest_sec']) ? max(0, (int)$_POST['rest_sec']) : 0;
         $paceHint  = isset($_POST['target_pace_hint']) ? trim((string)$_POST['target_pace_hint']) : '';
         $details   = isset($_POST['details']) ? trim((string)$_POST['details']) : '';
+
+        $rawStepsJson   = isset($_POST['garmin_steps_json']) ? trim((string)$_POST['garmin_steps_json']) : '';
+        $normBlocks     = tpNormalizeGarminBlocks($rawStepsJson);
+        $cleanStepsJson = !empty($normBlocks) ? json_encode($normBlocks, JSON_UNESCAPED_UNICODE) : null;
+
+        $reps     = 0;
+        $repDistM = 0;
+        if (count($normBlocks) === 1 && $normBlocks[0]['kind'] === 'repeat') {
+            $runOnly = array();
+            foreach ($normBlocks[0]['steps'] as $stCheck) {
+                if ($stCheck['kind'] === 'run' && $stCheck['distance_m'] > 0) {
+                    $runOnly[] = (int)$stCheck['distance_m'];
+                }
+            }
+            if (count($runOnly) === 1) {
+                $reps     = (int)$normBlocks[0]['repeats'];
+                $repDistM = (int)$runOnly[0];
+            }
+        }
 
         if ($planId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $wDate)) {
             echo json_encode(array('status' => array('ecode' => 0, 'emessage' => 'תאריך או מזהה תוכנית אינם תקינים.'), 'data' => null));
@@ -1882,29 +2072,30 @@ try {
             $stUpd = $conn->prepare("
                 UPDATE tl_training_plan_workouts
                 SET workout_date = :dt, run_type_id = :rt, title = :tt,
-                    planned_distance_km = :dkm, warmup_km = :wkm, cooldown_km = :ckm,
-                    repeats_count = :rc, rep_distance_m = :rdm, rest_sec = :rs,
+                    planned_distance_km = :dkm, warmup_km = 0, cooldown_km = 0,
+                    repeats_count = :rc, rep_distance_m = :rdm, rest_sec = 0,
+                    garmin_steps_json = :gsj,
                     target_pace_hint = :ph, details = :det
                 WHERE id = :id AND plan_id = :pid
             ");
             $stUpd->execute(array(
                 ':dt' => $wDate, ':rt' => $runTypeId, ':tt' => $title,
-                ':dkm' => $distKm, ':wkm' => $warmKm, ':ckm' => $coolKm,
-                ':rc' => $reps, ':rdm' => $repDistM, ':rs' => $restSec,
+                ':dkm' => $distKm, ':rc' => $reps, ':rdm' => $repDistM,
+                ':gsj' => $cleanStepsJson,
                 ':ph' => $paceHint, ':det' => $details,
                 ':id' => $workoutId, ':pid' => $planId
             ));
         } else {
             $stIns = $conn->prepare("
                 INSERT INTO tl_training_plan_workouts
-                    (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details)
+                    (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, garmin_steps_json, target_pace_hint, details)
                 VALUES
-                    (:pid, :dt, :rt, :tt, :dkm, :wkm, :ckm, :rc, :rdm, :rs, :ph, :det)
+                    (:pid, :dt, :rt, :tt, :dkm, 0, 0, :rc, :rdm, 0, :gsj, :ph, :det)
             ");
             $stIns->execute(array(
                 ':pid' => $planId, ':dt' => $wDate, ':rt' => $runTypeId, ':tt' => $title,
-                ':dkm' => $distKm, ':wkm' => $warmKm, ':ckm' => $coolKm,
-                ':rc' => $reps, ':rdm' => $repDistM, ':rs' => $restSec,
+                ':dkm' => $distKm, ':rc' => $reps, ':rdm' => $repDistM,
+                ':gsj' => $cleanStepsJson,
                 ':ph' => $paceHint, ':det' => $details
             ));
             $workoutId = (int)$conn->lastInsertId();
@@ -1948,17 +2139,18 @@ try {
 
         $stIns = $conn->prepare("
             INSERT INTO tl_training_plan_workouts
-                (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, target_pace_hint, details)
+                (plan_id, workout_date, run_type_id, title, planned_distance_km, warmup_km, cooldown_km, repeats_count, rep_distance_m, rest_sec, garmin_steps_json, target_pace_hint, details)
             VALUES
-                (:pid, :dt, :rt, :tt, :dkm, :wkm, :ckm, :rc, :rdm, :rs, :ph, :det)
+                (:pid, :dt, :rt, :tt, :dkm, :wkm, :ckm, :rc, :rdm, :rs, :gsj, :ph, :det)
         ");
         $copied = 0;
         foreach ($rows as $rw) {
             $newDt = date('Y-m-d', strtotime($rw['workout_date'] . ' 12:00:00') + 7 * 86400);
             $stIns->execute(array(
                 ':pid' => $planId, ':dt' => $newDt, ':rt' => (int)$rw['run_type_id'], ':tt' => $rw['title'],
-                ':dkm' => (float)$rw['planned_distance_km'], ':wkm' => (float)$rw['warmup_km'], ':ckm' => (float)$rw['cooldown_km'],
-                ':rc' => (int)$rw['repeats_count'], ':rdm' => (int)$rw['rep_distance_m'], ':rs' => (int)$rw['rest_sec'],
+                ':dkm' => (float)$rw['planned_distance_km'], ':wkm' => 0.0, ':ckm' => 0.0,
+                ':rc' => (int)$rw['repeats_count'], ':rdm' => (int)$rw['rep_distance_m'], ':rs' => 0,
+                ':gsj' => isset($rw['garmin_steps_json']) ? $rw['garmin_steps_json'] : null,
                 ':ph' => $rw['target_pace_hint'], ':det' => $rw['details']
             ));
             $copied++;
