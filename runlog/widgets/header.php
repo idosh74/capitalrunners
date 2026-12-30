@@ -430,9 +430,9 @@
                     <span class="logged_runner_name">שלום, <?php echo htmlspecialchars($member_display_name, ENT_QUOTES, 'UTF-8'); ?></span>
                 <?php } ?>
                 <?php if (!empty($runner_id)) { ?>
-                    <a id="rl_notif_bell_btn" class="rl_admin_top_pill" href="#comment-notifs" aria-haspopup="true" aria-expanded="false" title="התרעות על תגובות לאימונים" onclick="if(window.toggleCommentNotifMenu){window.toggleCommentNotifMenu(event);} return false;">
+                    <a id="rl_notif_bell_btn" class="rl_admin_top_pill" href="#comment-notifs" aria-haspopup="true" aria-expanded="false" title="התראות על תגובות לאימונים" onclick="if(window.toggleCommentNotifMenu){window.toggleCommentNotifMenu(event);} return false;">
                         <span id="rl_notif_bell_icon">🔕</span>
-                        <span>התרעות</span>
+                        <span>התראות</span>
                         <span id="rl_notif_badge" style="display:none; padding:1px 6px; border-radius:999px; background:#ec4899; color:#ffffff; font-size:11px; font-weight:800; line-height:1.25;">0</span>
                     </a>
                 <?php } ?>
@@ -1798,7 +1798,7 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
         <span>👥 ניהול משתמשים</span>
     </a>
     <a class="rl_adm_pop_item" href="#admin-notifs" role="menuitem" onclick="if(window.openAdminNotifsModal){window.openAdminNotifsModal(event);} return false;">
-        <span>🔔 ניהול התרעות למשתמשים</span>
+        <span>🔔 ניהול התראות למשתמשים</span>
     </a>
     <a class="rl_adm_pop_item" data-adm-href="security_dashboard.php" href="security_dashboard.php" role="menuitem">
         <span>🛡️ דשבורד אבטחה</span>
@@ -2022,12 +2022,12 @@ button.rl_np_pill_btn.is-unmute {
 }
 </style>
 
-<div id="rl_notif_popover" role="dialog" aria-label="הגדרות והתרעות תגובות לאימונים">
+<div id="rl_notif_popover" role="dialog" aria-label="הגדרות והתראות תגובות לאימונים">
     <div style="background:linear-gradient(135deg,#2e1065 0%,#6d28d9 58%,#d91b82 100%); color:#ffffff; padding:12px 15px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-        <strong style="font-family:'Rubik',sans-serif; font-size:14.5px; font-weight:800;">🔔 התרעות תגובות לאימונים</strong>
+        <strong style="font-family:'Rubik',sans-serif; font-size:14.5px; font-weight:800;">🔔 התראות תגובות לאימונים</strong>
         <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <?php if ($admin) { ?>
-                <a id="rl_np_open_adm_btn" href="#admin-notifs" class="rl_np_pill_btn is-header-btn" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.18); color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; line-height:1.35;" onclick="if(window.openAdminNotifsModal){window.openAdminNotifsModal(event);} return false;">🔔 ניהול התרעות למשתמשים</a>
+                <a id="rl_np_open_adm_btn" href="#admin-notifs" class="rl_np_pill_btn is-header-btn" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.18); color:#ffffff; font-size:11.5px; font-weight:800; text-decoration:none; line-height:1.35;" onclick="if(window.openAdminNotifsModal){window.openAdminNotifsModal(event);} return false;">🔔 ניהול התראות למשתמשים</a>
             <?php } ?>
             <button type="button" id="rl_np_mark_all_btn" class="rl_np_pill_btn is-header-btn" style="display:none;" onclick="window.markAllCommentNotifsRead();">סמן הכל כנקרא ✓</button>
         </div>
@@ -2037,7 +2037,7 @@ button.rl_np_pill_btn.is-unmute {
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:7px;">
             <label style="display:inline-flex; align-items:center; gap:7px; font-weight:800; color:#2e1065; cursor:pointer;">
                 <input type="checkbox" id="rl_np_master" onchange="window.onToggleMasterNotifPref(this);">
-                <span>הפעל התרעות על תגובות חדשות</span>
+                <span>הפעל התראות על תגובות חדשות</span>
             </label>
             <span id="rl_np_status_pill" style="font-size:11px; font-weight:800; padding:1px 8px; border-radius:999px; background:#e2e8f0; color:#475569;">כבוי</span>
         </div>
@@ -2151,7 +2151,7 @@ button.rl_np_pill_btn.is-unmute {
             $('#rl_np_mark_all_btn').toggle(masterOn && unread.length > 0);
         }
 
-        // א. באנר התרעה בראש העמוד (מוצג אך ורק אם המשתמש הדליק התרעות + באנר באתר ואינו בהשתקה)
+        // א. באנר התרעה בראש העמוד (מוצג אך ורק אם המשתמש הדליק התראות + באנר באתר ואינו בהשתקה)
         var $tray = $('#comment_notif_tray').empty();
         if (showInApp) {
             var bannerItems = $.grep(unread, function (it) { return !it.banner_dismissed; }).slice(0, 2);
@@ -2199,13 +2199,13 @@ button.rl_np_pill_btn.is-unmute {
             window.syncTopBannersLayout();
         }
 
-        // ב. תוכן רשימת ההתרעות בתפריט הפעמון
+        // ב. תוכן רשימת ההתראות בתפריט הפעמון
         var $list = $('#rl_notif_list_box').empty();
         if (!masterOn) {
             $list.html(
                 '<div style="padding:16px 10px; text-align:center; color:#475569; font-size:13px; line-height:1.5;">' +
                     '<div style="font-size:22px; margin-bottom:4px;">🔕</div>' +
-                    '<strong>ההתרעות כבויות כברירת מחדל.</strong><br>' +
+                    '<strong>ההתראות כבויות כברירת מחדל.</strong><br>' +
                     'סמן למעלה את הפלטפורמה המועדפת עליך (בראש העמוד באתר או התרעת Push לנייד) כדי להתחיל לקבל עדכון כשמגיבים לך על אימון.' +
                 '</div>'
             );
@@ -2215,7 +2215,7 @@ button.rl_np_pill_btn.is-unmute {
         if (!notifState.items.length) {
             $list.html(
                 '<div style="padding:16px 10px; text-align:center; color:#64748b; font-size:13px; font-weight:700;">' +
-                    'ההתרעות מופעלות ✓<br>תגובות חדשות שייכתבו מעכשיו על האימונים שלך יופיעו כאן.' +
+                    'ההתראות מופעלות ✓<br>תגובות חדשות שייכתבו מעכשיו על האימונים שלך יופיעו כאן.' +
                 '</div>'
             );
             return;
@@ -2308,7 +2308,7 @@ button.rl_np_pill_btn.is-unmute {
         }
         if (!notifState.vapidKey) {
             chk.checked = false;
-            alert('מפתח ההתרעות עדיין נטען — נסה שוב בעוד שנייה.');
+            alert('מפתח ההתראות עדיין נטען — נסה שוב בעוד שנייה.');
             return;
         }
 
@@ -2565,8 +2565,8 @@ button.rl_np_pill_btn.is-unmute {
     <div style="width:100%; max-width:680px; max-height:90vh; background:#ffffff; color:#1e1035; border-radius:20px; border:1.5px solid #d8b4fe; box-shadow:0 24px 60px rgba(0,0,0,0.4); display:flex; flex-direction:column; overflow:hidden;">
         <div style="background:linear-gradient(135deg,#1a0b2e 0%,#5b21b6 55%,#d91b82 100%); color:#fff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div>
-                <strong style="font-family:'Rubik',sans-serif; font-size:17px; font-weight:800;">🔔 ניהול התרעות תגובות למשתמשים</strong>
-                <div style="font-size:12px; color:#e9d5ff; font-weight:600;">הדלקה וכיבוי של התרעות בראש העמוד ו-Push לנייד עבור חברי הקבוצה</div>
+                <strong style="font-family:'Rubik',sans-serif; font-size:17px; font-weight:800;">🔔 ניהול התראות תגובות למשתמשים</strong>
+                <div style="font-size:12px; color:#e9d5ff; font-weight:600;">הדלקה וכיבוי של התראות בראש העמוד ו-Push לנייד עבור חברי הקבוצה</div>
             </div>
             <button type="button" onclick="$('#rl_admin_notifs_modal').hide();" style="width:30px; height:30px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background:rgba(255,255,255,0.15); color:#fff; font-weight:800; cursor:pointer;">✕</button>
         </div>
@@ -2575,7 +2575,7 @@ button.rl_np_pill_btn.is-unmute {
             <input type="text" id="rl_adm_notif_search" placeholder="חיפוש מתאמן לפי שם..." oninput="window.filterAdminNotifUsers();" style="flex:1; min-width:170px; height:34px; padding:4px 11px; border-radius:10px; border:1.5px solid #d8b4fe; background:#fff; font-family:'Assistant',sans-serif; font-size:13.5px; font-weight:700;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="rl_np_pill_btn" onclick="window.adminBulkNotifs('enable_inapp_all');">🔔 הדלק באנר באתר לכולם</button>
-                <button type="button" class="rl_np_pill_btn is-unmute" onclick="window.adminBulkNotifs('disable_all');">🔕 כבה התרעות לכולם</button>
+                <button type="button" class="rl_np_pill_btn is-unmute" onclick="window.adminBulkNotifs('disable_all');">🔕 כבה התראות לכולם</button>
             </div>
         </div>
 
@@ -2702,8 +2702,8 @@ button.rl_np_pill_btn.is-unmute {
 
     window.adminBulkNotifs = function (mode) {
         var confirmTxt = (mode === 'enable_inapp_all')
-            ? 'להדליק את ההתרעות בראש העמוד לכל חברי המועדון?'
-            : 'לכבות את כל ההתרעות לכל חברי המועדון?';
+            ? 'להדליק את ההתראות בראש העמוד לכל חברי המועדון?'
+            : 'לכבות את כל ההתראות לכל חברי המועדון?';
         if (!confirm(confirmTxt)) return;
         $.post('php/notifications_api.php', { action: 'admin_bulk_set', mode: mode }, function (res) {
             if (res && res.status && Number(res.status.ecode) === 1) {
