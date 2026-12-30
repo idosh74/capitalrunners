@@ -1089,15 +1089,48 @@ applyFilterToDom();
 });
 });
 
+function isOffsiteUrl(u) {
+if (!u) return false;
+const s = String(u).trim();
+return /^https?:\/\//i.test(s) && !/^https?:\/\/(?:www\.)?cp-runners\.com(?:\/|$)/i.test(s);
+}
+function getHomeLinkLabel(u) {
+const s = String(u || '').toLowerCase();
+if (s.indexOf('shvoong.co.il') !== -1) return 'לקריאת הכתבה בשוונג ↗';
+if (isOffsiteUrl(u)) return 'לקריאת הכתבה המלאה ↗';
+return 'לקריאת המאמר &larr;';
+}
+const SHVOONG_HOME_ARTICLE = {
+id: 900217608,
+slug: 'how-fast-do-you-lose-running-fitness',
+category: 'guides',
+badge_label: '🎯 פיזיולוגיה ואימון • שוונג',
+title: 'לא מה שחשבתם: כמה מהר מאבדים כושר ריצה?',
+author_name: 'מגזין שוונג (Shvoong)',
+author_photo: '',
+read_minutes: 5,
+external_url: 'https://www.shvoong.co.il/%d7%9c%d7%90-%d7%9e%d7%94-%d7%a9%d7%97%d7%a9%d7%91%d7%aa%d7%9d-%d7%9b%d7%9e%d7%94-%d7%9e%d7%94%d7%a8-%d7%9e%d7%90%d7%91%d7%93%d7%99%d7%9d-%d7%9b%d7%95%d7%a9%d7%a8-%d7%a8%d7%99%d7%a6%d7%94/217608/',
+excerpt: 'חופשה, מחלה קלה או שבוע עמוס גרמו לכם לפספס כמה אימונים ואתם בטוחים שכל הכושר נעלם? מה באמת קורה לצח״מ (VO2max), לנפח הפלזמה ולסיבולת השרירית אחרי שבוע, שבועיים וחודש ללא ריצה — ומתי באמת מתחילה ירידה בכושר.',
+reactions: {}
+};
+
 if (gridEl) {
 fetch('./runlog/php/public_articles_api.php?action=list_public&home_only=1', { cache: 'no-store' })
 .then(r => r.json())
 .then(res => {
 if (!res || !res.status || Number(res.status.ecode) !== 0 || !res.data || !res.data.articles || !res.data.articles.length) return;
-const items = res.data.articles.slice(0, 6);
+const rawArr = res.data.articles.slice();
+const hasShvoong = rawArr.some(x => String(x.external_url || '').toLowerCase().indexOf('217608') !== -1 || String(x.slug || '').toLowerCase() === 'how-fast-do-you-lose-running-fitness');
+if (!hasShvoong) {
+rawArr.splice(Math.min(2, rawArr.length), 0, SHVOONG_HOME_ARTICLE);
+}
+const items = rawArr.slice(0, 6);
 let html = '';
 items.forEach(a => {
 const href = a.external_url ? a.external_url : ('./articles.html#' + (a.slug || ('article-' + a.id)));
+const offsite = isOffsiteUrl(href);
+const targetAttr = offsite ? ' target="_blank" rel="noopener noreferrer"' : '';
+const readLbl = getHomeLinkLabel(href);
 const isMem = a.category === 'members';
 const pillCls = isMem ? 'bg-pink-100 text-club-magenta' : 'bg-purple-100 text-club-purple';
 const linkCls = isMem ? 'text-club-magenta' : 'text-club-purple';
@@ -1113,12 +1146,12 @@ html += '<article data-art-cat="' + escH(a.category) + '" class="home-art-card r
 '<span class="px-3 py-1 rounded-full ' + pillCls + ' text-xs font-extrabold">' + escH(a.badge_label || 'מאמר רצי הבירה') + '</span>' +
 '<span class="text-xs font-semibold text-slate-400">' + escH(metaRight) + '</span>' +
 '</div>' +
-'<h3 class="font-display font-extrabold text-xl text-club-ink group-hover:text-club-purple transition leading-snug"><a href="' + escH(href) + '">' + escH(a.title) + '</a></h3>' +
+'<h3 class="font-display font-extrabold text-xl text-club-ink group-hover:text-club-purple transition leading-snug"><a href="' + escH(href) + '"' + targetAttr + '>' + escH(a.title) + '</a></h3>' +
 '<p class="text-slate-600 text-sm leading-relaxed">' + escH(a.excerpt || '') + '</p>' +
 '</div>' +
 '<div class="mt-6 pt-4 border-t border-purple-100 flex items-center justify-between text-xs font-extrabold">' +
 '<div class="flex items-center gap-2 text-slate-600">' + avatarHtml + '<span class="truncate max-w-[140px]">' + escH(a.author_name || 'מועדון רצי הבירה') + '</span></div>' +
-'<a href="' + escH(href) + '" class="' + linkCls + ' group-hover:underline">לקריאת המאמר &larr;</a>' +
+'<a href="' + escH(href) + '"' + targetAttr + ' class="' + linkCls + ' group-hover:underline">' + readLbl + '</a>' +
 '</div></article>';
 });
 gridEl.innerHTML = html;
