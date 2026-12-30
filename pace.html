@@ -119,7 +119,7 @@ gtag('config', 'G-T5V02YCFG6');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./site.css?v=20261231b">
+<link rel="stylesheet" href="./site.css?v=20261231c">
 <style>
 html,body{max-width:100%;overflow-x:clip}
 body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b}
@@ -499,6 +499,14 @@ if (el('btnBackHome')) el('btnBackHome').href = t.homeHref;
 if (el('ctaHomeBottom')) el('ctaHomeBottom').href = t.homeHref;
 if (el('btnJoinClubTop')) el('btnJoinClubTop').href = t.contactHref;
 if (el('ctaJoinBottom')) el('ctaJoinBottom').href = t.contactHref;
+if (el('btnJlm2027Top')) el('btnJlm2027Top').href = (state.lang === 'en') ? './en/jerusalem-marathon-2027.html' : './jerusalem-marathon-2027.html';
+if (el('i18nJlm2027Top')) el('i18nJlm2027Top').textContent = (state.lang === 'en') ? '🏁 JLM 2027' : '🏁 מרתון ירושלים 2027';
+if (el('i18nJlm2027TopShort')) el('i18nJlm2027TopShort').textContent = (state.lang === 'en') ? '🏁 JLM 27' : '🏁 י-ם 2027';
+if (el('btnJlm2027Card')) {
+    el('btnJlm2027Card').href = (state.lang === 'en') ? './en/jerusalem-marathon-2027.html' : './jerusalem-marathon-2027.html';
+    el('btnJlm2027Card').textContent = (state.lang === 'en') ? '🏁 Jerusalem Marathon 2027 Prep Guide (Mar 19) →' : '🏁 הכנה למרתון ירושלים 2027 (19.3) ←';
+}
+if (el('i18nJlmBtn')) el('i18nJlmBtn').href = (state.lang === 'en') ? './jerusalem-marathon-pace.html?lang=en' : './jerusalem-marathon-pace.html';
 renderStaticSeoTablesAndFaq();
 updateModeUI();
 recalculateAll('lang');
@@ -1088,7 +1096,7 @@ initPaceApp();
 class="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-purple-600 border border-purple-300/25 text-xs font-extrabold text-purple-100 hover:text-white transition cursor-pointer">
 EN
 </button>
-<a href="https://cp-runners.com/jerusalem-marathon-2027.html" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-amber-400/20 hover:bg-amber-400 border border-amber-300/35 text-amber-200 hover:text-[#1E1035] text-xs sm:text-sm font-extrabold transition"><span class="sm:hidden">🏁 י-ם 2027</span><span class="hidden sm:inline">🏁 מרתון ירושלים 2027</span></a>
+<a href="./jerusalem-marathon-2027.html" id="btnJlm2027Top" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-amber-400/20 hover:bg-amber-400 border border-amber-300/35 text-amber-200 hover:text-[#1E1035] text-xs sm:text-sm font-extrabold transition"><span id="i18nJlm2027TopShort" class="sm:hidden">🏁 י-ם 2027</span><span id="i18nJlm2027Top" class="hidden sm:inline">🏁 מרתון ירושלים 2027</span></a>
 <a href="./articles.html" id="btnArticlesTop"
 class="inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-purple-500/25 hover:bg-purple-600 border border-purple-300/30 text-white text-xs sm:text-sm font-extrabold transition">
 <span id="i18nArticlesBtn">📚 מאמרים</span>
@@ -1450,7 +1458,7 @@ class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white hove
 </p>
 </div>
 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-<a href="./jerusalem-marathon-2027.html"
+<a href="./jerusalem-marathon-2027.html" id="btnJlm2027Card"
 class="px-5 py-3 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-sm shadow transition whitespace-nowrap">
 🏁 הכנה למרתון ירושלים 2027 (19.3) ←
 </a>

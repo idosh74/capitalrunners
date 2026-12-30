@@ -103,6 +103,8 @@ gtag('config', 'G-T5V02YCFG6');
     <meta name="description" content="מדריך קצבים ועליות למרתון ירושלים וחצי מרתון: טבלת המרת זמנים ממרתון שטוח ל-720 מ׳ הטיפוס של ירושלים, חלוקת מאמץ וצמיד קצב מאת רצי הבירה.">
     <meta name="keywords" content="מרתון ירושלים קצב, עליות מרתון ירושלים, חצי מרתון ירושלים מסלול, הפרש זמנים מרתון טבריה למרתון ירושלים, הכנה למרתון ירושלים, קבוצת ריצה בירושלים, רצי הבירה">
     <link rel="canonical" href="https://cp-runners.com/jerusalem-marathon-pace.html">
+    <link rel="alternate" hreflang="he" href="https://cp-runners.com/jerusalem-marathon-pace.html">
+    <link rel="alternate" hreflang="en" href="https://cp-runners.com/jerusalem-marathon-pace.html?lang=en">
 
     <meta property="og:type" content="article">
     <meta property="og:locale" content="he_IL">
@@ -163,7 +165,7 @@ gtag('config', 'G-T5V02YCFG6');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./site.css?v=20261231b">
+    <link rel="stylesheet" href="./site.css?v=20261231c">
 
     <style>
         body { font-family: "Assistant", "Heebo", sans-serif; background: #faf8ff; color: #1e1b4b; }
@@ -171,7 +173,7 @@ gtag('config', 'G-T5V02YCFG6');
         .bg-club-gradient-hover:hover { background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 45%, #EC4899 100%); }
         .rl_card { background: #ffffff; border: 1px solid #ede9fe; border-radius: 22px; padding: 24px; box-shadow: 0 10px 30px rgba(76, 29, 149, 0.06); }
         .rl_table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        .rl_table thead th { background: #4c1d95; color: #ffffff; font-family: "Rubik", sans-serif; font-size: 12.5px; font-weight: 700; padding: 10px 12px; text-align: right; white-space: nowrap; }
+        .rl_table thead th { background: #4c1d95; color: #ffffff; font-family: "Rubik", sans-serif; font-size: 12.5px; font-weight: 700; padding: 10px 12px; text-align: start; white-space: nowrap; }
         .rl_table tbody td { padding: 9px 12px; border-bottom: 1px solid #f3e8ff; font-weight: 600; white-space: nowrap; }
         .rl_table tbody tr:nth-child(even) { background: #fcfaff; }
         .rl_table tbody tr:hover { background: #f3e8ff; }
@@ -183,28 +185,32 @@ gtag('config', 'G-T5V02YCFG6');
     <!-- Top Club Navbar -->
     <header class="sticky top-0 inset-x-0 z-50 bg-[#1A0B2E]/95 backdrop-blur-md border-b border-purple-400/20 shadow-lg">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-            <a href="./" class="flex items-center gap-3 group">
+            <a href="./" id="jmpLogoHome" class="flex items-center gap-3 group shrink-0">
                 <div class="bg-white rounded-2xl px-2.5 py-1 shadow-md flex items-center justify-center shrink-0">
                     <img src="logo.jpeg" alt="מועדון רצי הבירה" class="h-9 sm:h-10 w-auto object-contain" onerror="this.style.display='none'" width="120" height="40">
                 </div>
-                <div class="flex flex-col">
-                    <span class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight whitespace-nowrap">רצי הבירה</span>
+                <div class="hidden sm:flex flex-col">
+                    <span id="jmpClubTitle" class="font-['Rubik'] font-extrabold text-base sm:text-lg text-white leading-tight whitespace-nowrap">רצי הבירה</span>
                     <span class="text-[10.5px] font-bold tracking-widest text-purple-300 uppercase whitespace-nowrap">CAPITAL RUNNERS</span>
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <a href="https://cp-runners.com/jerusalem-marathon-2027.html"
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
+                <button type="button" id="btnJmpToggleLang"
+                        class="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-purple-600 border border-purple-300/30 text-xs sm:text-sm font-extrabold text-purple-100 hover:text-white transition cursor-pointer">
+                    EN
+                </button>
+                <a href="./jerusalem-marathon-2027.html" id="jmpNav2027Btn"
                    class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-[#1E1035] text-xs sm:text-sm font-extrabold transition whitespace-nowrap shadow">
-                    <span>🏁 מרתון ירושלים 2027</span>
+                    <span id="jmpNav2027Txt">🏁 מרתון ירושלים 2027</span>
                 </a>
-                <a href="./pace.html?course=jerusalem_full"
+                <a href="./pace.html?course=jerusalem_full" id="jmpNavCalcBtn"
                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 text-xs sm:text-sm font-extrabold transition whitespace-nowrap shadow">
-                    <span>⏱️ למחשבון הקצב</span>
+                    <span id="jmpNavCalcTxt">⏱️ למחשבון הקצב</span>
                 </a>
-                <a href="./"
+                <a href="./" id="jmpNavHomeBtn"
                    class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition whitespace-nowrap">
-                    <span>עמוד המועדון</span>
+                    <span id="jmpNavHomeTxt">עמוד המועדון</span>
                 </a>
                 <a href="https://cp-runners.com/runlog/dashboard.php"
                    class="inline-flex items-center gap-1.5 bg-club-gradient bg-club-gradient-hover text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full shadow-md transition whitespace-nowrap">
@@ -218,25 +224,25 @@ gtag('config', 'G-T5V02YCFG6');
 
         <!-- Hero Banner -->
         <section class="rounded-3xl bg-[#1A0B2E] text-white p-7 sm:p-10 shadow-xl border border-purple-400/25 space-y-4">
-            <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">
+            <span id="jmpHeroBadge" class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">
                 מדריך מסלול וקצבים • לקראת מרתון ירושלים 19.03.2027
             </span>
-            <h1 class="font-['Rubik'] font-black text-2xl sm:text-4xl leading-tight">
+            <h1 id="jmpHeroH1" class="font-['Rubik'] font-black text-2xl sm:text-4xl leading-tight">
                 מדריך קצבים, עליות וחלוקת מאמץ למרתון ירושלים וחצי מרתון ירושלים
             </h1>
-            <p class="text-purple-100/90 text-sm sm:text-lg leading-relaxed max-w-3xl">
+            <p id="jmpHeroP" class="text-purple-100/90 text-sm sm:text-lg leading-relaxed max-w-3xl">
                 מרתון ירושלים הוא אחד ממרוצי הכביש המרהיבים והמאתגרים בעולם, עם כ-720 מטרים של טיפוס מצטבר במרתון המלא וכ-360 מטרים בחצי המרתון. כך תתרגמו נכון את הכושר שלכם ממרתון שטוח (טבריה או תל אביב) לקצב מדויק בעליות של הבירה — מתוך הניסיון היומיומי של רצי הבירה על המסלול.
             </p>
             <div class="pt-2 flex flex-wrap gap-3">
-                <a href="./jerusalem-marathon-2027.html"
+                <a href="./jerusalem-marathon-2027.html" id="jmpHeroBtn2027"
                    class="px-5 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-[#1E1035] font-['Rubik'] font-extrabold text-sm shadow-lg transition">
                     🏁 חדש: עמוד ההכנה המלא למרתון ירושלים 2027 (19.3) &larr;
                 </a>
-                <a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full"
+                <a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full" id="jmpHeroBtnFull"
                    class="px-5 py-3 rounded-full bg-club-gradient bg-club-gradient-hover text-white font-['Rubik'] font-extrabold text-sm shadow-lg transition">
                     ⏱️ פתיחת מחשבון קצב במצב מרתון ירושלים
                 </a>
-                <a href="./pace.html?dist=21.0975&pace=297&course=jerusalem_half"
+                <a href="./pace.html?dist=21.0975&pace=297&course=jerusalem_half" id="jmpHeroBtnHalf"
                    class="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 border border-purple-300/30 text-white font-['Rubik'] font-bold text-sm transition">
                     ⛰️ פתיחת מחשבון לחצי מרתון ירושלים
                 </a>
@@ -246,10 +252,10 @@ gtag('config', 'G-T5V02YCFG6');
         <!-- Conversion Table 1: Full Marathon Flat vs Jerusalem -->
         <section class="rl_card space-y-4">
             <div>
-                <h2 class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
+                <h2 id="jmpTbl1H2" class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
                     1. טבלת המרת זמנים: מרתון שטוח (טבריה / תל אביב) מול מרתון ירושלים (42.2 ק״מ)
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
+                <p id="jmpTbl1Sub" class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
                     הטבלה מבוססת על תוספת עומס טופוגרפית אופיינית של כ-5.5% (12 עד 18 שניות לקילומטר בממוצע). לחיצה על "בנה צמיד קצב" פותחת את המחשבון עם הספליטים המוכנים להדפסה:
                 </p>
             </div>
@@ -258,23 +264,23 @@ gtag('config', 'G-T5V02YCFG6');
                 <table class="rl_table">
                     <thead>
                         <tr>
-                            <th>כושר במרתון שטוח</th>
-                            <th>קצב שטוח</th>
-                            <th>זמן שקול במרתון ירושלים</th>
-                            <th>קצב ממוצע בירושלים</th>
-                            <th>תוספת עליות</th>
-                            <th>צמיד קצב וספליטים</th>
+                            <th id="t1h1">כושר במרתון שטוח</th>
+                            <th id="t1h2">קצב שטוח</th>
+                            <th id="t1h3">זמן שקול במרתון ירושלים</th>
+                            <th id="t1h4">קצב ממוצע בירושלים</th>
+                            <th id="t1h5">תוספת עליות</th>
+                            <th id="t1h6">צמיד קצב וספליטים</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong class="rl_ltr">2:45:00</strong></td><td><span class="rl_ltr">3:55</span></td><td><strong class="rl_ltr text-pink-700">2:54:04</strong></td><td><strong class="rl_ltr">4:08</strong></td><td>+9.1 דק׳</td><td><a href="./pace.html?dist=42.195&pace=248&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">2:55:00</strong></td><td><span class="rl_ltr">4:09</span></td><td><strong class="rl_ltr text-pink-700">3:04:38</strong></td><td><strong class="rl_ltr">4:23</strong></td><td>+9.6 דק׳</td><td><a href="./pace.html?dist=42.195&pace=263&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">3:00:00 (Sub-3)</strong></td><td><span class="rl_ltr">4:16</span></td><td><strong class="rl_ltr text-pink-700">3:09:54</strong></td><td><strong class="rl_ltr">4:30</strong></td><td>+9.9 דק׳</td><td><a href="./pace.html?dist=42.195&pace=270&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">3:15:00</strong></td><td><span class="rl_ltr">4:37</span></td><td><strong class="rl_ltr text-pink-700">3:25:44</strong></td><td><strong class="rl_ltr">4:53</strong></td><td>+10.7 דק׳</td><td><a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">3:30:00</strong></td><td><span class="rl_ltr">4:59</span></td><td><strong class="rl_ltr text-pink-700">3:41:33</strong></td><td><strong class="rl_ltr">5:15</strong></td><td>+11.6 דק׳</td><td><a href="./pace.html?dist=42.195&pace=315&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">3:45:00</strong></td><td><span class="rl_ltr">5:20</span></td><td><strong class="rl_ltr text-pink-700">3:57:22</strong></td><td><strong class="rl_ltr">5:38</strong></td><td>+12.4 דק׳</td><td><a href="./pace.html?dist=42.195&pace=338&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">4:00:00</strong></td><td><span class="rl_ltr">5:41</span></td><td><strong class="rl_ltr text-pink-700">4:13:12</strong></td><td><strong class="rl_ltr">6:00</strong></td><td>+13.2 דק׳</td><td><a href="./pace.html?dist=42.195&pace=360&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">4:30:00</strong></td><td><span class="rl_ltr">6:24</span></td><td><strong class="rl_ltr text-pink-700">4:44:51</strong></td><td><strong class="rl_ltr">6:45</strong></td><td>+14.8 דק׳</td><td><a href="./pace.html?dist=42.195&pace=405&course=jerusalem_full" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">2:45:00</strong></td><td><span class="rl_ltr">3:55</span></td><td><strong class="rl_ltr text-pink-700">2:54:04</strong></td><td><strong class="rl_ltr">4:08</strong></td><td class="jmp-min-col" data-min="9.1">+9.1 דק׳</td><td><a href="./pace.html?dist=42.195&pace=248&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">2:55:00</strong></td><td><span class="rl_ltr">4:09</span></td><td><strong class="rl_ltr text-pink-700">3:04:38</strong></td><td><strong class="rl_ltr">4:23</strong></td><td class="jmp-min-col" data-min="9.6">+9.6 דק׳</td><td><a href="./pace.html?dist=42.195&pace=263&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">3:00:00 (Sub-3)</strong></td><td><span class="rl_ltr">4:16</span></td><td><strong class="rl_ltr text-pink-700">3:09:54</strong></td><td><strong class="rl_ltr">4:30</strong></td><td class="jmp-min-col" data-min="9.9">+9.9 דק׳</td><td><a href="./pace.html?dist=42.195&pace=270&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">3:15:00</strong></td><td><span class="rl_ltr">4:37</span></td><td><strong class="rl_ltr text-pink-700">3:25:44</strong></td><td><strong class="rl_ltr">4:53</strong></td><td class="jmp-min-col" data-min="10.7">+10.7 דק׳</td><td><a href="./pace.html?dist=42.195&pace=293&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">3:30:00</strong></td><td><span class="rl_ltr">4:59</span></td><td><strong class="rl_ltr text-pink-700">3:41:33</strong></td><td><strong class="rl_ltr">5:15</strong></td><td class="jmp-min-col" data-min="11.6">+11.6 דק׳</td><td><a href="./pace.html?dist=42.195&pace=315&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">3:45:00</strong></td><td><span class="rl_ltr">5:20</span></td><td><strong class="rl_ltr text-pink-700">3:57:22</strong></td><td><strong class="rl_ltr">5:38</strong></td><td class="jmp-min-col" data-min="12.4">+12.4 דק׳</td><td><a href="./pace.html?dist=42.195&pace=338&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">4:00:00</strong></td><td><span class="rl_ltr">5:41</span></td><td><strong class="rl_ltr text-pink-700">4:13:12</strong></td><td><strong class="rl_ltr">6:00</strong></td><td class="jmp-min-col" data-min="13.2">+13.2 דק׳</td><td><a href="./pace.html?dist=42.195&pace=360&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">4:30:00</strong></td><td><span class="rl_ltr">6:24</span></td><td><strong class="rl_ltr text-pink-700">4:44:51</strong></td><td><strong class="rl_ltr">6:45</strong></td><td class="jmp-min-col" data-min="14.8">+14.8 דק׳</td><td><a href="./pace.html?dist=42.195&pace=405&course=jerusalem_full" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -283,10 +289,10 @@ gtag('config', 'G-T5V02YCFG6');
         <!-- Conversion Table 2: Half Marathon Flat vs Jerusalem -->
         <section class="rl_card space-y-4">
             <div>
-                <h2 class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
+                <h2 id="jmpTbl2H2" class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
                     2. טבלת המרת זמנים לחצי מרתון ירושלים (21.1 ק״מ)
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
+                <p id="jmpTbl2Sub" class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
                     בחצי המרתון הירושלמי (~360 מ׳ טיפוס) ההאטה הממוצעת עומדת לרוב סביב 4%–4.5% (10 עד 15 שניות לקילומטר):
                 </p>
             </div>
@@ -295,20 +301,20 @@ gtag('config', 'G-T5V02YCFG6');
                 <table class="rl_table">
                     <thead>
                         <tr>
-                            <th>זמן בחצי מרתון שטוח</th>
-                            <th>קצב שטוח</th>
-                            <th>זמן משוער בחצי מרתון ירושלים</th>
-                            <th>קצב ממוצע בירושלים</th>
-                            <th>צמיד קצב וספליטים</th>
+                            <th id="t2h1">זמן בחצי מרתון שטוח</th>
+                            <th id="t2h2">קצב שטוח</th>
+                            <th id="t2h3">זמן משוער בחצי מרתון ירושלים</th>
+                            <th id="t2h4">קצב ממוצע בירושלים</th>
+                            <th id="t2h5">צמיד קצב וספליטים</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong class="rl_ltr">1:20:00</strong></td><td><span class="rl_ltr">3:48</span></td><td><strong class="rl_ltr text-purple-800">1:23:36</strong></td><td><strong class="rl_ltr">3:58</strong></td><td><a href="./pace.html?dist=21.0975&pace=238&course=jerusalem_half" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">1:30:00</strong></td><td><span class="rl_ltr">4:16</span></td><td><strong class="rl_ltr text-purple-800">1:34:03</strong></td><td><strong class="rl_ltr">4:27</strong></td><td><a href="./pace.html?dist=21.0975&pace=267&course=jerusalem_half" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">1:40:00</strong></td><td><span class="rl_ltr">4:44</span></td><td><strong class="rl_ltr text-purple-800">1:44:30</strong></td><td><strong class="rl_ltr">4:57</strong></td><td><a href="./pace.html?dist=21.0975&pace=297&course=jerusalem_half" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">1:45:00</strong></td><td><span class="rl_ltr">4:59</span></td><td><strong class="rl_ltr text-purple-800">1:49:44</strong></td><td><strong class="rl_ltr">5:12</strong></td><td><a href="./pace.html?dist=21.0975&pace=312&course=jerusalem_half" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">1:55:00</strong></td><td><span class="rl_ltr">5:27</span></td><td><strong class="rl_ltr text-purple-800">2:00:10</strong></td><td><strong class="rl_ltr">5:42</strong></td><td><a href="./pace.html?dist=21.0975&pace=342&course=jerusalem_half" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
-                        <tr><td><strong class="rl_ltr">2:00:00</strong></td><td><span class="rl_ltr">5:41</span></td><td><strong class="rl_ltr text-purple-800">2:05:24</strong></td><td><strong class="rl_ltr">5:57</strong></td><td><a href="./pace.html?dist=21.0975&pace=357&course=jerusalem_half" class="text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">1:20:00</strong></td><td><span class="rl_ltr">3:48</span></td><td><strong class="rl_ltr text-purple-800">1:23:36</strong></td><td><strong class="rl_ltr">3:58</strong></td><td><a href="./pace.html?dist=21.0975&pace=238&course=jerusalem_half" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">1:30:00</strong></td><td><span class="rl_ltr">4:16</span></td><td><strong class="rl_ltr text-purple-800">1:34:03</strong></td><td><strong class="rl_ltr">4:27</strong></td><td><a href="./pace.html?dist=21.0975&pace=267&course=jerusalem_half" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">1:40:00</strong></td><td><span class="rl_ltr">4:44</span></td><td><strong class="rl_ltr text-purple-800">1:44:30</strong></td><td><strong class="rl_ltr">4:57</strong></td><td><a href="./pace.html?dist=21.0975&pace=297&course=jerusalem_half" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">1:45:00</strong></td><td><span class="rl_ltr">4:59</span></td><td><strong class="rl_ltr text-purple-800">1:49:44</strong></td><td><strong class="rl_ltr">5:12</strong></td><td><a href="./pace.html?dist=21.0975&pace=312&course=jerusalem_half" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">1:55:00</strong></td><td><span class="rl_ltr">5:27</span></td><td><strong class="rl_ltr text-purple-800">2:00:10</strong></td><td><strong class="rl_ltr">5:42</strong></td><td><a href="./pace.html?dist=21.0975&pace=342&course=jerusalem_half" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
+                        <tr><td><strong class="rl_ltr">2:00:00</strong></td><td><span class="rl_ltr">5:41</span></td><td><strong class="rl_ltr text-purple-800">2:05:24</strong></td><td><strong class="rl_ltr">5:57</strong></td><td><a href="./pace.html?dist=21.0975&pace=357&course=jerusalem_half" class="jmp-band-lnk text-xs font-extrabold text-purple-700 underline">בנה צמיד קצב &larr;</a></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -316,35 +322,35 @@ gtag('config', 'G-T5V02YCFG6');
 
         <!-- Course Tactical Segments -->
         <section class="rl_card space-y-4">
-            <h2 class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
+            <h2 id="jmpSegH2" class="font-['Rubik'] font-extrabold text-xl text-[#2e1065]">
                 3. חלוקת מאמץ חכמה לאורך מקטעי המסלול בירושלים
             </h2>
             <div class="grid sm:grid-cols-2 gap-4">
                 <div class="p-4 rounded-2xl bg-[#faf8ff] border border-purple-100 space-y-1.5">
-                    <span class="text-xs font-extrabold text-purple-700">מקטע א׳ • זינוק – הר הצופים (ק״מ 0–12)</span>
-                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">פתיחה מבוקרת וטיפוס להר הצופים</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">
+                    <span id="seg1Tag" class="text-xs font-extrabold text-purple-700">מקטע א׳ • זינוק – הר הצופים (ק״מ 0–12)</span>
+                    <h3 id="seg1H3" class="font-['Rubik'] font-bold text-base text-[#1E1035]">פתיחה מבוקרת וטיפוס להר הצופים</h3>
+                    <p id="seg1P" class="text-sm text-slate-600 leading-relaxed">
                         אחרי זינוק מהיר באזור הכנסת וקמפוס גבעת רם, מגיע הטיפוס הארוך להר הצופים. כלל ברזל: רוצו לפי דופק ומאמץ קבוע ולא לפי המספר בשעון — מותר לאבד 20–30 שניות לק״מ בעלייה ולהרוויח אותן בירידה המתגלגלת חזרה למרכז העיר.
                     </p>
                 </div>
                 <div class="p-4 rounded-2xl bg-[#faf8ff] border border-purple-100 space-y-1.5">
-                    <span class="text-xs font-extrabold text-pink-700">מקטע ב׳ • מרכז העיר והעיר העתיקה (ק״מ 12–22)</span>
-                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">שער יפו, ריצוף האבן ורחוב ז׳בוטינסקי</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">
+                    <span id="seg2Tag" class="text-xs font-extrabold text-pink-700">מקטע ב׳ • מרכז העיר והעיר העתיקה (ק״מ 12–22)</span>
+                    <h3 id="seg2H3" class="font-['Rubik'] font-bold text-base text-[#1E1035]">שער יפו, ריצוף האבן ורחוב ז׳בוטינסקי</h3>
+                    <p id="seg2P" class="text-sm text-slate-600 leading-relaxed">
                         המעבר בעיר העתיקה מרהיב אך קצר וצפוף, ומיד אחריו מגיעה העלייה של רחוב ז׳בוטינסקי והנשיא. קצרו צעד בעלייה ושמרו על הארבע-ראשי בירידות החדות כדי שלא יתכווץ בקילומטר ה-32.
                     </p>
                 </div>
                 <div class="p-4 rounded-2xl bg-[#faf8ff] border border-purple-100 space-y-1.5">
-                    <span class="text-xs font-extrabold text-purple-700">מקטע ג׳ • עמק רפאים, רכבת ותלפיות (ק״מ 22–35)</span>
-                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">שמירה על קצב שיוט ותדלוק ג׳לים</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">
+                    <span id="seg3Tag" class="text-xs font-extrabold text-purple-700">מקטע ג׳ • עמק רפאים, רכבת ותלפיות (ק״מ 22–35)</span>
+                    <h3 id="seg3H3" class="font-['Rubik'] font-bold text-base text-[#1E1035]">שמירה על קצב שיוט ותדלוק ג׳לים</h3>
+                    <p id="seg3P" class="text-sm text-slate-600 leading-relaxed">
                         החלק שסביב המושבה הגרמנית, פארק המסילה וטיילת ארמון הנציב מאפשר להיכנס לקצב שיוט יציב יותר. הקפידו על צריכת ג׳ל ומלחים בזמן לפני הכניסה לעליות הסיום של הקטמונים.
                     </p>
                 </div>
                 <div class="p-4 rounded-2xl bg-[#faf8ff] border border-purple-100 space-y-1.5">
-                    <span class="text-xs font-extrabold text-pink-700">מקטע ד׳ • כובשי קטמון עד גן סאקר (ק״מ 35–42.2)</span>
-                    <h3 class="font-['Rubik'] font-bold text-base text-[#1E1035]">המבחן המנטלי והגלישה לקו הסיום</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">
+                    <span id="seg4Tag" class="text-xs font-extrabold text-pink-700">מקטע ד׳ • כובשי קטמון עד גן סאקר (ק״מ 35–42.2)</span>
+                    <h3 id="seg4H3" class="font-['Rubik'] font-bold text-base text-[#1E1035]">המבחן המנטלי והגלישה לקו הסיום</h3>
+                    <p id="seg4P" class="text-sm text-slate-600 leading-relaxed">
                         העלייה בכובשי קטמון והפלמ״ח בקילומטרים 37–39 היא הנקודה שבה משתלמת פתיחה שמרנית. ברגע שעוברים את רחוב עזה ובן-צבי — נפתחת גלישה מהירה ומחשמלת עד שער הסיום בגן סאקר.
                     </p>
                 </div>
@@ -354,19 +360,19 @@ gtag('config', 'G-T5V02YCFG6');
         <!-- Club Trial CTA -->
         <section class="rounded-3xl bg-club-gradient text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
             <div class="space-y-1">
-                <h2 class="font-['Rubik'] font-extrabold text-xl sm:text-2xl">רוצים להתאמן על המסלול עם הקבוצה של ירושלים?</h2>
-                <p class="text-purple-100 text-sm sm:text-base">
+                <h2 id="jmpCtaH2" class="font-['Rubik'] font-extrabold text-xl sm:text-2xl">רוצים להתאמן על המסלול עם הקבוצה של ירושלים?</h2>
+                <p id="jmpCtaP" class="text-purple-100 text-sm sm:text-base">
                     מועדון רצי הבירה מתאמן מדי שבוע באצטדיון גבעת רם, בפארק המסילה ובעליות של מרתון ירושלים בדבוקות קצב מותאמות.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-                <a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%A7%D7%A8%D7%90%D7%AA%D7%99%20%D7%90%D7%AA%20%D7%9E%D7%93%D7%A8%D7%99%D7%9A%20%D7%94%D7%A7%D7%A6%D7%91%D7%99%D7%9D%20%D7%9C%D7%9E%D7%A8%D7%AA%D7%95%D7%9F%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-sm shadow-lg transition whitespace-nowrap">
+                <a id="jmpCtaWa" href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%A7%D7%A8%D7%90%D7%AA%D7%99%20%D7%90%D7%AA%20%D7%9E%D7%93%D7%A8%D7%99%D7%9A%20%D7%94%D7%A7%D7%A6%D7%91%D7%99%D7%9D%20%D7%9C%D7%9E%D7%A8%D7%AA%D7%95%D7%9F%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-sm shadow-lg transition whitespace-nowrap">
                     💬 תיאום אימון ניסיון בוואטסאפ
                 </a>
-                <a href="./#contact" class="px-5 py-3 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 font-['Rubik'] font-extrabold text-sm shadow-lg transition whitespace-nowrap">
+                <a id="jmpCtaForm" href="./#contact" class="px-5 py-3 rounded-full bg-white text-[#1E1035] hover:bg-purple-50 font-['Rubik'] font-extrabold text-sm shadow-lg transition whitespace-nowrap">
                     לטופס הצטרפות
                 </a>
-                <a href="./pace.html?course=jerusalem_full" class="px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm transition whitespace-nowrap">
+                <a id="jmpCtaCalc" href="./pace.html?course=jerusalem_full" class="px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm transition whitespace-nowrap">
                     למחשבון הקצב המלא
                 </a>
             </div>
@@ -386,23 +392,24 @@ gtag('config', 'G-T5V02YCFG6');
                         <div class="text-xs font-bold text-purple-300">קבוצת ריצה בירושלים • עמותה רשומה (ע״ר) 580681351</div>
                     </div>
                 </div>
-                <p class="text-xs sm:text-sm text-purple-200/90 leading-relaxed">
+                <p id="jmpFootDesc" class="text-xs sm:text-sm text-purple-200/90 leading-relaxed">
                     מיועד לכלל הרצים, ובעיקר לכאלו המסוגלים לרוץ לפחות 5–10 ק״מ ברצף. <strong>אימון ניסיון ללא עלות בתיאום מראש.</strong>
                 </p>
                 <ul class="text-xs sm:text-sm text-purple-100 space-y-1.5 pt-1">
-                    <li>🏟️ <strong>שני 18:00:</strong> אצטדיון האתלטיקה גבעת רם, ירושלים</li>
-                    <li>🌅 <strong>רביעי 06:00:</strong> צומת אורנים, ירושלים</li>
-                    <li>⛰️ <strong>שישי 06:00:</strong> סכר בית זית או גן החיות בירושלים</li>
-                    <li>📱 <strong>וואטסאפ לתיאום:</strong> <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-emerald-300 hover:underline font-extrabold" dir="ltr">052-877-5680</a></li>
+                    <li>🏟️ <strong>שני 18:00 / Mon 18:00:</strong> אצטדיון גבעת רם (Givat Ram Stadium)</li>
+                    <li>🌅 <strong>רביעי 06:00 / Wed 06:00:</strong> צומת אורנים (Oranim Junction)</li>
+                    <li>⛰️ <strong>שישי 06:00 / Fri 06:00:</strong> סכר בית זית / גן החיות (Beit Zayit / Zoo)</li>
+                    <li>📱 <strong>WhatsApp:</strong> <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="text-emerald-300 hover:underline font-extrabold" dir="ltr">052-877-5680</a></li>
                 </ul>
             </div>
 
             <div class="md:col-span-4 space-y-3">
-                <h4 class="font-['Rubik'] font-extrabold text-sm sm:text-base text-white">דפי האתר וכלים לרצים</h4>
+                <h4 class="font-['Rubik'] font-extrabold text-sm sm:text-base text-white">דפי האתר וכלים לרצים • Pages</h4>
                 <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:text-sm font-bold text-purple-200">
                     <li><a href="https://cp-runners.com/" class="hover:text-white transition">🏠 ראשי (דף הבית)</a></li>
                     <li><a href="https://cp-runners.com/pace.html" class="hover:text-white transition">⏱️ מחשבון קצב ריצה</a></li>
-                    <li><a href="https://cp-runners.com/jerusalem-marathon-2027.html" class="text-amber-300 hover:text-white transition">🏁 מרתון ירושלים 2027</a></li><li><a href="https://cp-runners.com/jerusalem-marathon-pace.html" class="hover:text-white transition">⛰️ מדריך קצבים לירושלים</a></li>
+                    <li><a href="https://cp-runners.com/jerusalem-marathon-2027.html" class="text-amber-300 hover:text-white transition">🏁 מרתון ירושלים 2027</a></li>
+                    <li><a href="https://cp-runners.com/en/jerusalem-marathon-2027.html" class="text-amber-200 hover:text-white transition" dir="ltr">🏁 JLM 2027 (EN)</a></li>
                     <li><a href="https://cp-runners.com/articles.html" class="hover:text-white transition">📚 מאמרים ומסלולים</a></li>
                     <li><a href="https://cp-runners.com/en/" class="hover:text-white transition" dir="ltr">🌐 English (/en/)</a></li>
                     <li><a href="https://cp-runners.com/runlog/dashboard.php" class="text-purple-300 hover:text-white transition">📊 יומן ריצות (RunLog)</a></li>
@@ -430,19 +437,162 @@ gtag('config', 'G-T5V02YCFG6');
             <div class="flex items-center gap-4">
                 <a href="https://wa.me/972528775680" target="_blank" rel="noopener noreferrer" class="hover:text-white font-bold transition" dir="ltr">WhatsApp: 052-877-5680</a>
                 <span>•</span>
-                <a href="https://cp-runners.com/en/" class="hover:text-white font-bold transition">English</a>
+                <a href="./jerusalem-marathon-pace.html?lang=en" class="hover:text-white font-bold transition">English</a>
             </div>
         </div>
     </div>
 </footer>
 <!-- כפתור וואטסאפ ישיר גלוי בנייד ובמחשב ללא גלילה -->
-<a href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%94%D7%92%D7%A2%D7%AA%D7%99%20%D7%93%D7%A8%D7%9A%20%D7%90%D7%AA%D7%A8%20%D7%A8%D7%A6%D7%99%20%D7%94%D7%91%D7%99%D7%A8%D7%94%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%91%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D"
+<a id="jmpFloatWa" href="https://wa.me/972528775680?text=%D7%94%D7%99%D7%99%2C%20%D7%94%D7%92%D7%A2%D7%AA%D7%99%20%D7%93%D7%A8%D7%9A%20%D7%90%D7%AA%D7%A8%20%D7%A8%D7%A6%D7%99%20%D7%94%D7%91%D7%99%D7%A8%D7%94%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%AA%D7%90%D7%9D%20%D7%90%D7%99%D7%9E%D7%95%D7%9F%20%D7%A0%D7%99%D7%A1%D7%99%D7%95%D7%9F%20%D7%91%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D"
    target="_blank" rel="noopener noreferrer"
    data-ga-event="whatsapp_click"
    aria-label="שליחת הודעת וואטסאפ למועדון רצי הבירה"
    class="no-print fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-['Rubik'] font-extrabold text-xs sm:text-sm shadow-2xl border-2 border-white/95 transition transform hover:-translate-y-0.5">
     <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.06c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.97-.31-1.67-.61-2.94-1.27-4.86-4.23-5.01-4.43-.15-.2-1.2-1.59-1.2-3.04 0-1.45.76-2.16 1.03-2.45.27-.29.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.29.15.46.12.64-.07.17-.2.74-.86.93-1.15.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
-    <span>וואטסאפ לתיאום אימון</span>
+    <span id="jmpFloatWaTxt">וואטסאפ לתיאום אימון</span>
 </a>
+
+<script>
+(function () {
+    var curLang = 'he';
+    var TEXTS = {
+        he: {
+            dir: 'rtl', btn: 'EN', title: 'מרתון ירושלים: מדריך קצבים ועליות | רצי הבירה',
+            clubTitle: 'רצי הבירה', nav2027: '🏁 מרתון ירושלים 2027', nav2027Href: './jerusalem-marathon-2027.html',
+            navCalc: '⏱️ למחשבון הקצב', navHome: 'עמוד המועדון', homeHref: './', contactHref: './#contact',
+            heroBadge: 'מדריך מסלול וקצבים • לקראת מרתון ירושלים 19.03.2027',
+            heroH1: 'מדריך קצבים, עליות וחלוקת מאמץ למרתון ירושלים וחצי מרתון ירושלים',
+            heroP: 'מרתון ירושלים הוא אחד ממרוצי הכביש המרהיבים והמאתגרים בעולם, עם כ-720 מטרים של טיפוס מצטבר במרתון המלא וכ-360 מטרים בחצי המרתון. כך תתרגמו נכון את הכושר שלכם ממרתון שטוח (טבריה או תל אביב) לקצב מדויק בעליות של הבירה — מתוך הניסיון היומיומי של רצי הבירה על המסלול.',
+            heroBtn2027: '🏁 חדש: עמוד ההכנה המלא למרתון ירושלים 2027 (19.3) ←',
+            heroBtnFull: '⏱️ פתיחת מחשבון קצב במצב מרתון ירושלים',
+            heroBtnHalf: '⛰️ פתיחת מחשבון לחצי מרתון ירושלים',
+            tbl1H2: '1. טבלת המרת זמנים: מרתון שטוח (טבריה / תל אביב) מול מרתון ירושלים (42.2 ק״מ)',
+            tbl1Sub: 'הטבלה מבוססת על תוספת עומס טופוגרפית אופיינית של כ-5.5% (12 עד 18 שניות לקילומטר בממוצע). לחיצה על "בנה צמיד קצב" פותחת את המחשבון עם הספליטים המוכנים להדפסה:',
+            t1h1: 'כושר במרתון שטוח', t1h2: 'קצב שטוח', t1h3: 'זמן שקול במרתון ירושלים', t1h4: 'קצב ממוצע בירושלים', t1h5: 'תוספת עליות', t1h6: 'צמיד קצב וספליטים',
+            tbl2H2: '2. טבלת המרת זמנים לחצי מרתון ירושלים (21.1 ק״מ)',
+            tbl2Sub: 'בחצי המרתון הירושלמי (~360 מ׳ טיפוס) ההאטה הממוצעת עומדת לרוב סביב 4%–4.5% (10 עד 15 שניות לקילומטר):',
+            t2h1: 'זמן בחצי מרתון שטוח', t2h2: 'קצב שטוח', t2h3: 'זמן משוער בחצי מרתון ירושלים', t2h4: 'קצב ממוצע בירושלים', t2h5: 'צמיד קצב וספליטים',
+            bandLnk: 'בנה צמיד קצב ←', minUnit: ' דק׳',
+            segH2: '3. חלוקת מאמץ חכמה לאורך מקטעי המסלול בירושלים',
+            seg1Tag: 'מקטע א׳ • זינוק – הר הצופים (ק״מ 0–12)', seg1H3: 'פתיחה מבוקרת וטיפוס להר הצופים',
+            seg1P: 'אחרי זינוק מהיר באזור הכנסת וקמפוס גבעת רם, מגיע הטיפוס הארוך להר הצופים. כלל ברזל: רוצו לפי דופק ומאמץ קבוע ולא לפי המספר בשעון — מותר לאבד 20–30 שניות לק״מ בעלייה ולהרוויח אותן בירידה המתגלגלת חזרה למרכז העיר.',
+            seg2Tag: 'מקטע ב׳ • מרכז העיר והעיר העתיקה (ק״מ 12–22)', seg2H3: 'שער יפו, ריצוף האבן ורחוב ז׳בוטינסקי',
+            seg2P: 'המעבר בעיר העתיקה מרהיב אך קצר וצפוף, ומיד אחריו מגיעה העלייה של רחוב ז׳בוטינסקי והנשיא. קצרו צעד בעלייה ושמרו על הארבע-ראשי בירידות החדות כדי שלא יתכווץ בקילומטר ה-32.',
+            seg3Tag: 'מקטע ג׳ • עמק רפאים, רכבת ותלפיות (ק״מ 22–35)', seg3H3: 'שמירה על קצב שיוט ותדלוק ג׳לים',
+            seg3P: 'החלק שסביב המושבה הגרמנית, פארק המסילה וטיילת ארמון הנציב מאפשר להיכנס לקצב שיוט יציב יותר. הקפידו על צריכת ג׳ל ומלחים בזמן לפני הכניסה לעליות הסיום של הקטמונים.',
+            seg4Tag: 'מקטע ד׳ • כובשי קטמון עד גן סאקר (ק״מ 35–42.2)', seg4H3: 'המבחן המנטלי והגלישה לקו הסיום',
+            seg4P: 'העלייה בכובשי קטמון והפלמ״ח בקילומטרים 37–39 היא הנקודה שבה משתלמת פתיחה שמרנית. ברגע שעוברים את רחוב עזה ובן-צבי — נפתחת גלישה מהירה ומחשמלת עד שער הסיום בגן סאקר.',
+            ctaH2: 'רוצים להתאמן על המסלול עם הקבוצה של ירושלים?',
+            ctaP: 'מועדון רצי הבירה מתאמן מדי שבוע באצטדיון גבעת רם, בפארק המסילה ובעליות של מרתון ירושלים בדבוקות קצב מותאמות.',
+            ctaWa: '💬 תיאום אימון ניסיון בוואטסאפ', ctaForm: 'לטופס הצטרפות', ctaCalc: 'למחשבון הקצב המלא',
+            floatWa: 'וואטסאפ לתיאום אימון'
+        },
+        en: {
+            dir: 'ltr', btn: 'עברית', title: 'Jerusalem Marathon Pace & Elevation Conversion Guide | Capital Runners',
+            clubTitle: 'Capital Runners', nav2027: '🏁 JLM Marathon 2027', nav2027Href: './en/jerusalem-marathon-2027.html',
+            navCalc: '⏱️ Pace Calculator', navHome: 'Club Home', homeHref: './en/', contactHref: './en/#contact',
+            heroBadge: 'Course & Pacing Guide • Ahead of Jerusalem Marathon (19.03.2027)',
+            heroH1: 'Jerusalem Marathon & Half Marathon Pace Conversion & Elevation Guide',
+            heroP: 'With ~720 meters of cumulative climbing in the Full Marathon and ~360 meters in the Half Marathon, Jerusalem is one of the most breathtaking and demanding road races in the world. Here is how to convert your flat road fitness (Tiberias / Tel Aviv / Europe) into smart target pacing on Jerusalem\'s hills.',
+            heroBtn2027: '🏁 Full Jerusalem Marathon 2027 Prep Guide (March 19) →',
+            heroBtnFull: '⏱️ Open Calculator in Jerusalem Marathon Mode',
+            heroBtnHalf: '⛰️ Open Calculator for Jerusalem Half Marathon',
+            tbl1H2: '1. Full Marathon Conversion Chart: Flat Course vs. Jerusalem Marathon (42.2 km)',
+            tbl1Sub: 'Based on a typical ~5.5% topographic load adjustment (+12 to +18 sec/km on average). Click "Build Pace Band" to open printable splits:',
+            t1h1: 'Flat Marathon Fitness', t1h2: 'Flat Pace', t1h3: 'Equivalent Jerusalem Time', t1h4: 'Avg Jerusalem Pace', t1h5: 'Hill Delta', t1h6: 'Wrist Pace Band',
+            tbl2H2: '2. Jerusalem Half Marathon Conversion Chart (21.1 km)',
+            tbl2Sub: 'On the Jerusalem Half Marathon (~360m climb), typical pacing adjustment is ~4%–4.5% (+10 to +15 sec/km):',
+            t2h1: 'Flat Half Marathon Time', t2h2: 'Flat Pace', t2h3: 'Projected Jerusalem Half', t2h4: 'Avg Jerusalem Pace', t2h5: 'Wrist Pace Band',
+            bandLnk: 'Build Pace Band →', minUnit: ' min',
+            segH2: '3. Smart Effort Pacing Across Jerusalem\'s 4 Course Segments',
+            seg1Tag: 'Segment A • Start to Mount Scopus (KM 0–12)', seg1H3: 'Controlled Start & The Mount Scopus Climb',
+            seg1P: 'After a fast start near the Knesset and Givat Ram, you hit the sustained climb to Mount Scopus. Golden rule: run by effort and heart rate rather than forcing flat pace — giving back 20–30 sec/km uphill saves your race.',
+            seg2Tag: 'Segment B • Downtown & The Old City (KM 12–22)', seg2H3: 'Jaffa Gate Cobblestones & Jabotinsky Climb',
+            seg2P: 'The passage through Jaffa Gate is iconic and narrow, followed immediately by the steep Jabotinsky/HaNasi climb. Shorten your stride uphill and protect your quads on sharp descents to prevent cramping after KM 32.',
+            seg3Tag: 'Segment C • Emek Refaim, HaMesila & Promenade (KM 22–35)', seg3H3: 'Cruising Rhythm & Disciplined Gel Fueling',
+            seg3P: 'The German Colony, HaMesila Park, and Armon HaNatziv ridge allow you to settle into steady cruising rhythm. Stay strictly on schedule with gels and electrolytes before entering the late Katamon hills.',
+            seg4Tag: 'Segment D • Kovshei Katamon to Sacher Park (KM 35–42.2)', seg4H3: 'The Final Climb & Fast Finish Chute',
+            seg4P: 'The Kovshei Katamon and Palmach climb at KM 37–39 rewards disciplined early pacing. Once you crest Azza Street onto Ben-Zvi Blvd, enjoy a fast downhill runway straight to the Sacher Park finish line.',
+            ctaH2: 'Want to Train on the Course With Jerusalem\'s Running Club?',
+            ctaP: 'Capital Runners trains weekly at Givat Ram Stadium, HaMesila Park, and on the hills of the Jerusalem Marathon in matched pace groups.',
+            ctaWa: '💬 Book Free Trial on WhatsApp', ctaForm: 'Online Trial Form', ctaCalc: 'Full Pace Calculator',
+            floatWa: 'WhatsApp Trial Run'
+        }
+    };
+
+    function setTxt(id, val) { var e = document.getElementById(id); if (e) e.textContent = val; }
+
+    function applyJmpLang(lang) {
+        curLang = (lang === 'en') ? 'en' : 'he';
+        var t = TEXTS[curLang];
+        document.documentElement.lang = curLang;
+        document.documentElement.dir = t.dir;
+        document.title = t.title;
+
+        setTxt('btnJmpToggleLang', t.btn);
+        setTxt('jmpClubTitle', t.clubTitle);
+        setTxt('jmpNav2027Txt', t.nav2027);
+        setTxt('jmpNavCalcTxt', t.navCalc);
+        setTxt('jmpNavHomeTxt', t.navHome);
+        setTxt('jmpHeroBadge', t.heroBadge);
+        setTxt('jmpHeroH1', t.heroH1);
+        setTxt('jmpHeroP', t.heroP);
+        setTxt('jmpHeroBtn2027', t.heroBtn2027);
+        setTxt('jmpHeroBtnFull', t.heroBtnFull);
+        setTxt('jmpHeroBtnHalf', t.heroBtnHalf);
+        setTxt('jmpTbl1H2', t.tbl1H2);
+        setTxt('jmpTbl1Sub', t.tbl1Sub);
+        setTxt('t1h1', t.t1h1); setTxt('t1h2', t.t1h2); setTxt('t1h3', t.t1h3);
+        setTxt('t1h4', t.t1h4); setTxt('t1h5', t.t1h5); setTxt('t1h6', t.t1h6);
+        setTxt('jmpTbl2H2', t.tbl2H2);
+        setTxt('jmpTbl2Sub', t.tbl2Sub);
+        setTxt('t2h1', t.t2h1); setTxt('t2h2', t.t2h2); setTxt('t2h3', t.t2h3);
+        setTxt('t2h4', t.t2h4); setTxt('t2h5', t.t2h5);
+        setTxt('jmpSegH2', t.segH2);
+        setTxt('seg1Tag', t.seg1Tag); setTxt('seg1H3', t.seg1H3); setTxt('seg1P', t.seg1P);
+        setTxt('seg2Tag', t.seg2Tag); setTxt('seg2H3', t.seg2H3); setTxt('seg2P', t.seg2P);
+        setTxt('seg3Tag', t.seg3Tag); setTxt('seg3H3', t.seg3H3); setTxt('seg3P', t.seg3P);
+        setTxt('seg4Tag', t.seg4Tag); setTxt('seg4H3', t.seg4H3); setTxt('seg4P', t.seg4P);
+        setTxt('jmpCtaH2', t.ctaH2); setTxt('jmpCtaP', t.ctaP);
+        setTxt('jmpCtaWa', t.ctaWa); setTxt('jmpCtaForm', t.ctaForm); setTxt('jmpCtaCalc', t.ctaCalc);
+        setTxt('jmpFloatWaTxt', t.floatWa);
+
+        document.querySelectorAll('.jmp-band-lnk').forEach(function (a) {
+            a.textContent = t.bandLnk;
+            var raw = a.getAttribute('href').replace(/&lang=en/g, '');
+            a.setAttribute('href', curLang === 'en' ? (raw + '&lang=en') : raw);
+        });
+        document.querySelectorAll('.jmp-min-col').forEach(function (td) {
+            td.textContent = '+' + td.getAttribute('data-min') + t.minUnit;
+        });
+
+        var sfx = (curLang === 'en') ? '&lang=en' : '';
+        document.getElementById('jmpLogoHome').href = t.homeHref;
+        document.getElementById('jmpNavHomeBtn').href = t.homeHref;
+        document.getElementById('jmpNav2027Btn').href = t.nav2027Href;
+        document.getElementById('jmpHeroBtn2027').href = t.nav2027Href;
+        document.getElementById('jmpCtaForm').href = t.contactHref;
+        document.getElementById('jmpNavCalcBtn').href = './pace.html?course=jerusalem_full' + sfx;
+        document.getElementById('jmpCtaCalc').href = './pace.html?course=jerusalem_full' + sfx;
+        document.getElementById('jmpHeroBtnFull').href = './pace.html?dist=42.195&pace=293&course=jerusalem_full' + sfx;
+        document.getElementById('jmpHeroBtnHalf').href = './pace.html?dist=21.0975&pace=297&course=jerusalem_half' + sfx;
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var initLang = (params.get('lang') === 'en' || (document.referrer && document.referrer.indexOf('/en/') !== -1 && !params.get('lang'))) ? 'en' : 'he';
+    if (initLang === 'en') applyJmpLang('en');
+
+    document.getElementById('btnJmpToggleLang').addEventListener('click', function () {
+        var next = (curLang === 'he') ? 'en' : 'he';
+        applyJmpLang(next);
+        if (history.replaceState) {
+            var u = new URL(window.location.href);
+            if (next === 'en') u.searchParams.set('lang', 'en');
+            else u.searchParams.delete('lang');
+            history.replaceState(null, '', u.toString());
+        }
+    });
+})();
+</script>
 </body>
 </html>
