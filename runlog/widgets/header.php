@@ -2050,7 +2050,7 @@ button.rl_np_pill_btn.is-unmute {
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
                 <label style="display:inline-flex; align-items:center; gap:7px; font-weight:700; color:#334155; cursor:pointer;">
                     <input type="checkbox" id="rl_np_push" onchange="window.onToggleMobilePushPref(this);">
-                    <span>📱 התרעת Push לטלפון / למחשב</span>
+                    <span>📱 התראת Push לטלפון / למחשב</span>
                 </label>
                 <button type="button" id="rl_np_test_btn" class="rl_np_pill_btn" style="display:none;" onclick="window.sendTestPushNotif();">בדיקת Push</button>
             </div>
@@ -2206,7 +2206,7 @@ button.rl_np_pill_btn.is-unmute {
                 '<div style="padding:16px 10px; text-align:center; color:#475569; font-size:13px; line-height:1.5;">' +
                     '<div style="font-size:22px; margin-bottom:4px;">🔕</div>' +
                     '<strong>ההתראות כבויות כברירת מחדל.</strong><br>' +
-                    'סמן למעלה את הפלטפורמה המועדפת עליך (בראש העמוד באתר או התרעת Push לנייד) כדי להתחיל לקבל עדכון כשמגיבים לך על אימון.' +
+                    'סמן למעלה את הפלטפורמה המועדפת עליך (בראש העמוד באתר או התראת Push לנייד) כדי להתחיל לקבל עדכון כשמגיבים לך על אימון.' +
                 '</div>'
             );
             return;
