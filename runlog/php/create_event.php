@@ -59,9 +59,6 @@ if (!$validationResult->isValid()) {
 $the_date = $eventFields-> {"date"};
 $mergeIds = null;
 if (isset($_POST['garmin_merge_ids'])) {
-    if (!garminMergeEnabled($loggedRunnerId)) {
-        die(getErrorStatusWithDummyData('אין הרשאה למיזוג אימונים.'));
-    }
     try {
         $mergeIds = garminMergeIds($_POST['garmin_merge_ids']);
     } catch (Exception $e) {

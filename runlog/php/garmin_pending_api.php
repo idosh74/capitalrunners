@@ -78,16 +78,14 @@ try {
             } catch (Exception $ignore) {}
         }
 
-        $distanceSelect = garminMergeEnabled($loggedRunnerId) ? 'distance_km' : 'ROUND(distance_km, 1)';
-        $pendingLimit = garminMergeEnabled($loggedRunnerId) ? 100 : 10;
         $stmt = $conn->prepare("
             SELECT id, garmin_activity_id, activity_type, suggested_run_type_id, activity_name,
                    start_time_local, DATE(start_time_local) AS run_day,
-                   $distanceSelect AS distance_km, duration_sec, avg_hr, max_hr, elevation_m, COALESCE(laps_summary, '') AS laps_summary
+                   distance_km, duration_sec, avg_hr, max_hr, elevation_m, COALESCE(laps_summary, '') AS laps_summary
             FROM tl_garmin_pending_workouts
             WHERE runner_id = :rid AND status = 'pending'
             ORDER BY start_time_local DESC, id DESC
-            LIMIT $pendingLimit
+            LIMIT 100
         ");
         $stmt->execute(array(':rid' => $loggedRunnerId));
         $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -102,39 +100,19 @@ try {
                 'apple_last_sync' => ($aConn && !empty($aConn['last_sync_at'])) ? $aConn['last_sync_at'] : '',
                 'apple_webhook_url' => ($appleActive && !empty($aConn['webhook_token'])) ? buildAppleWebhookFullUrl($aConn['webhook_token']) : '',
                 'is_admin' => $isAdmin,
-                'merge_enabled' => garminMergeEnabled($loggedRunnerId),
-                'merge_test_enabled' => garminMergeTestEnabled($loggedRunnerId),
                 'default_shoe_id' => $defaultShoeId,
                 'pending' => $items
             )
         ));
 
     } elseif ($action === 'prepare_merge') {
-        if (!garminMergeEnabled($loggedRunnerId) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             throw new RuntimeException('אין הרשאה למיזוג אימונים.');
         }
         $ids = garminMergeIds(isset($_POST['pending_ids']) ? $_POST['pending_ids'] : '');
         $items = garminMergeFetch($conn, $loggedRunnerId, $ids, false);
         echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''),
             'data' => garminMergeSummary($items)));
-
-    } elseif ($action === 'duplicate_for_merge_test') {
-        if (!garminMergeTestEnabled($loggedRunnerId) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
-            throw new RuntimeException('אין הרשאה ליצירת אימון בדיקה.');
-        }
-        $pendingId = isset($_POST['pending_id']) ? (int)$_POST['pending_id'] : 0;
-        $stmt = $conn->prepare("INSERT INTO tl_garmin_pending_workouts
-            (runner_id, garmin_activity_id, activity_type, suggested_run_type_id, activity_name, start_time_local,
-             distance_km, duration_sec, avg_hr, max_hr, elevation_m, laps_summary, status, raw_payload)
-            SELECT runner_id, :new_id, activity_type, suggested_run_type_id, CONCAT('[TEST] ', LEFT(activity_name, 248)),
-                   start_time_local, distance_km, duration_sec, avg_hr, max_hr, elevation_m, laps_summary, 'pending', raw_payload
-            FROM tl_garmin_pending_workouts
-            WHERE id = :id AND runner_id = :rid AND status = 'pending'
-              AND LEFT(garmin_activity_id, 6) <> 'apple_' AND LEFT(garmin_activity_id, 10) <> 'test_copy_'");
-        $stmt->execute(array(':new_id' => 'test_copy_' . bin2hex(random_bytes(12)),
-            ':id' => $pendingId, ':rid' => $loggedRunnerId));
-        if ($stmt->rowCount() !== 1) throw new RuntimeException('האימון אינו זמין להעתקה.');
-        echo json_encode(array('status' => array('ecode' => 1, 'emessage' => ''), 'data' => array('ok' => true)));
 
     } elseif ($action === 'apple_setup' || $action === 'apple_regenerate') {
         $stmtApple = $conn->prepare("SELECT webhook_token, is_active, last_sync_at FROM tl_apple_watch_connections WHERE runner_id = :rid LIMIT 1");

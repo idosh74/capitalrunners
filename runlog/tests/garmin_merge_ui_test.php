@@ -26,9 +26,9 @@ if ($start === false || $end === false) {
         var pending = [
             {id: 1, garmin_activity_id: 'garmin_1', run_day: '2026-12-28', distance_km: 10, duration_sec: 3000},
             {id: 3, garmin_activity_id: 'garmin_3', run_day: '2026-12-29', distance_km: 5, duration_sec: 1500},
-            {id: 4, garmin_activity_id: 'apple_4', run_day: '2026-12-28', distance_km: 3, duration_sec: 900}
+            {id: 4, garmin_activity_id: 'apple_4', run_day: '2026-12-28', distance_km: 3, duration_sec: 900},
+            {id: 2, garmin_activity_id: 'garmin_2', run_day: '2026-12-28', distance_km: 2, duration_sec: 600}
         ];
-        var mergeEnabled = true;
         var openedMerge = null;
         var preparedIds = null;
         window.confirm = function () { return true; };
@@ -39,12 +39,8 @@ if ($start === false || $end === false) {
         $.ajax = function (options) {
             if (options.data.action === 'list_pending') {
                 options.success({status: {ecode: 1}, data: {
-                    pending: pending, merge_enabled: mergeEnabled,
-                    merge_test_enabled: mergeEnabled, default_shoe_id: 7
+                    pending: pending, default_shoe_id: 7
                 }});
-            } else if (options.data.action === 'duplicate_for_merge_test') {
-                pending.push({id: 2, garmin_activity_id: 'test_copy_2', run_day: '2026-12-28', distance_km: 10, duration_sec: 3000});
-                options.success({status: {ecode: 1}});
             } else if (options.data.action === 'prepare_merge') {
                 preparedIds = JSON.parse(options.data.pending_ids);
                 options.success({status: {ecode: 1}, data: {pending_ids: preparedIds}});
@@ -69,13 +65,18 @@ if ($start === false || $end === false) {
                 throw error;
             }
             try {
+                var allPending = pending;
+                pending = [allPending[0], allPending[2]];
+                window.refreshGarminPendingBanner();
+                check(button('מיזוג אימונים').length === 0, 'One Garmin activity must not offer merging.');
+                pending = allPending;
                 window.refreshGarminPendingBanner();
                 check(button('מיזוג אימונים').length === 1, 'Merge button is missing.');
-                check(button('עותק לבדיקה').length === 2, 'Copy buttons should only appear for original Garmin activities.');
-                button('עותק לבדיקה').first().trigger('click');
-                check($('#garmin_pending_tray .rl_garmin_badge').last().text() === 'GARMIN TEST', 'Test copy is missing.');
-                check(button('עותק לבדיקה').length === 2, 'A test copy must not offer another copy.');
+                check(button('עותק לבדיקה').length === 0, 'Test-copy buttons must not appear.');
 
+                button('מיזוג אימונים').trigger('click');
+                button('ביטול').trigger('click');
+                check($('#garmin_pending_tray .rl_garmin_merge_check').length === 0, 'Cancel must exit merge mode.');
                 button('מיזוג אימונים').trigger('click');
                 var checks = $('#garmin_pending_tray .rl_garmin_merge_check');
                 check(checks.length === 3, 'Only Garmin activities should be selectable.');
@@ -90,12 +91,23 @@ if ($start === false || $end === false) {
                     try {
                         check(JSON.stringify(preparedIds) === '[1,2]', 'Wrong activities sent for merge.');
                         check(openedMerge && openedMerge.shoeId === 7, 'Merge dialog was not opened.');
-                        mergeEnabled = false;
-                        window.refreshGarminPendingBanner();
-                        check(button('מיזוג אימונים').length === 0 && button('עותק לבדיקה').length === 0,
-                            'Controls must be hidden when the feature is disabled.');
+                        window.refreshGarminPendingBanner(true);
+                        check(button('מיזוג אימונים').length === 1, 'Merge controls should be available after reset.');
                         check($('#garmin_pending_tray .rl_garmin_merge_check').length === 0, 'Merge selection must be cleared.');
-                        $('#result').text('Garmin merge UI tests passed.');
+                        openedMerge = null;
+                        preparedIds = null;
+                        window.history.replaceState({}, '', 'runlog.php?other=1&mergeGarmin=1%2C2');
+                        window.refreshGarminPendingBanner();
+                        setTimeout(function () {
+                            try {
+                                check(JSON.stringify(preparedIds) === '["1","2"]', 'Redirected selection must be prepared.');
+                                check(openedMerge && openedMerge.shoeId === 7, 'Redirected merge dialog was not opened.');
+                                check(window.location.search === '?other=1', 'Merge query must be cleared without removing other parameters.');
+                                $('#result').text('Garmin merge UI tests passed.');
+                            } catch (error) {
+                                fail(error);
+                            }
+                        }, 300);
                     } catch (error) {
                         fail(error);
                     }

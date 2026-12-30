@@ -1,16 +1,5 @@
 <?php
 
-define('GARMIN_MERGE_ENABLED_FOR_ALL', false);
-define('GARMIN_MERGE_TEST_RUNNERS', array(18600094));
-
-function garminMergeEnabled($runnerId) {
-    return GARMIN_MERGE_ENABLED_FOR_ALL || garminMergeTestEnabled($runnerId);
-}
-
-function garminMergeTestEnabled($runnerId) {
-    return in_array((int)$runnerId, GARMIN_MERGE_TEST_RUNNERS, true);
-}
-
 function garminMergeIds($input) {
     $ids = is_array($input) ? $input : json_decode((string)$input, true);
     if (!is_array($ids) || count($ids) < 2 || count($ids) > 100) {

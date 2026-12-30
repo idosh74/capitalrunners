@@ -14,8 +14,6 @@ function expectMergeFailure($callback) {
     throw new RuntimeException('Expected merge validation failure.');
 }
 
-checkMerge(garminMergeEnabled(18600094), 'Test account must be enabled.');
-checkMerge(!garminMergeEnabled(18600095), 'Other accounts must not be enabled.');
 checkMerge(garminMergeIds('[2,1]') === array(2, 1), 'IDs should be parsed.');
 expectMergeFailure(function () { garminMergeIds('[1,1]'); });
 expectMergeFailure(function () { garminMergeIds('[1,"2 OR 1=1"]'); });
@@ -34,6 +32,7 @@ $insert->execute(array(2, 18600094, 'pending', 'b', '2026-12-26 09:00:00', 0.6, 
     '{}', 'הקפה 1: 0.6 ק״מ ב-2:36'));
 $insert->execute(array(3, 18600094, 'pending', 'c', '2026-12-27 09:00:00', 1, 300, 0, 0, 0, 1, '{}', ''));
 $insert->execute(array(4, 123, 'pending', 'd', '2026-12-26 09:00:00', 1, 300, 0, 0, 0, 1, '{}', ''));
+$insert->execute(array(5, 123, 'pending', 'e', '2026-12-26 10:00:00', 2, 600, 0, 0, 0, 1, '{}', ''));
 
 $items = garminMergeFetch($conn, 18600094, array(2, 1), false);
 $summary = garminMergeSummary($items);
@@ -45,8 +44,11 @@ checkMerge(count($summary['activities']) === 2 && $summary['activities'][0]['dis
 checkMerge($summary['activities'][1]['id'] === 2 && $summary['activities'][1]['distance_meters'] === 600.0,
     'Merge choices must include the stored distance when source distance is unavailable.');
 checkMerge(!isset($summary['activities'][0]['raw_payload']), 'Merge choices must not expose raw payloads.');
+checkMerge(count(garminMergeFetch($conn, 123, array(4, 5), false)) === 2,
+    'Another runner must be able to merge their own activities.');
 expectMergeFailure(function () use ($conn) { garminMergeFetch($conn, 18600094, array(1, 3), false); });
 expectMergeFailure(function () use ($conn) { garminMergeFetch($conn, 18600094, array(1, 4), false); });
+expectMergeFailure(function () use ($conn) { garminMergeFetch($conn, 123, array(1, 4), false); });
 $conn->exec("UPDATE tl_garmin_pending_workouts SET garmin_activity_id = 'apple_x' WHERE id = 2");
 expectMergeFailure(function () use ($conn) { garminMergeFetch($conn, 18600094, array(1, 2), false); });
 $conn->exec("UPDATE tl_garmin_pending_workouts SET status = 'approved' WHERE id = 2");
