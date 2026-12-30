@@ -18,5 +18,19 @@ function getEventComment() {
         die(getErrorStatusWithDummyData("הטקסט ארוך מדי"));
     }
 
+    // שליחת התרעה אוטומטית בסיום השמירה (אך ורק אם בעל האימון בחר להדליק התרעות בהעדפות האישיות שלו)
+    if (is_object($eventComment) && !empty($eventComment->event_id) && empty($eventComment->id)) {
+        $targetEventId = (int)$eventComment->event_id;
+        register_shutdown_function(function () use ($targetEventId) {
+            $notifCommon = __DIR__ . '/notifications_common.php';
+            if (is_file($notifCommon)) {
+                require_once $notifCommon;
+                if (function_exists('rlNotifyOnNewWorkoutComment')) {
+                    rlNotifyOnNewWorkoutComment($targetEventId);
+                }
+            }
+        });
+    }
+
     return $eventComment;
 }
