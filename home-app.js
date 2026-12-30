@@ -1,19 +1,23 @@
 (function () {
     try {
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
         var navEntries = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation') : [];
         var isReload = (navEntries && navEntries[0] && navEntries[0].type === 'reload') ||
                        (window.performance && performance.navigation && performance.navigation.type === 1);
+        var forceTop = function () {
+            try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (_e) { window.scrollTo(0, 0); }
+            if (document.documentElement) document.documentElement.scrollTop = 0;
+            if (document.body) document.body.scrollTop = 0;
+        };
         if (isReload) {
-            if ('scrollRestoration' in history) {
-                history.scrollRestoration = 'manual';
-            }
-            if (window.location.hash) {
+            if (window.location.hash && history.replaceState) {
                 history.replaceState(null, '', window.location.pathname + window.location.search);
             }
-            window.scrollTo(0, 0);
-            document.addEventListener('DOMContentLoaded', function () {
-                window.scrollTo(0, 0);
-            });
+            forceTop();
+            document.addEventListener('DOMContentLoaded', forceTop);
+            window.addEventListener('load', function () { forceTop(); setTimeout(forceTop, 50); });
         }
     } catch (_e) {}
 })();
