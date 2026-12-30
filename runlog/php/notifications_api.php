@@ -262,7 +262,7 @@ try {
         rlNotifJson(1, '');
     }
 
-    // 7. שליחת התרעת Push לבדיקה מיידית במכשיר
+    // 7. שליחת התראת Push לבדיקה מיידית במכשיר
     if ($action === 'send_test') {
         $sent = rlNotifDispatchPushToRunner($conn, $runnerId, array(
             'title' => '🔔 בדיקת התרעה • רצי הבירה',
