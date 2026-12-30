@@ -1797,6 +1797,7 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
     <a class="rl_adm_pop_item" data-adm-href="users.php" href="users.php" role="menuitem">
         <span>👥 ניהול משתמשים</span>
     </a>
+    
     <a class="rl_adm_pop_item" data-adm-href="security_dashboard.php" href="security_dashboard.php" role="menuitem">
         <span>🛡️ דשבורד אבטחה</span>
     </a>
@@ -2474,6 +2475,243 @@ button.rl_np_pill_btn.is-unmute {
                     window.pollCommentNotifications();
                 }
             }, 90000);
+        }
+    });
+})();
+</script>
+<?php } ?>
+<style>
+/* 1. תיקון דריסת הכפתורים בסרגל העליון במובייל */
+@media screen and (max-width: 860px) {
+    #header #header_graphics {
+        padding-top: 96px !important;
+    }
+    #header #shared_home_link.home_link {
+        top: 10px !important;
+        right: 12px !important;
+        left: auto !important;
+    }
+    #header .user_top_controls {
+        position: absolute !important;
+        top: 54px !important;
+        left: 10px !important;
+        right: 10px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+        z-index: 25;
+    }
+    #header .user_top_controls .logged_runner_name {
+        display: none !important;
+    }
+    #header a.rl_admin_top_pill,
+    #header #logout {
+        padding: 4px 10px !important;
+        font-size: 12px !important;
+        white-space: nowrap !important;
+    }
+}
+
+/* 2. תיקון כיווץ הטקסט בבאנרים העליונים (כיבוד / Garmin / תגובות) במובייל */
+@media screen and (max-width: 640px) {
+    .rl_garmin_bubble,
+    .rl_refreshment_banner {
+        padding: 12px 14px !important;
+        gap: 8px !important;
+    }
+    .rl_garmin_badge,
+    .rl_refreshment_badge,
+    .rl_garmin_merge_check {
+        order: 1;
+    }
+    .rl_garmin_dismiss {
+        order: 1;
+        margin-right: auto;
+    }
+    .rl_garmin_text,
+    .rl_refreshment_msg {
+        order: 2;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        font-size: 14.5px !important;
+    }
+    .rl_refreshment_link,
+    .rl_swap_banner_approve,
+    .rl_swap_banner_reject {
+        order: 3;
+    }
+    #rl_notif_popover {
+        position: fixed !important;
+        top: 94px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+}
+</style>
+
+<?php if ($admin) { ?>
+<div id="rl_admin_notifs_modal" style="display:none; position:fixed; inset:0; z-index:100020; background:rgba(15,7,30,0.72); align-items:center; justify-content:center; padding:14px; box-sizing:border-box; direction:rtl; text-align:right; font-family:'Assistant',sans-serif;" onclick="if(event.target===this) $(this).hide();">
+    <div style="width:100%; max-width:680px; max-height:90vh; background:#ffffff; color:#1e1035; border-radius:20px; border:1.5px solid #d8b4fe; box-shadow:0 24px 60px rgba(0,0,0,0.4); display:flex; flex-direction:column; overflow:hidden;">
+        <div style="background:linear-gradient(135deg,#1a0b2e 0%,#5b21b6 55%,#d91b82 100%); color:#fff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+                <strong style="font-family:'Rubik',sans-serif; font-size:17px; font-weight:800;">🔔 ניהול התרעות תגובות למשתמשים</strong>
+                <div style="font-size:12px; color:#e9d5ff; font-weight:600;">הדלקה וכיבוי של התרעות בראש העמוד ו-Push לנייד עבור חברי הקבוצה</div>
+            </div>
+            <button type="button" onclick="$('#rl_admin_notifs_modal').hide();" style="width:30px; height:30px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background:rgba(255,255,255,0.15); color:#fff; font-weight:800; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="padding:12px 16px; background:#faf5ff; border-bottom:1px solid #ede9fe; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <input type="text" id="rl_adm_notif_search" placeholder="חיפוש מתאמן לפי שם..." oninput="window.filterAdminNotifUsers();" style="flex:1; min-width:170px; height:34px; padding:4px 11px; border-radius:10px; border:1.5px solid #d8b4fe; background:#fff; font-family:'Assistant',sans-serif; font-size:13.5px; font-weight:700;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="rl_np_pill_btn" onclick="window.adminBulkNotifs('enable_inapp_all');">🔔 הדלק באנר באתר לכולם</button>
+                <button type="button" class="rl_np_pill_btn is-unmute" onclick="window.adminBulkNotifs('disable_all');">🔕 כבה התרעות לכולם</button>
+            </div>
+        </div>
+
+        <div id="rl_adm_notif_users_list" style="padding:10px 14px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:7px;">
+            <div style="padding:20px; text-align:center; color:#64748b; font-weight:700;">טוען רשימת משתמשים...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var admUsersCache = [];
+
+    function escAdm(s) { return $('<div>').text(String(s || '')).html(); }
+
+    function renderAdminNotifUsers() {
+        var q = $.trim($('#rl_adm_notif_search').val() || '').toLowerCase();
+        var $box = $('#rl_adm_notif_users_list').empty();
+        var shown = 0;
+
+        $.each(admUsersCache, function (_, u) {
+            var nm = String(u.member_name || '');
+            if (q && nm.toLowerCase().indexOf(q) === -1) return;
+            shown++;
+
+            var isOn = Number(u.master_enabled) === 1;
+            var statusHtml = !isOn
+                ? '<span style="padding:1px 8px; border-radius:999px; background:#f1f5f9; color:#64748b; font-size:11px; font-weight:800;">כבוי</span>'
+                : (u.is_muted_now
+                    ? '<span style="padding:1px 8px; border-radius:999px; background:#fce7f3; color:#be185d; font-size:11px; font-weight:800;">מושתק עד ' + escAdm(u.muted_short) + '</span>'
+                    : '<span style="padding:1px 8px; border-radius:999px; background:#dcfce7; color:#166534; font-size:11px; font-weight:800;">פעיל ✓</span>');
+
+            var devBadge = Number(u.push_devices) > 0
+                ? '<span style="font-size:11px; font-weight:700; color:#0284c7;">📱 ' + u.push_devices + ' מכשיר מחובר</span>'
+                : '<span style="font-size:11px; font-weight:600; color:#94a3b8;">ללא מכשיר Push רשום</span>';
+
+            var $row = $('<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:12px; border:1px solid ' + (isOn ? '#d8b4fe' : '#e2e8f0') + '; background:' + (isOn ? '#fdfaff' : '#ffffff') + ';"></div>');
+
+            var $leftInfo = $('<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:170px;"></div>');
+            $leftInfo.append('<strong style="font-size:14px; color:#1e1035;">' + escAdm(nm) + '</strong>');
+            $leftInfo.append(statusHtml);
+            $leftInfo.append(devBadge);
+
+            var $controls = $('<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"></div>');
+
+            var $chkMaster = $('<input type="checkbox">').prop('checked', isOn);
+            var $chkInApp  = $('<input type="checkbox">').prop('checked', isOn && Number(u.in_app_enabled) === 1);
+            var $chkPush   = $('<input type="checkbox">').prop('checked', isOn && Number(u.push_enabled) === 1);
+
+            function saveRow(mVal, iaVal, pVal, clrMute) {
+                $.post('php/notifications_api.php', {
+                    action: 'admin_set_user_prefs',
+                    target_runner_id: u.runner_id,
+                    master_enabled: mVal ? 1 : 0,
+                    in_app_enabled: iaVal ? 1 : 0,
+                    push_enabled: pVal ? 1 : 0,
+                    clear_mute: clrMute ? 1 : 0
+                }, function (res) {
+                    if (res && res.status && Number(res.status.ecode) === 1 && res.data && res.data.user) {
+                        $.extend(u, res.data.user);
+                        renderAdminNotifUsers();
+                        if (typeof window.pollCommentNotifications === 'function') window.pollCommentNotifications();
+                    }
+                }, 'json');
+            }
+
+            $chkMaster.on('change', function () {
+                if (this.checked) {
+                    var ia = $chkInApp.is(':checked') || !$chkPush.is(':checked');
+                    saveRow(1, ia ? 1 : 0, $chkPush.is(':checked') ? 1 : 0, 1);
+                } else {
+                    saveRow(0, 0, 0, 1);
+                }
+            });
+            $chkInApp.on('change', function () {
+                var ia = this.checked ? 1 : 0;
+                var p = $chkPush.is(':checked') ? 1 : 0;
+                saveRow((ia || p) ? 1 : 0, ia, p, 0);
+            });
+            $chkPush.on('change', function () {
+                var p = this.checked ? 1 : 0;
+                var ia = $chkInApp.is(':checked') ? 1 : 0;
+                saveRow((ia || p) ? 1 : 0, ia, p, 0);
+            });
+
+            $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:800; color:#2e1065; cursor:pointer;"></label>').append($chkMaster, '<span>פעיל</span>'));
+            $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;"></label>').append($chkInApp, '<span>🖥️ באתר</span>'));
+            $controls.append($('<label style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;"></label>').append($chkPush, '<span>📱 Push</span>'));
+
+            if (u.is_muted_now) {
+                var $unmute = $('<button type="button" class="rl_np_pill_btn is-unmute">בטל השתקה</button>').on('click', function () {
+                    saveRow(u.master_enabled, u.in_app_enabled, u.push_enabled, 1);
+                });
+                $controls.append($unmute);
+            }
+
+            $row.append($leftInfo, $controls);
+            $box.append($row);
+        });
+
+        if (!shown) {
+            $box.html('<div style="padding:18px; text-align:center; color:#64748b; font-weight:700;">לא נמצאו מתאמנים התואמים לחיפוש.</div>');
+        }
+    }
+
+    window.filterAdminNotifUsers = renderAdminNotifUsers;
+
+    window.loadAdminNotifUsers = function () {
+        $.getJSON('php/notifications_api.php', { action: 'admin_list_users', _: Date.now() }, function (res) {
+            if (!res || !res.status || Number(res.status.ecode) !== 1 || !res.data) return;
+            admUsersCache = res.data.users || [];
+            renderAdminNotifUsers();
+        });
+    };
+
+    window.openAdminNotifsModal = function (ev) {
+        if (ev) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); }
+        $('#rl_admin_sys_popover, #rl_notif_popover').removeClass('is-open');
+        var $m = $('#rl_admin_notifs_modal');
+        if ($m.parent()[0] !== document.body) $('body').append($m);
+        $m.css('display', 'flex');
+        window.loadAdminNotifUsers();
+    };
+
+    window.adminBulkNotifs = function (mode) {
+        var confirmTxt = (mode === 'enable_inapp_all')
+            ? 'להדליק את ההתרעות בראש העמוד לכל חברי המועדון?'
+            : 'לכבות את כל ההתרעות לכל חברי המועדון?';
+        if (!confirm(confirmTxt)) return;
+        $.post('php/notifications_api.php', { action: 'admin_bulk_set', mode: mode }, function (res) {
+            if (res && res.status && Number(res.status.ecode) === 1) {
+                window.loadAdminNotifUsers();
+                if (typeof window.pollCommentNotifications === 'function') window.pollCommentNotifications();
+            }
+        }, 'json');
+    };
+
+    // הוספת כפתור מהיר לפתיחת ניהול משתמשים גם בתוך חלונית הפעמון של האדמין
+    $(function () {
+        var $popHdr = $('#rl_notif_popover > div').first();
+        if ($popHdr.length && !$('#rl_np_open_adm_btn').length) {
+            var $admBtn = $('<button type="button" id="rl_np_open_adm_btn" class="rl_np_pill_btn is-header-btn" onclick="window.openAdminNotifsModal(event);">👥 ניהול למשתמשים</button>');
+            $popHdr.append($admBtn);
         }
     });
 })();
