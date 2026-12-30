@@ -271,7 +271,7 @@ gtag('config', 'G-T5V02YCFG6');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./site.css?v=20261231">
+<link rel="stylesheet" href="./site.css?v=20261231b">
 
 <style>
 html,body{max-width:100%;overflow-x:clip}
@@ -315,6 +315,7 @@ body{font-family:"Assistant","Heebo",sans-serif;background:#faf8ff;color:#1e1b4b
             </a>
 
             <div id="singleHeaderActions" class="flex items-center gap-2 sm:gap-3 shrink-0 whitespace-nowrap">
+                <a href="https://cp-runners.com/jerusalem-marathon-2027.html" class="px-2.5 sm:px-3.5 py-2 rounded-full bg-amber-400/20 hover:bg-amber-400 border border-amber-300/35 text-amber-200 hover:text-[#1E1035] text-xs sm:text-sm font-extrabold transition"><span class="sm:hidden">🏁 י-ם 2027</span><span class="hidden sm:inline">🏁 מרתון ירושלים 2027</span></a>
                 <a href="./articles.html" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold transition">
                     <span class="sm:hidden">📚 כל המאמרים</span><span class="hidden sm:inline">📚 לכל המאמרים במגזין</span>
                 </a>
