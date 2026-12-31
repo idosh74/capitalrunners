@@ -146,6 +146,36 @@
 ?>
 
 <?php
+    $hdr_rl_signed_tok = '';
+    if (!empty($runner_id) && (int)$runner_id > 0) {
+        $authHelperPath = dirname(__DIR__) . '/php/nutrition_auth_helper.php';
+        if (file_exists($authHelperPath)) {
+            require_once $authHelperPath;
+            if (function_exists('nutIssueSignedRunnerToken')) {
+                $hdr_rl_signed_tok = nutIssueSignedRunnerToken((int)$runner_id);
+            }
+        }
+    }
+?>
+<?php if ($hdr_rl_signed_tok !== '') { ?>
+<script type="text/javascript">
+(function () {
+    try {
+        var tok = <?php echo json_encode($hdr_rl_signed_tok); ?>;
+        document.cookie = "cpr_rl_auth=" + encodeURIComponent(tok) + "; path=/; max-age=1209600; SameSite=Lax";
+        document.addEventListener("DOMContentLoaded", function () {
+            var lo = document.getElementById("logout");
+            if (lo) {
+                lo.addEventListener("click", function () {
+                    document.cookie = "cpr_rl_auth=; path=/; max-age=0; SameSite=Lax";
+                });
+            }
+        });
+    } catch (_e) {}
+})();
+</script>
+<?php } ?>
+<?php
     $hdr_current_page_file = isset($_SERVER['SCRIPT_NAME']) ? basename($_SERVER['SCRIPT_NAME']) : 'dashboard.php';
 ?>
 <link rel="apple-touch-icon" sizes="180x180" href="php/app_icon.php?size=180&v=1">
@@ -489,7 +519,7 @@
                     <li><a id="shoes" href="shoes.php">הנעליים שלי</a></li>
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="pace_calculator" href="pace_calculator.php">מחשבון קצב</a></li>
-                    <li><a id="nutrition_tab" href="nutrition.php">תזונה וקלוריות</a></li>
+                    <li><a id="nutrition_tab" href="nutrition.php<?php echo ($hdr_rl_signed_tok !== '') ? ('?rl_auth=' . urlencode($hdr_rl_signed_tok)) : ''; ?>">תזונה וקלוריות</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
                     <?php if ($coach || $admin) { ?>
                         <li><a id="coach_radar_tab" href="coach_radar.php">מכ״ם מאמן</a></li>
@@ -663,7 +693,15 @@ a.rl_admin_top_pill.is-active-admin-page {
     #header #tabs ul.tabrow {
         max-width: 100% !important;
         box-sizing: border-box !important;
-        flex-wrap: nowrap !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+    }
+    @media screen and (max-width: 1260px) {
+        #header #tabs ul.tabrow li a {
+            padding-left: 9px !important;
+            padding-right: 9px !important;
+            font-size: 13px !important;
+        }
     }
 }
 
@@ -1941,7 +1979,7 @@ $(function() {
         'user_settings.php': 'הגדרות'
     };
     $('.tabrow li').each(function() {
-        if ($(this).children('a').attr('href') === page) {
+        if (String($(this).children('a').attr('href') || '').split('?')[0] === page) {
             $(this).addClass('selected');
             matched = true;
         }
