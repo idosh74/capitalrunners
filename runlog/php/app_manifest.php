@@ -17,6 +17,7 @@ $allowedPages = array(
     'shoes.php',
     'statistics.php',
     'pace_calculator.php',
+    'nutrition.php',
     'results.php',
     'coach_radar.php',
     'user_settings.php'
