@@ -700,6 +700,40 @@ function nutBuildRunnerRecommendations($profile, $dayEntries, $dayWorkouts, $wee
 /**
  * קריאה ל-Gemini REST API עבור ניתוח תמונת צלחת או תיאור מורכב (לחברי מועדון מחוברים בלבד, עד 30 ביום)
  */
+function nutExtractJsonObject($text) {
+    $text = trim((string)$text);
+    if ($text === '') return null;
+    if (preg_match('/```(?:json)?\s*([\s\S]*?)```/i', $text, $m)) {
+        $text = trim($m[1]);
+    }
+    $parsed = @json_decode($text, true);
+    if (is_array($parsed)) return $parsed;
+    $firstBrace = strpos($text, '{');
+    $lastBrace  = strrpos($text, '}');
+    if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace) {
+        $sub = substr($text, $firstBrace, $lastBrace - $firstBrace + 1);
+        $parsed2 = @json_decode($sub, true);
+        if (is_array($parsed2)) return $parsed2;
+    }
+    return null;
+}
+
+function nutHttpPostJson($url, $apiKey, $payloadArr) {
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 45);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, array(
+        'Content-Type: application/json',
+        'x-goog-api-key: ' . $apiKey
+    ));
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payloadArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $rawResp = @curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return array('code' => $httpCode, 'body' => $rawResp);
+}
+
 function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase64, $imageMime) {
     $quotaLimit = defined('RL_NUTRITION_DAILY_PHOTO_LIMIT') ? (int)RL_NUTRITION_DAILY_PHOTO_LIMIT : 30;
     $today = date('Y-m-d');
@@ -721,20 +755,60 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
             'API_NOT_CONFIGURED');
     }
 
-    $model = defined('RL_NUTRITION_GEMINI_MODEL') ? trim((string)RL_NUTRITION_GEMINI_MODEL) : 'gemini-2.5-flash-lite';
-    $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent?key=' . rawurlencode($apiKey);
+    if (!function_exists('curl_init')) {
+        nutRespond(false, array(), 'רכיב התקשורת בשרת אינו זמין — עבור לחיפוש/תיאור במנוע המהיר.', 'NO_CURL');
+    }
+
+    $primaryModel = defined('RL_NUTRITION_GEMINI_MODEL') && trim((string)RL_NUTRITION_GEMINI_MODEL) !== ''
+        ? trim((string)RL_NUTRITION_GEMINI_MODEL)
+        : 'gemini-4-hydrogen';
 
     $promptLines = array(
-        'אתה תזונאי ספורט מומחה בישראל. נתח את הארוחה והחזר JSON תקני בלבד לפי הסכימה.',
+        'אתה תזונאי ספורט מומחה בישראל. נתח את הארוחה והחזר אובייקט JSON תקני בלבד (ללא טקסט חופשי מחוץ ל-JSON).',
         'פרק לרכיבים בעברית, הערך כמות מציאותית למנה סטנדרטית בישראל (כולל שמן/רוטב סביר אם נראה או מקובל).',
-        'לכל רכיב החזר: name (שם בעברית), quantity (מספר חיובי), unit ("g" או "ml" או "unit"), unitLabel (בעברית כשיחידה היא "unit", אחרת null), calories (מספר שלם), proteinG, carbsG, fatG (בגרמים לכמות הרכיב).',
-        'החזר גם title קצר בעברית, totalCalories, proteinG, carbsG, fatG, lowCalories, highCalories, confidence ("low"/"medium"/"high") ו-assumptions (משפט קצר אחד בעברית).'
+        'מבנה ה-JSON הנדרש בדיוק:',
+        '{"title":"שם קצר בעברית","totalCalories":500,"proteinG":30,"carbsG":45,"fatG":15,"lowCalories":430,"highCalories":570,"confidence":"medium","assumptions":"משפט קצר אחד בעברית","items":[{"name":"שם הרכיב בעברית","quantity":150,"unit":"g","unitLabel":null,"calories":250,"proteinG":25,"carbsG":5,"fatG":10}]}',
+        'השדה unit חייב להיות אחד מ: "g", "ml", "unit" (וכאשר unit הוא "unit", מלא unitLabel בעברית כמו "יחידה" או "פרוסה").'
     );
     if ($description !== '') {
         $promptLines[] = 'תיאור/הערת המשתמש: ' . $description;
     }
+    $promptText = implode("\n", $promptLines);
 
-    $parts = array(array('text' => implode("\n", $promptLines)));
+    $responseSchema = array(
+        'type'       => 'OBJECT',
+        'required'   => array('title', 'items', 'totalCalories', 'proteinG', 'carbsG', 'fatG', 'lowCalories', 'highCalories', 'confidence', 'assumptions'),
+        'properties' => array(
+            'title'         => array('type' => 'STRING'),
+            'totalCalories' => array('type' => 'INTEGER'),
+            'proteinG'      => array('type' => 'NUMBER'),
+            'carbsG'        => array('type' => 'NUMBER'),
+            'fatG'          => array('type' => 'NUMBER'),
+            'lowCalories'   => array('type' => 'INTEGER'),
+            'highCalories'  => array('type' => 'INTEGER'),
+            'confidence'    => array('type' => 'STRING', 'enum' => array('low', 'medium', 'high')),
+            'assumptions'   => array('type' => 'STRING'),
+            'items'         => array(
+                'type'  => 'ARRAY',
+                'items' => array(
+                    'type'       => 'OBJECT',
+                    'required'   => array('name', 'quantity', 'unit', 'calories', 'proteinG', 'carbsG', 'fatG'),
+                    'properties' => array(
+                        'name'      => array('type' => 'STRING'),
+                        'quantity'  => array('type' => 'NUMBER'),
+                        'unit'      => array('type' => 'STRING', 'enum' => array('g', 'ml', 'unit')),
+                        'unitLabel' => array('type' => 'STRING', 'nullable' => true),
+                        'calories'  => array('type' => 'INTEGER'),
+                        'proteinG'  => array('type' => 'NUMBER'),
+                        'carbsG'    => array('type' => 'NUMBER'),
+                        'fatG'      => array('type' => 'NUMBER')
+                    )
+                )
+            )
+        )
+    );
+
+    $parts = array(array('text' => $promptText));
     if ($mode === 'photo') {
         $parts[] = array(
             'inline_data' => array(
@@ -744,61 +818,49 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
         );
     }
 
-    $payload = array(
-        'contents' => array(
-            array('parts' => $parts)
-        ),
+    $genPayload = array(
+        'contents' => array(array('parts' => $parts)),
         'generationConfig' => array(
             'temperature'      => 0.2,
             'responseMimeType' => 'application/json',
-            'responseSchema'   => array(
-                'type'       => 'OBJECT',
-                'required'   => array('title', 'items', 'totalCalories', 'proteinG', 'carbsG', 'fatG', 'lowCalories', 'highCalories', 'confidence', 'assumptions'),
-                'properties' => array(
-                    'title'         => array('type' => 'STRING'),
-                    'totalCalories' => array('type' => 'INTEGER'),
-                    'proteinG'      => array('type' => 'NUMBER'),
-                    'carbsG'        => array('type' => 'NUMBER'),
-                    'fatG'          => array('type' => 'NUMBER'),
-                    'lowCalories'   => array('type' => 'INTEGER'),
-                    'highCalories'  => array('type' => 'INTEGER'),
-                    'confidence'    => array('type' => 'STRING', 'enum' => array('low', 'medium', 'high')),
-                    'assumptions'   => array('type' => 'STRING'),
-                    'items'         => array(
-                        'type'  => 'ARRAY',
-                        'items' => array(
-                            'type'       => 'OBJECT',
-                            'required'   => array('name', 'quantity', 'unit', 'calories', 'proteinG', 'carbsG', 'fatG'),
-                            'properties' => array(
-                                'name'      => array('type' => 'STRING'),
-                                'quantity'  => array('type' => 'NUMBER'),
-                                'unit'      => array('type' => 'STRING', 'enum' => array('g', 'ml', 'unit')),
-                                'unitLabel' => array('type' => 'STRING', 'nullable' => true),
-                                'calories'  => array('type' => 'INTEGER'),
-                                'proteinG'  => array('type' => 'NUMBER'),
-                                'carbsG'    => array('type' => 'NUMBER'),
-                                'fatG'      => array('type' => 'NUMBER')
-                            )
-                        )
-                    )
-                )
-            )
+            'responseSchema'   => $responseSchema
         )
     );
 
-    if (!function_exists('curl_init')) {
-        nutRespond(false, array(), 'רכיב התקשורת בשרת אינו זמין — עבור לחיפוש/תיאור במנוע המהיר.', 'NO_CURL');
+    // ניסיון 1: generateContent התקני עם המודל הראשי (gemini-4-hydrogen) וכותרת x-goog-api-key (תואם למפתחות AQ.*)
+    $genUrlPrimary = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($primaryModel) . ':generateContent';
+    $resp = nutHttpPostJson($genUrlPrimary, $apiKey, $genPayload);
+
+    // ניסיון 2: אם המודל מוגש דרך נקודת הקצה החדשה /v1beta/interactions (כמו בדוגמת ה-cURL של AI Studio)
+    if ($resp['code'] === 404 || $resp['code'] === 400) {
+        $interInput = ($mode === 'photo')
+            ? array(
+                array('type' => 'text', 'text' => $promptText),
+                array('type' => 'image', 'mime_type' => $imageMime, 'data' => $imageBase64)
+            )
+            : $promptText;
+        $interPayload = array(
+            'model' => $primaryModel,
+            'input' => $interInput,
+            'generation_config' => array(
+                'temperature'        => 0.2,
+                'response_mime_type' => 'application/json'
+            )
+        );
+        $respInter = nutHttpPostJson('https://generativelanguage.googleapis.com/v1beta/interactions', $apiKey, $interPayload);
+        if ($respInter['code'] >= 200 && $respInter['code'] < 300) {
+            $resp = $respInter;
+        } elseif ($respInter['code'] === 429) {
+            $resp = $respInter;
+        } elseif ($primaryModel !== 'gemini-2.5-flash-lite') {
+            // ניסיון 3: גיבוי אוטומטי ל-gemini-2.5-flash-lite
+            $fallbackUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
+            $resp = nutHttpPostJson($fallbackUrl, $apiKey, $genPayload);
+        }
     }
 
-    $ch = curl_init($endpoint);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 45);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json'));
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    $rawResp = @curl_exec($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    $httpCode = (int)$resp['code'];
+    $rawResp  = $resp['body'];
 
     // נפילה רכה אם המכסה החינמית של Google AI Studio הסתיימה להיום (429 / RESOURCE_EXHAUSTED)
     if ($httpCode === 429 || ($rawResp && strpos($rawResp, 'RESOURCE_EXHAUSTED') !== false)) {
@@ -814,10 +876,30 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
     }
 
     $decoded = @json_decode($rawResp, true);
-    $candText = isset($decoded['candidates'][0]['content']['parts'][0]['text'])
-        ? trim((string)$decoded['candidates'][0]['content']['parts'][0]['text'])
-        : '';
-    $est = $candText !== '' ? @json_decode($candText, true) : null;
+    $candText = '';
+    if (isset($decoded['candidates'][0]['content']['parts'])) {
+        foreach ($decoded['candidates'][0]['content']['parts'] as $pt) {
+            if (isset($pt['text'])) {
+                $candText .= $pt['text'];
+            }
+        }
+    } elseif (isset($decoded['outputs']) && is_array($decoded['outputs'])) {
+        foreach ($decoded['outputs'] as $outItem) {
+            if (isset($outItem['text'])) {
+                $candText .= $outItem['text'];
+            } elseif (isset($outItem['content']['parts'])) {
+                foreach ($outItem['content']['parts'] as $pt) {
+                    if (isset($pt['text'])) $candText .= $pt['text'];
+                }
+            }
+        }
+    } elseif (isset($decoded['output']['text'])) {
+        $candText = (string)$decoded['output']['text'];
+    } elseif (isset($decoded['text'])) {
+        $candText = (string)$decoded['text'];
+    }
+
+    $est = nutExtractJsonObject($candText);
 
     if (!is_array($est) || empty($est['items']) || !is_array($est['items'])) {
         nutRespond(false, array(),
