@@ -16,6 +16,9 @@ date_default_timezone_set('Asia/Jerusalem');
 if (file_exists(__DIR__ . '/nutrition_config.php')) {
     require_once __DIR__ . '/nutrition_config.php';
 }
+if (file_exists(__DIR__ . '/nutrition_auth_helper.php')) {
+    require_once __DIR__ . '/nutrition_auth_helper.php';
+}
 
 // חיבור למסד הנתונים וניסיון עדין לטעינת סשן המשתמש של RunLog (ללא חסימת אורחים מהעמוד הראשי!)
 if (file_exists(__DIR__ . '/db_secure_connect.php')) {
@@ -87,102 +90,10 @@ function nutGetColumns($conn, $tableName) {
  * זיהוי משתמש מחובר ל-RunLog (בלי לזרוק 403 לאורחים כדי שהעמוד יהיה פתוח לכולם!)
  */
 function nutDetectLoggedRunner($conn) {
-    global $memberAuthentication;
-    $runnerId = 0;
-
-    if (session_status() === PHP_SESSION_NONE) {
-        @session_start();
+    if (function_exists('nutResolveRunnerSession')) {
+        return nutResolveRunnerSession($conn);
     }
-
-    if (isset($memberAuthentication) && is_object($memberAuthentication) && method_exists($memberAuthentication, 'getMemberId')) {
-        $runnerId = (int)$memberAuthentication->getMemberId();
-    }
-
-    if ($runnerId <= 0 && !empty($_SESSION)) {
-        foreach (array('member_id', 'runner_id', 'user_id', 'logged_runner_id', 'memberId', 'id') as $k) {
-            if (!empty($_SESSION[$k]) && is_numeric($_SESSION[$k]) && (int)$_SESSION[$k] > 0) {
-                $runnerId = (int)$_SESSION[$k];
-                break;
-            }
-        }
-        // בדיקה אם אובייקט אימות שמור בתוך $_SESSION
-        if ($runnerId <= 0) {
-            foreach ($_SESSION as $sv) {
-                if (is_object($sv) && method_exists($sv, 'getMemberId')) {
-                    $cand = (int)$sv->getMemberId();
-                    if ($cand > 0) { $runnerId = $cand; break; }
-                }
-            }
-        }
-    }
-
-    // ניסיון עדין דרך authentication.php אם קיים בתיקייה ועדיין לא זוהה
-    if ($runnerId <= 0 && file_exists(__DIR__ . '/authentication.php')) {
-        try {
-            require_once __DIR__ . '/authentication.php';
-            if (isset($memberAuthentication) && is_object($memberAuthentication) && method_exists($memberAuthentication, 'getMemberId')) {
-                $runnerId = (int)$memberAuthentication->getMemberId();
-            } elseif (class_exists('MemberAuthentication')) {
-                $authObj = new MemberAuthentication();
-                if (method_exists($authObj, 'isAuthenticated') && $authObj->isAuthenticated() && method_exists($authObj, 'getMemberId')) {
-                    $runnerId = (int)$authObj->getMemberId();
-                }
-            }
-        } catch (Throwable $ignore) {
-        } catch (Exception $ignore) {}
-    }
-
-    if ($runnerId <= 0) {
-        return array('is_member' => false, 'runner_id' => 0, 'member_name' => '', 'age' => 0, 'weight' => 0);
-    }
-
-    // אימות שהמתאמן אכן קיים ופעיל בטבלת tl_runners ושליפת פרטים ראשוניים לחיסכון בהקלדה!
-    try {
-        $rCols = nutGetColumns($conn, 'tl_runners');
-        $sel = array('id', 'member_name');
-        if (isset($rCols['birthday'])) $sel[] = 'birthday';
-        if (isset($rCols['m_show_profile'])) $sel[] = 'm_show_profile';
-
-        $st = $conn->prepare("SELECT " . implode(', ', $sel) . " FROM tl_runners WHERE id = :id LIMIT 1");
-        $st->execute(array(':id' => $runnerId));
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            return array('is_member' => false, 'runner_id' => 0, 'member_name' => '', 'age' => 0, 'weight' => 0);
-        }
-
-        $age = 0;
-        if (!empty($row['birthday']) && $row['birthday'] !== '0000-00-00') {
-            $bTs = strtotime($row['birthday']);
-            if ($bTs !== false && $bTs > strtotime('1925-01-01')) {
-                $age = (int)floor((time() - $bTs) / (365.25 * 86400));
-                if ($age < 12 || $age > 99) $age = 0;
-            }
-        }
-
-        // אם המתאמן הזין בעבר משקל באחד האימונים ב-tl_events — נזהה אוטומטית כמשקל פתיחה!
-        $lastWeight = 0;
-        if (nutTableExists($conn, 'tl_events')) {
-            $eCols = nutGetColumns($conn, 'tl_events');
-            if (isset($eCols['weight'])) {
-                $stW = $conn->prepare("SELECT weight FROM tl_events WHERE runner_id = :rid AND weight >= 35 AND weight <= 200 ORDER BY run_date DESC, id DESC LIMIT 1");
-                $stW->execute(array(':rid' => $runnerId));
-                $wVal = $stW->fetchColumn();
-                if ($wVal !== false && (float)$wVal > 0) {
-                    $lastWeight = round((float)$wVal, 1);
-                }
-            }
-        }
-
-        return array(
-            'is_member'   => true,
-            'runner_id'   => $runnerId,
-            'member_name' => trim((string)$row['member_name']),
-            'age'         => $age,
-            'weight'      => $lastWeight
-        );
-    } catch (Exception $e) {
-        return array('is_member' => true, 'runner_id' => $runnerId, 'member_name' => '', 'age' => 0, 'weight' => 0);
-    }
+    return array('is_member' => false, 'runner_id' => 0, 'member_name' => '', 'age' => 0, 'weight' => 0);
 }
 
 function nutResolveOwnerKey($conn, &$runnerMeta, $reqBody = array()) {
@@ -349,13 +260,17 @@ function nutLoadOrCreateProfile($conn, $ownerKey, $runnerMeta) {
     $st->execute(array(':ok' => $ownerKey));
     $row = $st->fetch(PDO::FETCH_ASSOC);
 
+    $isMember = !empty($runnerMeta['is_member']) && (int)$runnerMeta['runner_id'] > 0;
+    $memberRealName = isset($runnerMeta['member_name']) ? trim((string)$runnerMeta['member_name']) : '';
+
     if (!$row) {
-        $initName   = !empty($runnerMeta['member_name']) ? $runnerMeta['member_name'] : '';
+        $initName   = $memberRealName;
         $initAge    = (!empty($runnerMeta['age']) && $runnerMeta['age'] >= 14) ? (int)$runnerMeta['age'] : 36;
         $initWeight = (!empty($runnerMeta['weight']) && $runnerMeta['weight'] >= 35) ? (float)$runnerMeta['weight'] : 72.0;
         $initHeight = 174.0;
         $initBmr    = nutCalcBmr('male', $initWeight, $initHeight, $initAge);
         $initTarget = $initBmr + 400;
+        $initOnb    = $isMember ? 1 : 0; // מתאמן מחובר מהיומן מזוהה אוטומטית ואינו מתבקש להקליד שם!
 
         $b1 = (int)round($initTarget * 0.27);
         $b2 = (int)round($initTarget * 0.06);
@@ -371,7 +286,7 @@ function nutLoadOrCreateProfile($conn, $ownerKey, $runnerMeta) {
                  dinner_budget, night_snack_budget, steps_goal, auto_adjust_workouts, onboarded)
             VALUES
                 (:ok, :rid, :nm, 'male', :age, :wt, NULL, :ht, 'maintain',
-                 :dt, :bb, :m1, :m2, :m3, :m4, :m5, :m6, 10000, 1, 0)
+                 :dt, :bb, :m1, :m2, :m3, :m4, :m5, :m6, 10000, 1, :onb)
         ");
         $stIns->execute(array(
             ':ok'  => $ownerKey,
@@ -387,10 +302,31 @@ function nutLoadOrCreateProfile($conn, $ownerKey, $runnerMeta) {
             ':m3'  => $b3,
             ':m4'  => $b4,
             ':m5'  => $b5,
-            ':m6'  => $b6
+            ':m6'  => $b6,
+            ':onb' => $initOnb
         ));
         $st->execute(array(':ok' => $ownerKey));
         $row = $st->fetch(PDO::FETCH_ASSOC);
+    } elseif ($isMember) {
+        // אם פרופיל של חבר מועדון נוצר בעבר ללא שם או עם onboarded=0 — נסנכרן אוטומטית מהיומן!
+        $existingName = trim(nutDecode4Byte((string)$row['profile_name']));
+        $needSync = ((int)$row['onboarded'] === 0) || ($existingName === '' && $memberRealName !== '') || ((int)$row['runner_id'] <= 0);
+        if ($needSync) {
+            $finalName = ($existingName !== '') ? $existingName : $memberRealName;
+            $finalAge  = ((int)$row['age'] === 35 || (int)$row['age'] === 36) && !empty($runnerMeta['age']) ? (int)$runnerMeta['age'] : (int)$row['age'];
+            $conn->prepare("
+                UPDATE tl_nutrition_profiles
+                SET runner_id = :rid, profile_name = :nm, age = :ag, onboarded = 1
+                WHERE owner_key = :ok
+            ")->execute(array(
+                ':rid' => (int)$runnerMeta['runner_id'],
+                ':nm'  => nutEncode4Byte($finalName),
+                ':ag'  => $finalAge,
+                ':ok'  => $ownerKey
+            ));
+            $st->execute(array(':ok' => $ownerKey));
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+        }
     }
 
     return array(
@@ -437,12 +373,13 @@ function nutWorkoutKcal($sportType, $intensity, $durationMin, $distanceKm, $weig
     return (int)round($m * (float)$weightKg * ((float)$durationMin / 60.0));
 }
 
-function nutMapRunlogEventToWorkout($evRow, $weightKg) {
+function nutMapRunlogEventToWorkout($evRow, $weightKg, $lang = 'he') {
     $rt = (int)$evRow['run_type_id'];
     if ($rt === 10 || $rt === 11) {
         return null; // אימון שבוטל או יום מנוחה
     }
-    $typeNames = array(
+    $isEn = ($lang === 'en');
+    $typeNamesHe = array(
         1  => 'ריצה קלה',
         2  => 'ריצת קצב בינוני',
         3  => 'אימון הפוגות',
@@ -458,7 +395,24 @@ function nutMapRunlogEventToWorkout($evRow, $weightKg) {
         15 => 'קרוספיט',
         16 => 'פילאטיס מכשירים'
     );
-    $label = isset($typeNames[$rt]) ? $typeNames[$rt] : 'אימון מיומן הריצה';
+    $typeNamesEn = array(
+        1  => 'Easy Run',
+        2  => 'Moderate Run',
+        3  => 'Track Intervals',
+        4  => 'Tempo Run',
+        5  => 'Hill Workout',
+        6  => 'Long Run',
+        7  => 'Fartlek',
+        8  => 'Race',
+        9  => 'Cross-Training',
+        12 => 'Trail Run',
+        13 => 'Strength Workout',
+        14 => 'Swimming',
+        15 => 'CrossFit',
+        16 => 'Equipment Pilates'
+    );
+    $map = $isEn ? $typeNamesEn : $typeNamesHe;
+    $label = isset($map[$rt]) ? $map[$rt] : ($isEn ? 'RunLog Workout' : 'אימון מיומן הריצה');
 
     $sport = 'run';
     $intensity = 'moderate';
@@ -489,7 +443,7 @@ function nutMapRunlogEventToWorkout($evRow, $weightKg) {
     $kcal = nutWorkoutKcal($sport, $intensity, $durMin, ($sport === 'run' ? $distVal : null), $weightKg);
 
     return array(
-        'id'          => -1 * (int)$evRow['id'], // מזהה שלילי מסמן אימון אוטומטי מ-RunLog
+        'id'          => -1 * (int)$evRow['id'],
         'runlog_id'   => (int)$evRow['id'],
         'date'        => (string)$evRow['run_day'],
         'type'        => $sport,
@@ -504,7 +458,7 @@ function nutMapRunlogEventToWorkout($evRow, $weightKg) {
     );
 }
 
-function nutFetchRunlogWorkoutsRange($conn, $runnerId, $fromDate, $toDate, $weightKg) {
+function nutFetchRunlogWorkoutsRange($conn, $runnerId, $fromDate, $toDate, $weightKg, $lang = 'he') {
     $runnerId = (int)$runnerId;
     if ($runnerId <= 0 || !nutTableExists($conn, 'tl_events')) {
         return array();
@@ -524,7 +478,7 @@ function nutFetchRunlogWorkoutsRange($conn, $runnerId, $fromDate, $toDate, $weig
     $st->execute(array(':rid' => $runnerId, ':fd' => $fromDate, ':td' => $toDate));
     $out = array();
     while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
-        $mapped = nutMapRunlogEventToWorkout($r, $weightKg);
+        $mapped = nutMapRunlogEventToWorkout($r, $weightKg, $lang);
         if ($mapped !== null) {
             $out[] = $mapped;
         }
@@ -538,7 +492,8 @@ function nutMacroGrams($qty, $unit, $basisVal) {
     return round((float)$basisVal * $factor, 1);
 }
 
-function nutGetAiQuotaStatus($conn, $runnerMeta) {
+function nutGetAiQuotaStatus($conn, $runnerMeta, $lang = 'he') {
+    $isEn = ($lang === 'en');
     $limit = defined('RL_NUTRITION_DAILY_PHOTO_LIMIT') ? (int)RL_NUTRITION_DAILY_PHOTO_LIMIT : 30;
     $hasKey = (defined('RL_NUTRITION_GEMINI_API_KEY') && trim((string)RL_NUTRITION_GEMINI_API_KEY) !== '');
     if (!$runnerMeta['is_member'] || (int)$runnerMeta['runner_id'] <= 0) {
@@ -548,7 +503,9 @@ function nutGetAiQuotaStatus($conn, $runnerMeta) {
             'daily_limit'    => $limit,
             'used_today'     => 0,
             'remaining'      => 0,
-            'reason_message' => 'ניתוח תמונת ארוחה ב-AI פתוח לחברי מועדון רצי הבירה המחוברים ליומן הריצות.'
+            'reason_message' => $isEn
+                ? 'AI meal photo analysis is available exclusively to Capital Runners members logged into RunLog.'
+                : 'ניתוח תמונת ארוחה ב-AI פתוח לחברי מועדון רצי הבירה המחוברים ליומן הריצות.'
         );
     }
     $today = date('Y-m-d');
@@ -564,25 +521,21 @@ function nutGetAiQuotaStatus($conn, $runnerMeta) {
         'used_today'     => $used,
         'remaining'      => $rem,
         'reason_message' => $rem <= 0
-            ? 'נגמרה המכסה היומית (30/30) — נא לחזור מחר או לעבור לחיפוש/תיאור במנוע המהיר.'
+            ? ($isEn
+                ? 'Daily AI quota reached (30/30) — please try again tomorrow or switch to the instant search/text estimator.'
+                : 'נגמרה המכסה היומית (30/30) — נא לחזור מחר או לעבור לחיפוש/תיאור במנוע המהיר.')
             : ''
     );
 }
 
-/**
- * מנוע המלצות חכם לרצים לפי סוג האימון היום, קילומטראז׳ 7 ימים אחרונים, יעד החלבון ומגמת המשקל
- */
-function nutBuildRunnerRecommendations($profile, $dayEntries, $dayWorkouts, $weeklyRunKm, $weightHistory) {
+function nutBuildRunnerRecommendations($profile, $dayEntries, $dayWorkouts, $weeklyRunKm, $weightHistory, $lang = 'he') {
+    $isEn   = ($lang === 'en');
     $weight = max(40.0, (float)$profile['weightKg']);
     $eaten  = 0;
     $protG  = 0.0;
-    $carbsG = 0.0;
-    $fatG   = 0.0;
     foreach ($dayEntries as $e) {
-        $eaten  += (int)$e['calories'];
-        $protG  += (float)($e['proteinG'] !== null ? $e['proteinG'] : 0);
-        $carbsG += (float)($e['carbsG'] !== null ? $e['carbsG'] : 0);
-        $fatG   += (float)($e['fatG'] !== null ? $e['fatG'] : 0);
+        $eaten += (int)$e['calories'];
+        $protG += (float)($e['proteinG'] !== null ? $e['proteinG'] : 0);
     }
 
     $todayRunKm = 0.0;
@@ -603,87 +556,102 @@ function nutBuildRunnerRecommendations($profile, $dayEntries, $dayWorkouts, $wee
         }
     }
 
-    // יעד חלבון לרצים: 1.6 עד 1.8 גרם לק"ג (או 1.8-2.0 בגירעון קלורי / עומס גבוה)
     $protFactor = ($profile['goalMode'] === 'lose' || $weeklyRunKm >= 70) ? 1.8 : 1.6;
     $proteinTargetG = (int)round($weight * $protFactor);
 
-    // יעד פחמימות מומלץ לפי עומס היום
     $carbFactor = 3.5;
-    if ($hasLongRun) {
-        $carbFactor = 6.0;
-    } elseif ($hasQuality || $todayRunKm >= 12.0) {
-        $carbFactor = 4.8;
-    } elseif ($todayRunKm <= 0 && $workoutBurn === 0) {
-        $carbFactor = 3.0;
-    }
+    if ($hasLongRun) $carbFactor = 6.0;
+    elseif ($hasQuality || $todayRunKm >= 12.0) $carbFactor = 4.8;
+    elseif ($todayRunKm <= 0 && $workoutBurn === 0) $carbFactor = 3.0;
     $carbsTargetG = (int)round($weight * $carbFactor);
 
     $tips = array();
 
-    // 1. תובנת אימון היום מיומן הריצה
     if ($hasLongRun) {
         $tips[] = array(
             'tone'  => 'purple',
             'icon'  => '🏃‍♂️',
-            'title' => 'יום ריצה ארוכה (' . round($todayRunKm, 1) . ' ק״מ) — דגש על מילוי גליקוגן והתאוששות',
-            'text'  => 'ביום של ארוכה מומלץ להחזיר פחמימות איכותיות וחלבון (כ-25–35 גרם חלבון בארוחה שאחרי הריצה) ולא לייצר גירעון קלורי חד מדי כדי לשמור על השרירים והמערכת החיסונית.'
+            'title' => $isEn
+                ? ('Long Run Day (' . round($todayRunKm, 1) . ' km) — Prioritize Glycogen & Recovery')
+                : ('יום ריצה ארוכה (' . round($todayRunKm, 1) . ' ק״מ) — דגש על מילוי גליקוגן והתאוששות'),
+            'text'  => $isEn
+                ? 'Replenish quality carbs alongside 25–35g of protein post-run, and avoid an aggressive calorie deficit today to protect muscle repair and immunity.'
+                : 'ביום של ארוכה מומלץ להחזיר פחמימות איכותיות וחלבון (כ-25–35 גרם חלבון בארוחה שאחרי הריצה) ולא לייצר גירעון קלורי חד מדי כדי לשמור על השרירים והמערכת החיסונית.'
         );
     } elseif ($hasQuality) {
         $tips[] = array(
             'tone'  => 'blue',
             'icon'  => '⚡',
-            'title' => 'יום אימון איכות / עצימות גבוהה',
-            'text'  => 'אימוני אינטרוולים, עליות וטמפו מרוקנים מאגרי גליקוגן מהר. כדאי לשלב מנת פחמימה זמינה וחלבון רזה בחלון ההתאוששות שאחרי האימון.'
+            'title' => $isEn ? 'Quality / High-Intensity Workout Day' : 'יום אימון איכות / עצימות גבוהה',
+            'text'  => $isEn
+                ? 'Track intervals, hills, and tempo sessions deplete glycogen rapidly. Pair accessible carbs with lean protein in your post-workout meal.'
+                : 'אימוני אינטרוולים, עליות וטמפו מרוקנים מאגרי גליקוגן מהר. כדאי לשלב מנת פחמימה זמינה וחלבון רזה בחלון ההתאוששות שאחרי האימון.'
         );
     } elseif ($weeklyRunKm >= 60) {
         $tips[] = array(
             'tone'  => 'purple',
             'icon'  => '📊',
-            'title' => 'עומס שבועי גבוה ביומן (' . round($weeklyRunKm, 1) . ' ק״מ ב-7 הימים האחרונים)',
-            'text'  => 'בקילומטראז׳ כזה הגוף זקוק לזמינות אנרגטית יציבה. שמור על גירעון מתון בלבד (עד 300–400 קק״ל ביום) כדי למנוע עייפות מצטברת ופציעות עומס.'
+            'title' => $isEn
+                ? ('High Weekly Volume (' . round($weeklyRunKm, 1) . ' km in the last 7 days)')
+                : ('עומס שבועי גבוה ביומן (' . round($weeklyRunKm, 1) . ' ק״מ ב-7 הימים האחרונים)'),
+            'text'  => $isEn
+                ? 'At this mileage, steady energy availability is key. Keep any deficit mild (max 300–400 kcal/day) to support recovery and prevent overuse injuries.'
+                : 'בקילומטראז׳ כזה הגוף זקוק לזמינות אנרגטית יציבה. שמור על גירעון מתון בלבד (עד 300–400 קק״ל ביום) כדי למנוע עייפות מצטברת ופציעות עומס.'
         );
     }
 
-    // 2. תובנת חלבון אישית
     $protLeft = $proteinTargetG - (int)round($protG);
     if ($eaten > 0 && $protLeft > 25) {
         $tips[] = array(
             'tone'  => 'teal',
             'icon'  => '💪',
-            'title' => 'יעד חלבון לרצים: ' . (int)round($protG) . ' מתוך ' . $proteinTargetG . ' גרם (' . $protFactor . ' ג׳/ק״ג)',
-            'text'  => 'חסרים עוד כ-' . $protLeft . ' גרם חלבון להיום לשיקום השריר. לדוגמה: גביע קוטג׳ 3% (~29 ג׳), קופסת טונה במים (~31 ג׳) או 150 גרם חזה עוף (~46 ג׳).'
+            'title' => $isEn
+                ? ('Runner Protein Target: ' . (int)round($protG) . ' / ' . $proteinTargetG . 'g (' . $protFactor . ' g/kg)')
+                : ('יעד חלבון לרצים: ' . (int)round($protG) . ' מתוך ' . $proteinTargetG . ' גרם (' . $protFactor . ' ג׳/ק״ג)'),
+            'text'  => $isEn
+                ? ('You need ~' . $protLeft . 'g more protein today for muscle recovery — e.g., 3% cottage cheese (~29g), canned tuna in water (~31g), or 150g chicken breast (~46g).')
+                : ('חסרים עוד כ-' . $protLeft . ' גרם חלבון להיום לשיקום השריר. לדוגמה: גביע קוטג׳ 3% (~29 ג׳), קופסת טונה במים (~31 ג׳) או 150 גרם חזה עוף (~46 ג׳).')
         );
     } elseif ($eaten > 0 && $protLeft <= 0) {
         $tips[] = array(
             'tone'  => 'green',
             'icon'  => '✅',
-            'title' => 'עמדת ביעד החלבון היומי (' . (int)round($protG) . ' גרם)!',
-            'text'  => 'כמות חלבון מצוינת לתמיכה בהתאוששות ובבניית השריר.'
+            'title' => $isEn
+                ? ('Daily Protein Goal Reached (' . (int)round($protG) . 'g)!')
+                : ('עמדת ביעד החלבון היומי (' . (int)round($protG) . ' גרם)!'),
+            'text'  => $isEn
+                ? 'Great protein intake to support muscle recovery and adaptation.'
+                : 'כמות חלבון מצוינת לתמיכה בהתאוששות ובבניית השריר.'
         );
     }
 
-    // 3. מגמת משקל (אם יש לפחות 2 שקילות)
     if (count($weightHistory) >= 2) {
         $firstW = (float)$weightHistory[0]['weightKg'];
         $lastW  = (float)$weightHistory[count($weightHistory) - 1]['weightKg'];
         $diffW  = round($lastW - $firstW, 1);
         $targetTxt = ($profile['targetWeightKg'] !== null && $profile['targetWeightKg'] > 0)
-            ? (' (יעד אישי: ' . $profile['targetWeightKg'] . ' ק״ג)')
+            ? ($isEn ? (' (Goal: ' . $profile['targetWeightKg'] . ' kg)') : (' (יעד אישי: ' . $profile['targetWeightKg'] . ' ק״ג)'))
             : '';
         if (abs($diffW) < 0.2) {
             $tips[] = array(
                 'tone'  => 'neutral',
                 'icon'  => '⚖️',
-                'title' => 'מגמת משקל יציבה (' . $lastW . ' ק״ג)' . $targetTxt,
-                'text'  => 'המשקל יציב לאורך השקילות האחרונות. זכור שאחרי ריצות ארוכות ייתכנו תנודות נוזלים זמניות של 0.5–1.5 ק״ג.'
+                'title' => ($isEn ? ('Stable Weight Trend (' . $lastW . ' kg)') : ('מגמת משקל יציבה (' . $lastW . ' ק״ג)')) . $targetTxt,
+                'text'  => $isEn
+                    ? 'Your weight has remained steady across recent weigh-ins. Note that 0.5–1.5 kg fluid shifts after long runs are completely normal.'
+                    : 'המשקל יציב לאורך השקילות האחרונות. זכור שאחרי ריצות ארוכות ייתכנו תנודות נוזלים זמניות של 0.5–1.5 ק״ג.'
             );
         } else {
-            $dirWord = $diffW < 0 ? ('ירידה של ' . abs($diffW) . ' ק״ג') : ('עלייה של ' . $diffW . ' ק״ג');
+            $dirWord = $isEn
+                ? ($diffW < 0 ? ('Down ' . abs($diffW) . ' kg') : ('Up ' . $diffW . ' kg'))
+                : ($diffW < 0 ? ('ירידה של ' . abs($diffW) . ' ק״ג') : ('עלייה של ' . $diffW . ' ק״ג'));
             $tips[] = array(
                 'tone'  => 'neutral',
                 'icon'  => '📈',
-                'title' => 'מעקב משקל: ' . $dirWord . ' במדידות האחרונות' . $targetTxt,
-                'text'  => 'משקל נוכחי: ' . $lastW . ' ק״ג (ממוצע 7 ימים אחרונים מנטרל שינויי נוזלים וגליקוגן בין ימי אימון למנוחה).'
+                'title' => ($isEn ? ('Weight Trend: ' . $dirWord) : ('מעקב משקל: ' . $dirWord . ' במדידות האחרונות')) . $targetTxt,
+                'text'  => $isEn
+                    ? ('Current: ' . $lastW . ' kg (the 7-day moving average smooths out temporary hydration and glycogen shifts).')
+                    : ('משקל נוכחי: ' . $lastW . ' ק״ג (ממוצע 7 ימים אחרונים מנטרל שינויי נוזלים וגליקוגן בין ימי אימון למנוחה).')
             );
         }
     }
@@ -697,9 +665,6 @@ function nutBuildRunnerRecommendations($profile, $dayEntries, $dayWorkouts, $wee
     );
 }
 
-/**
- * קריאה ל-Gemini REST API עבור ניתוח תמונת צלחת או תיאור מורכב (לחברי מועדון מחוברים בלבד, עד 30 ביום)
- */
 function nutExtractJsonObject($text) {
     $text = trim((string)$text);
     if ($text === '') return null;
@@ -734,7 +699,8 @@ function nutHttpPostJson($url, $apiKey, $payloadArr) {
     return array('code' => $httpCode, 'body' => $rawResp);
 }
 
-function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase64, $imageMime) {
+function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase64, $imageMime, $lang = 'he') {
+    $isEn = ($lang === 'en');
     $quotaLimit = defined('RL_NUTRITION_DAILY_PHOTO_LIMIT') ? (int)RL_NUTRITION_DAILY_PHOTO_LIMIT : 30;
     $today = date('Y-m-d');
 
@@ -742,36 +708,48 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
     $stQ->execute(array(':rid' => $runnerId, ':dt' => $today));
     $usedToday = (int)$stQ->fetchColumn();
 
+    $quotaMsg = $isEn
+        ? 'Daily AI quota reached (30/30) — please try again tomorrow or switch to the instant search/text estimator.'
+        : 'נגמרה המכסה היומית (30 ניתוחים ביום) — נא לחזור מחר או לעבור לחיפוש/תיאור במנוע המהיר.';
+
     if ($usedToday >= $quotaLimit) {
-        nutRespond(false, array('remaining' => 0, 'daily_limit' => $quotaLimit),
-            'נגמרה המכסה היומית (30 ניתוחים ביום) — נא לחזור מחר או לעבור לחיפוש/תיאור במנוע המהיר.',
-            'QUOTA_EXCEEDED');
+        nutRespond(false, array('remaining' => 0, 'daily_limit' => $quotaLimit), $quotaMsg, 'QUOTA_EXCEEDED');
     }
 
     $apiKey = defined('RL_NUTRITION_GEMINI_API_KEY') ? trim((string)RL_NUTRITION_GEMINI_API_KEY) : '';
     if ($apiKey === '') {
         nutRespond(false, array('remaining' => max(0, $quotaLimit - $usedToday)),
-            'ניתוח תמונה ב-AI טרם הופעל בשרת — בינתיים ניתן להשתמש בחיפוש או בתיאור המהיר בעברית.',
+            $isEn ? 'AI photo analysis is not yet configured on the server — please use the instant search or text estimator.' : 'ניתוח תמונה ב-AI טרם הופעל בשרת — בינתיים ניתן להשתמש בחיפוש או בתיאור המהיר בעברית.',
             'API_NOT_CONFIGURED');
     }
 
     if (!function_exists('curl_init')) {
-        nutRespond(false, array(), 'רכיב התקשורת בשרת אינו זמין — עבור לחיפוש/תיאור במנוע המהיר.', 'NO_CURL');
+        nutRespond(false, array(),
+            $isEn ? 'Server HTTP client unavailable — please use the instant estimator.' : 'רכיב התקשורת בשרת אינו זמין — עבור לחיפוש/תיאור במנוע המהיר.',
+            'NO_CURL');
     }
 
     $primaryModel = defined('RL_NUTRITION_GEMINI_MODEL') && trim((string)RL_NUTRITION_GEMINI_MODEL) !== ''
         ? trim((string)RL_NUTRITION_GEMINI_MODEL)
         : 'gemini-4-hydrogen';
 
-    $promptLines = array(
-        'אתה תזונאי ספורט מומחה בישראל. נתח את הארוחה והחזר אובייקט JSON תקני בלבד (ללא טקסט חופשי מחוץ ל-JSON).',
-        'פרק לרכיבים בעברית, הערך כמות מציאותית למנה סטנדרטית בישראל (כולל שמן/רוטב סביר אם נראה או מקובל).',
-        'מבנה ה-JSON הנדרש בדיוק:',
-        '{"title":"שם קצר בעברית","totalCalories":500,"proteinG":30,"carbsG":45,"fatG":15,"lowCalories":430,"highCalories":570,"confidence":"medium","assumptions":"משפט קצר אחד בעברית","items":[{"name":"שם הרכיב בעברית","quantity":150,"unit":"g","unitLabel":null,"calories":250,"proteinG":25,"carbsG":5,"fatG":10}]}',
-        'השדה unit חייב להיות אחד מ: "g", "ml", "unit" (וכאשר unit הוא "unit", מלא unitLabel בעברית כמו "יחידה" או "פרוסה").'
-    );
+    $promptLines = $isEn
+        ? array(
+            'You are an expert sports nutritionist. Analyze the meal and return ONLY a valid JSON object.',
+            'Break down into realistic components and portion sizes (including typical cooking oil/dressing if visible or standard).',
+            'Required JSON format:',
+            '{"title":"Short meal title in English","totalCalories":500,"proteinG":30,"carbsG":45,"fatG":15,"lowCalories":430,"highCalories":570,"confidence":"medium","assumptions":"One short sentence in English","items":[{"name":"Item name in English","quantity":150,"unit":"g","unitLabel":null,"calories":250,"proteinG":25,"carbsG":5,"fatG":10}]}',
+            'unit must be "g", "ml", or "unit" (when "unit", set unitLabel in English like "slice" or "piece", otherwise null).'
+        )
+        : array(
+            'אתה תזונאי ספורט מומחה בישראל. נתח את הארוחה והחזר אובייקט JSON תקני בלבד (ללא טקסט חופשי מחוץ ל-JSON).',
+            'פרק לרכיבים בעברית, הערך כמות מציאותית למנה סטנדרטית בישראל (כולל שמן/רוטב סביר אם נראה או מקובל).',
+            'מבנה ה-JSON הנדרש בדיוק:',
+            '{"title":"שם קצר בעברית","totalCalories":500,"proteinG":30,"carbsG":45,"fatG":15,"lowCalories":430,"highCalories":570,"confidence":"medium","assumptions":"משפט קצר אחד בעברית","items":[{"name":"שם הרכיב בעברית","quantity":150,"unit":"g","unitLabel":null,"calories":250,"proteinG":25,"carbsG":5,"fatG":10}]}',
+            'השדה unit חייב להיות אחד מ: "g", "ml", "unit" (וכאשר unit הוא "unit", מלא unitLabel בעברית כמו "יחידה" או "פרוסה").'
+        );
     if ($description !== '') {
-        $promptLines[] = 'תיאור/הערת המשתמש: ' . $description;
+        $promptLines[] = ($isEn ? 'User note/description: ' : 'תיאור/הערת המשתמש: ') . $description;
     }
     $promptText = implode("\n", $promptLines);
 
@@ -810,12 +788,7 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
 
     $parts = array(array('text' => $promptText));
     if ($mode === 'photo') {
-        $parts[] = array(
-            'inline_data' => array(
-                'mime_type' => $imageMime,
-                'data'      => $imageBase64
-            )
-        );
+        $parts[] = array('inline_data' => array('mime_type' => $imageMime, 'data' => $imageBase64));
     }
 
     $genPayload = array(
@@ -827,11 +800,9 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
         )
     );
 
-    // ניסיון 1: generateContent התקני עם המודל הראשי (gemini-4-hydrogen) וכותרת x-goog-api-key (תואם למפתחות AQ.*)
     $genUrlPrimary = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($primaryModel) . ':generateContent';
     $resp = nutHttpPostJson($genUrlPrimary, $apiKey, $genPayload);
 
-    // ניסיון 2: אם המודל מוגש דרך נקודת הקצה החדשה /v1beta/interactions (כמו בדוגמת ה-cURL של AI Studio)
     if ($resp['code'] === 404 || $resp['code'] === 400) {
         $interInput = ($mode === 'photo')
             ? array(
@@ -842,18 +813,12 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
         $interPayload = array(
             'model' => $primaryModel,
             'input' => $interInput,
-            'generation_config' => array(
-                'temperature'        => 0.2,
-                'response_mime_type' => 'application/json'
-            )
+            'generation_config' => array('temperature' => 0.2, 'response_mime_type' => 'application/json')
         );
         $respInter = nutHttpPostJson('https://generativelanguage.googleapis.com/v1beta/interactions', $apiKey, $interPayload);
-        if ($respInter['code'] >= 200 && $respInter['code'] < 300) {
-            $resp = $respInter;
-        } elseif ($respInter['code'] === 429) {
+        if (($respInter['code'] >= 200 && $respInter['code'] < 300) || $respInter['code'] === 429) {
             $resp = $respInter;
         } elseif ($primaryModel !== 'gemini-2.5-flash-lite') {
-            // ניסיון 3: גיבוי אוטומטי ל-gemini-2.5-flash-lite
             $fallbackUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
             $resp = nutHttpPostJson($fallbackUrl, $apiKey, $genPayload);
         }
@@ -862,16 +827,19 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
     $httpCode = (int)$resp['code'];
     $rawResp  = $resp['body'];
 
-    // נפילה רכה אם המכסה החינמית של Google AI Studio הסתיימה להיום (429 / RESOURCE_EXHAUSTED)
     if ($httpCode === 429 || ($rawResp && strpos($rawResp, 'RESOURCE_EXHAUSTED') !== false)) {
         nutRespond(false, array('remaining' => 0),
-            'נגמרה המכסה היומית — נא לחזור מחר או לעבור לחיפוש/תיאור במנוע המהיר.',
+            $isEn
+                ? 'Daily AI quota reached — please try again tomorrow or switch to the instant search/text estimator.'
+                : 'נגמרה המכסה היומית — נא לחזור מחר או לעבור לחיפוש/תיאור במנוע המהיר.',
             'QUOTA_EXCEEDED');
     }
 
     if ($httpCode < 200 || $httpCode >= 300 || !$rawResp) {
         nutRespond(false, array(),
-            'ניתוח ה-AI לא זמין כרגע — נא לעבור לחיפוש/תיאור במנוע המהיר.',
+            $isEn
+                ? 'AI analysis is temporarily unavailable — please switch to the instant search/text estimator.'
+                : 'ניתוח ה-AI לא זמין כרגע — נא לעבור לחיפוש/תיאור במנוע המהיר.',
             'UPSTREAM_ERROR');
     }
 
@@ -879,15 +847,12 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
     $candText = '';
     if (isset($decoded['candidates'][0]['content']['parts'])) {
         foreach ($decoded['candidates'][0]['content']['parts'] as $pt) {
-            if (isset($pt['text'])) {
-                $candText .= $pt['text'];
-            }
+            if (isset($pt['text'])) $candText .= $pt['text'];
         }
     } elseif (isset($decoded['outputs']) && is_array($decoded['outputs'])) {
         foreach ($decoded['outputs'] as $outItem) {
-            if (isset($outItem['text'])) {
-                $candText .= $outItem['text'];
-            } elseif (isset($outItem['content']['parts'])) {
+            if (isset($outItem['text'])) $candText .= $outItem['text'];
+            elseif (isset($outItem['content']['parts'])) {
                 foreach ($outItem['content']['parts'] as $pt) {
                     if (isset($pt['text'])) $candText .= $pt['text'];
                 }
@@ -903,11 +868,12 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
 
     if (!is_array($est) || empty($est['items']) || !is_array($est['items'])) {
         nutRespond(false, array(),
-            'לא הצלחתי לזהות רכיבים ברורים בתמונה — נסה תמונה ברורה יותר או עבור לחיפוש/תיאור במנוע המהיר.',
+            $isEn
+                ? 'Could not identify clear food items in the photo — try a clearer angle or use the instant estimator.'
+                : 'לא הצלחתי לזהות רכיבים ברורים בתמונה — נסה תמונה ברורה יותר או עבור לחיפוש/תיאור במנוע המהיר.',
             'PARSE_ERROR');
     }
 
-    // עדכון מונה המכסה היומית של המתאמן רק אחרי הצלחה אמיתית!
     $conn->prepare("
         INSERT INTO tl_nutrition_ai_quota (runner_id, usage_date, photo_count, updated_at)
         VALUES (:rid, :dt, 1, NOW())
@@ -924,11 +890,12 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
         $cb = max(0.0, round((float)($it['carbsG'] ?? 0), 1));
         $ft = max(0.0, round((float)($it['fatG'] ?? 0), 1));
         $sumCal += $c; $sumP += $p; $sumC += $cb; $sumF += $ft;
+        $defUnit = $isEn ? 'piece' : 'יחידה';
         $cleanItems[] = array(
-            'name'      => trim((string)($it['name'] ?? 'רכיב')),
+            'name'      => trim((string)($it['name'] ?? ($isEn ? 'Item' : 'רכיב'))),
             'quantity'  => $q,
             'unit'      => $u,
-            'unitLabel' => ($u === 'unit' && !empty($it['unitLabel'])) ? trim((string)$it['unitLabel']) : ($u === 'unit' ? 'יחידה' : null),
+            'unitLabel' => ($u === 'unit' && !empty($it['unitLabel'])) ? trim((string)$it['unitLabel']) : ($u === 'unit' ? $defUnit : null),
             'calories'  => $c,
             'proteinG'  => $p,
             'carbsG'    => $cb,
@@ -939,7 +906,7 @@ function nutCallGeminiAnalyze($conn, $runnerId, $mode, $description, $imageBase6
     $newUsed = $usedToday + 1;
     return array(
         'estimate' => array(
-            'title'         => trim((string)($est['title'] ?? 'ארוחה מנותחת')),
+            'title'         => trim((string)($est['title'] ?? ($isEn ? 'Analyzed Meal' : 'ארוחה מנותחת'))),
             'items'         => $cleanItems,
             'totalCalories' => $sumCal,
             'proteinG'      => round($sumP, 1),
@@ -969,6 +936,7 @@ try {
     $req = is_array($jsonBody) ? array_merge($_REQUEST, $jsonBody) : $_REQUEST;
 
     $action = isset($req['action']) ? trim((string)$req['action']) : 'get_day';
+    $lang = (isset($req['lang']) && $req['lang'] === 'en') ? 'en' : 'he';
     $runnerMeta = nutDetectLoggedRunner($conn);
     $ownerKey = nutResolveOwnerKey($conn, $runnerMeta, $req);
 
@@ -1011,7 +979,7 @@ try {
         // אימונים אוטומטיים מ-RunLog לאותו יום + 7 ימים אחרונים לחישוב עומס שבועי!
         $weekAgo = date('Y-m-d', strtotime($date . ' -6 days'));
         $runlogWeekWorkouts = $runnerMeta['is_member']
-            ? nutFetchRunlogWorkoutsRange($conn, $runnerMeta['runner_id'], $weekAgo, $date, $profile['weightKg'])
+            ? nutFetchRunlogWorkoutsRange($conn, $runnerMeta['runner_id'], $weekAgo, $date, $profile['weightKg'], $lang)
             : array();
 
         $weeklyRunKm = 0.0;
@@ -1095,8 +1063,8 @@ try {
             );
         }
 
-        $recommendations = nutBuildRunnerRecommendations($profile, $entries, $dayWorkouts, $weeklyRunKm, $weightLog);
-        $aiQuota = nutGetAiQuotaStatus($conn, $runnerMeta);
+        $recommendations = nutBuildRunnerRecommendations($profile, $entries, $dayWorkouts, $weeklyRunKm, $weightLog, $lang);
+        $aiQuota = nutGetAiQuotaStatus($conn, $runnerMeta, $lang);
 
         nutRespond(true, array(
             'identity' => array(
@@ -1158,7 +1126,7 @@ try {
         }
 
         if ($runnerMeta['is_member']) {
-            $rlWorkouts = nutFetchRunlogWorkoutsRange($conn, $runnerMeta['runner_id'], $fromDate, $toDate, $profile['weightKg']);
+            $rlWorkouts = nutFetchRunlogWorkoutsRange($conn, $runnerMeta['runner_id'], $fromDate, $toDate, $profile['weightKg'], $lang);
             foreach ($rlWorkouts as $rw) {
                 $d = $rw['date'];
                 if (!isset($daysMap[$d])) continue;
@@ -1535,14 +1503,14 @@ try {
             if (strlen($b64) < 100 || strlen($b64) > 8500000) {
                 nutRespond(false, array(), 'קובץ התמונה אינו תקין או גדול מדי.', 'BAD_IMAGE');
             }
-            $resAi = nutCallGeminiAnalyze($conn, (int)$runnerMeta['runner_id'], 'photo', $note, $b64, $mime);
+            $resAi = nutCallGeminiAnalyze($conn, (int)$runnerMeta['runner_id'], 'photo', $note, $b64, $mime, $lang);
             nutRespond(true, $resAi);
         } else {
             $desc = isset($req['description']) ? trim((string)$req['description']) : '';
             if (mb_strlen($desc, 'UTF-8') < 2) {
                 nutRespond(false, array(), 'נא לתאר את הארוחה.', 'BAD_INPUT');
             }
-            $resAi = nutCallGeminiAnalyze($conn, (int)$runnerMeta['runner_id'], 'text', $desc, '', '');
+            $resAi = nutCallGeminiAnalyze($conn, (int)$runnerMeta['runner_id'], 'text', $desc, '', '', $lang);
             nutRespond(true, $resAi);
         }
     }
