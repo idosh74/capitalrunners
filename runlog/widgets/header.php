@@ -489,6 +489,7 @@
                     <li><a id="shoes" href="shoes.php">הנעליים שלי</a></li>
                     <li><a id="statistics" href="statistics.php">סטטיסטיקה</a></li>
                     <li><a id="pace_calculator" href="pace_calculator.php">מחשבון קצב</a></li>
+                    <li><a id="nutrition_tab" href="nutrition.php">תזונה וקלוריות</a></li>
                     <li><a id="results" href="results.php">תוצאות</a></li>
                     <?php if ($coach || $admin) { ?>
                         <li><a id="coach_radar_tab" href="coach_radar.php">מכ״ם מאמן</a></li>
