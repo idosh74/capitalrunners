@@ -1,21 +1,30 @@
 <?php
 /**
- * הגדרות מחשבון תזונה וקלוריות לרצים + חיבור אופציונלי ל-Gemini API (למשתמשים מחוברים מהיומן בלבד)
+ * הגדרות מחשבון תזונה וקלוריות לרצים + חיבור ל-Gemini API (למשתמשים מחוברים מהיומן בלבד)
  * נתיב בשרת: public_html/runlog/php/nutrition_config.php
- *
- * הוראות הפעלה לניתוח תמונת ארוחה ב-AI (מסלול חינמי ב-Google AI Studio):
- * 1. היכנס ל-https://aistudio.google.com/apikey והנפק API Key בחינם (ללא צורך בכרטיס אשראי במסלול Free Tier).
- * 2. הדבק את המפתח בשורה למטה בתוך RL_NUTRITION_GEMINI_API_KEY (או הגדר משתנה סביבה GEMINI_API_KEY).
  */
 
-if (!defined('RL_NUTRITION_GEMINI_API_KEY')) {
-    $envGeminiKey = getenv('GEMINI_API_KEY');
-    define('RL_NUTRITION_GEMINI_API_KEY', $envGeminiKey !== false && trim($envGeminiKey) !== '' ? trim($envGeminiKey) : '');
+// טעינת המפתח הסודי מקובץ מקומי בשרת (nutrition_secret.php) שאינו נחשף ב-Git ציבורי, או ממשתנה סביבה
+if (file_exists(__DIR__ . '/nutrition_secret.php')) {
+    require_once __DIR__ . '/nutrition_secret.php';
 }
 
-// מודל מהיר וחסכוני שתומך בראייה ממוחשבת ובעברית (מתאים למכסה היומית הרחבה של ה-Free Tier)
+if (!defined('RL_NUTRITION_GEMINI_API_KEY')) {
+    $resolvedKey = '';
+    if (defined('RL_NUTRITION_GEMINI_SECRET_KEY') && trim((string)RL_NUTRITION_GEMINI_SECRET_KEY) !== '') {
+        $resolvedKey = trim((string)RL_NUTRITION_GEMINI_SECRET_KEY);
+    } else {
+        $envGeminiKey = getenv('GEMINI_API_KEY');
+        if ($envGeminiKey !== false && trim($envGeminiKey) !== '') {
+            $resolvedKey = trim($envGeminiKey);
+        }
+    }
+    define('RL_NUTRITION_GEMINI_API_KEY', $resolvedKey);
+}
+
+// המודל מהחשבון שלך ב-Google AI Studio (עם גיבוי אוטומטי בשרת אם נדרש)
 if (!defined('RL_NUTRITION_GEMINI_MODEL')) {
-    define('RL_NUTRITION_GEMINI_MODEL', 'gemini-2.5-flash-lite');
+    define('RL_NUTRITION_GEMINI_MODEL', 'gemini-4-hydrogen');
 }
 
 // מכסה יומית מקסימלית לכל מתאמן מחובר מהיומן (מתאפסת אוטומטית בחצות שעון ישראל)
