@@ -38,6 +38,174 @@ require_once 'php/html_page_init.php';
         }
     }
 
+
+    var gSelectedFeedRunnerId = 0;
+    var gRunnerFeedNextOffset = 0;
+    var gRunnerFeedLoading = false;
+    var gRunnerFeedLastDayHeader = null;
+
+    function loadFeedRunnersList() {
+        $.ajax({
+            url: 'php/get_runner_feed.php',
+            dataType: 'json',
+            data: { action: 'runners_list' },
+            success: function (res) {
+                if (!res || !res.status || res.status.ecode !== 0 || !res.data || !res.data.runners) {
+                    return;
+                }
+                var $sel = $('#feedRunnerSelect');
+                $sel.find('option:not(:first)').remove();
+                $.each(res.data.runners, function (_, r) {
+                    var label = r.member_name + ' (' + r.total_workouts + ' אימונים)';
+                    $sel.append($('<option></option>').val(r.id).attr('data-name', r.member_name).text(label));
+                });
+
+                // תמיכה בקישור ישיר feed.php?runner_id=...
+                var mRun = (window.location.search || '').match(/[?&]runner_id=(\d+)/);
+                if (mRun && mRun[1] && $sel.find('option[value="' + mRun[1] + '"]').length) {
+                    $sel.val(mRun[1]);
+                    filterFeedByRunner(parseInt(mRun[1], 10));
+                }
+            }
+        });
+    }
+
+    function onFeedRunnerSelectChange() {
+        var chosen = parseInt($('#feedRunnerSelect').val(), 10) || 0;
+        if (chosen <= 0) {
+            clearRunnerFeedFilter();
+        } else {
+            filterFeedByRunner(chosen);
+        }
+    }
+
+    function clearRunnerFeedFilter() {
+        gSelectedFeedRunnerId = 0;
+        gRunnerFeedNextOffset = 0;
+        gRunnerFeedLastDayHeader = null;
+        $('#feedRunnerSelect').val('0');
+        $('#feedRunnerClearBtn').hide();
+        $('#feedRunnerSummaryBanner').hide();
+        $('#show_more_runner').hide();
+        $('#team_events_header').text("מה עשו החבר'ה");
+        showAllComments();
+    }
+
+    function filterFeedByRunner(targetRid) {
+        targetRid = parseInt(targetRid, 10) || 0;
+        if (targetRid <= 0) {
+            clearRunnerFeedFilter();
+            return;
+        }
+        gSelectedFeedRunnerId = targetRid;
+        gRunnerFeedNextOffset = 0;
+        gRunnerFeedLastDayHeader = null;
+        feedGeneration++;
+        $(window).off('scroll', onFeedScroll);
+        feedQueue = [];
+        myFeedQueue = [];
+        feedQueueLock = false;
+
+        $('#show_new_comments_action').hide();
+        $('#no_new_comments_action').hide();
+        $('#show_my_comments_action').show();
+        $('#show_just_my_comments_action').show();
+        $('#show_week_plan').show();
+        $('#show_more').hide();
+        $('#show_more_my').hide();
+        $('#show_more_just_my').hide();
+        $('#show_more_runner').hide();
+        $('#new_comments_header').hide();
+        $('#show_all_events_label').show();
+        $('#team_events_header').show();
+        $('#feedRunnerClearBtn').show();
+
+        feed.empty().append('<div id="runner_feed_loading" class="event" style="text-align:center; font-weight:700; color:#5b21b6;">טוען את כל האימונים של המתאמן...</div>');
+        fetchMoreRunnerEvents();
+    }
+
+    function fetchMoreRunnerEvents() {
+        if (gRunnerFeedLoading || gSelectedFeedRunnerId <= 0) {
+            return;
+        }
+        gRunnerFeedLoading = true;
+        var requestGeneration = feedGeneration;
+
+        $.ajax({
+            url: 'php/get_runner_feed.php',
+            dataType: 'json',
+            data: {
+                action: 'events',
+                runner_id: gSelectedFeedRunnerId,
+                offset: gRunnerFeedNextOffset,
+                limit: 30
+            },
+            success: function (res) {
+                gRunnerFeedLoading = false;
+                if (requestGeneration !== feedGeneration) return;
+                $('#runner_feed_loading').remove();
+
+                if (!res || !res.status || res.status.ecode !== 0 || !res.data) {
+                    alert('שגיאה בטעינת אימוני המתאמן: ' + (res && res.status ? res.status.emessage : ''));
+                    return;
+                }
+
+                var rInfo = res.data.runner || {};
+                $('#team_events_header').text('כל האימונים של ' + (rInfo.name || ''));
+                $('#feedRunnerSummaryBanner').html(
+                    '<div><strong style="font-family:Rubik,sans-serif; font-size:16px;">🏃 ' + Utils.htmlEscape(rInfo.name || '') + '</strong></div>' +
+                    '<div class="feed_runner_summary_stats">' +
+                        '<span class="feed_runner_stat_pill">' + Number(rInfo.total_events || 0).toLocaleString('en-US') + ' אימונים מתועדים</span>' +
+                        '<span class="feed_runner_stat_pill">' + Number(rInfo.total_km || 0).toLocaleString('en-US', {maximumFractionDigits:1}) + ' ק״מ מצטברים</span>' +
+                        '<a href="dashboard.php?runner_id=' + Number(rInfo.id || 0) + '" class="feed_runner_stat_pill" style="text-decoration:none; background:#6d28d9; color:#ffffff; border-color:#6d28d9;">📊 לדשבורד של ' + Utils.htmlEscape(rInfo.name || '') + ' ←</a>' +
+                    '</div>'
+                ).css('display', 'flex');
+
+                var events = res.data.events || [];
+                var comments = res.data.comments || [];
+
+                if (gRunnerFeedNextOffset === 0 && events.length === 0) {
+                    feed.append('<div class="event">לא נמצאו אימונים למתאמן זה.</div>');
+                    $('#show_more_runner').hide();
+                    return;
+                }
+
+                var $dayEvents = feed.children('.day_events').last();
+                for (var i = 0; i < events.length; i++) {
+                    var ev = events[i];
+                    var dayKey = String(ev.run_date || '').split(' ')[0];
+                    if (dayKey !== gRunnerFeedLastDayHeader) {
+                        gRunnerFeedLastDayHeader = dayKey;
+                        var jsDt = Time.sqlDateToJsDate(ev.run_date);
+                        var hdrLabel = jsDt ? (Time.jsDateToHebString(jsDt) + ' (' + jsDt.getFullYear() + ')') : dayKey;
+                        feed.append('<div class="day_header">' + hdrLabel + '</div>');
+                        $dayEvents = $('<div class="day_events"></div>');
+                        feed.append($dayEvents);
+                    }
+                    Comments.appendEvent($dayEvents, ev);
+                }
+
+                for (var c = 0; c < comments.length; c++) {
+                    Comments.appendComment(comments[c]);
+                }
+
+                gRunnerFeedNextOffset = Number(res.data.next_offset || (gRunnerFeedNextOffset + events.length));
+                if (res.data.has_more) {
+                    $('#show_more_runner a').text('הצג עוד אימונים של ' + (rInfo.name || '') + ' (' + gRunnerFeedNextOffset + ' מתוך ' + rInfo.total_events + ')');
+                    $('#show_more_runner').show();
+                } else {
+                    $('#show_more_runner').hide();
+                }
+            },
+            error: function () {
+                gRunnerFeedLoading = false;
+                if (requestGeneration !== feedGeneration) return;
+                $('#runner_feed_loading').remove();
+                alert('שגיאת תקשורת בטעינת אימוני המתאמן');
+            }
+        });
+    }
+
     function getDayEvents() {
         if (feedQueueLock) {
             return;
@@ -165,6 +333,13 @@ require_once 'php/html_page_init.php';
     }
 
     function showNewComments() {
+        gSelectedFeedRunnerId = 0;
+        $('#feedRunnerSelect').val('0');
+        $('#feedRunnerClearBtn').hide();
+        $('#feedRunnerSummaryBanner').hide();
+        $('#show_more_runner').hide();
+        $('#team_events_header').text("מה עשו החבר'ה");
+
         if (!gTeamCommentsLastFetched) {
             return;
         }
@@ -224,6 +399,13 @@ require_once 'php/html_page_init.php';
     }
 
     function showAllComments(targetDate) {
+        gSelectedFeedRunnerId = 0;
+        $('#feedRunnerSelect').val('0');
+        $('#feedRunnerClearBtn').hide();
+        $('#feedRunnerSummaryBanner').hide();
+        $('#show_more_runner').hide();
+        $('#team_events_header').text("מה עשו החבר'ה");
+
         feedGeneration++;
         $('#team_events_header').show();
         $('#show_new_comments_action').hide();
@@ -251,6 +433,13 @@ require_once 'php/html_page_init.php';
     }
 
     function showMyComments() {
+        gSelectedFeedRunnerId = 0;
+        $('#feedRunnerSelect').val('0');
+        $('#feedRunnerClearBtn').hide();
+        $('#feedRunnerSummaryBanner').hide();
+        $('#show_more_runner').hide();
+        $('#team_events_header').text("מה עשו החבר'ה");
+
         feedGeneration++;
         $(window).off('scroll', onFeedScroll);
         feedQueue = [];
@@ -278,6 +467,13 @@ require_once 'php/html_page_init.php';
     }
 
     function showJustMyComments() {
+        gSelectedFeedRunnerId = 0;
+        $('#feedRunnerSelect').val('0');
+        $('#feedRunnerClearBtn').hide();
+        $('#feedRunnerSummaryBanner').hide();
+        $('#show_more_runner').hide();
+        $('#team_events_header').text("מה עשו החבר'ה");
+
         feedGeneration++;
         $(window).off('scroll', onFeedScroll);
         feedQueue = [];
@@ -305,6 +501,13 @@ require_once 'php/html_page_init.php';
     }
 
     function showWeekPlan() {
+        gSelectedFeedRunnerId = 0;
+        $('#feedRunnerSelect').val('0');
+        $('#feedRunnerClearBtn').hide();
+        $('#feedRunnerSummaryBanner').hide();
+        $('#show_more_runner').hide();
+        $('#team_events_header').text("מה עשו החבר'ה");
+
         feedGeneration++;
         $(window).off('scroll', onFeedScroll);
         feedQueue = [];
@@ -485,6 +688,8 @@ require_once 'php/html_page_init.php';
         feedQueue.push(new Date(date));
         getDayEvents();
         getTeamCommentsStatus();
+        $('#show_more_runner').hide();
+        loadFeedRunnersList();
         $('#comment_menu').menu();
     }
 
@@ -492,16 +697,138 @@ require_once 'php/html_page_init.php';
         init();
     });
 </script>
+
+<style>
+.feed_top_filters_row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 8px 0 12px;
+}
+.feed_top_filters_row .feed_jump {
+    margin: 0 !important;
+}
+.feed_runner_filter_box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid #e9d5ff;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(76, 29, 149, 0.04);
+}
+.feed_runner_filter_box label {
+    color: #5b21b6;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.feed_runner_filter_box select {
+    min-height: 32px !important;
+    min-width: 175px;
+    padding: 0 12px !important;
+    border: 1px solid #d8b4fe !important;
+    border-radius: 999px !important;
+    background: #faf8ff !important;
+    color: #1e1035 !important;
+    font-size: 14px !important;
+    font-weight: 700;
+    cursor: pointer;
+}
+.feed_runner_clear_btn {
+    min-height: 30px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    background: #f3e8ff !important;
+    color: #5b21b6 !important;
+    border: 1px solid #d8b4fe !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+.feed_runner_clear_btn:hover {
+    background: #ede9fe !important;
+}
+.feed_runner_summary_banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 6px 0 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
+    border: 1.5px solid #d8b4fe;
+    color: #2e1065;
+}
+.feed_runner_summary_stats {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+.feed_runner_stat_pill {
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #e9d5ff;
+    color: #4c1d95;
+    font-weight: 800;
+}
+#show_more_runner {
+    margin: 22px 0 34px;
+    text-align: center;
+}
+#show_more_runner a {
+    display: inline-block;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #4c1d95, #6d28d9 48%, #d91b82);
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: none;
+}
+@media screen and (max-width: 767px) {
+    .feed_top_filters_row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .feed_runner_filter_box {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .feed_runner_filter_box select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+</style>
 </head>
 <body>
 <?php require 'widgets/header.php'; ?>
 <div class="content">
     <h2 id="team_events_header" class="page_header">מה עשו החבר'ה</h2>
-    <div class="feed_jump">
-        <label for="feedDatePicker">קפיצה לתאריך</label>
-        <input type="date" id="feedDatePicker">
-        <button type="button" onclick="jumpToFeedDate();">הצג</button>
+    <div class="feed_top_filters_row">
+        <div class="feed_runner_filter_box">
+            <label for="feedRunnerSelect">🏃 סינון לפי רץ:</label>
+            <select id="feedRunnerSelect" onchange="onFeedRunnerSelectChange();">
+                <option value="0">כל חברי הקבוצה</option>
+            </select>
+            <button type="button" id="feedRunnerClearBtn" class="feed_runner_clear_btn" style="display:none;" onclick="clearRunnerFeedFilter();">הצג את כולם ✕</button>
+        </div>
+        <div class="feed_jump">
+            <label for="feedDatePicker">קפיצה לתאריך</label>
+            <input type="date" id="feedDatePicker">
+            <button type="button" onclick="jumpToFeedDate();">הצג</button>
+        </div>
     </div>
+    <div id="feedRunnerSummaryBanner" class="feed_runner_summary_banner"></div>
     <h2 id="new_comments_header" class="page_header" style="display:none;">פירגונים חדשים</h2>
     <div id="feed_actions" class="feed_actions">
         <a id="show_new_comments_action" href="#" onclick="showNewComments(); return false;" style="display:none;">הצג פירגונים חדשים</a>
@@ -521,6 +848,9 @@ require_once 'php/html_page_init.php';
     </div>
     <div id="show_more_just_my">
         <a href="#" onclick="getJustMyNextDayEvents(); return false;">הצג עוד אימונים רק שלי</a>
+    </div>
+    <div id="show_more_runner" style="display:none;">
+        <a href="#" onclick="fetchMoreRunnerEvents(); return false;">הצג עוד אימונים של המתאמן</a>
     </div>
 </div>
 </body>
