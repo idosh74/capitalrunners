@@ -211,7 +211,7 @@ caption, th {
 #header_graphics {
     position: relative;
     width: 100%;
-    max-width: 1140px;
+    max-width: 1200px;
     height: 166px;
     box-sizing: border-box;
     margin-left: auto;
@@ -384,21 +384,23 @@ caption, th {
     padding: 0;
     margin: 0;
     display: flex;
+    flex-wrap: nowrap;
     width: 100%;
     height: 42px;
     line-height: 40px;
-    gap: 8px;
+    gap: 4px;
     overflow: visible;
     position: relative;
 }
 
 .tabrow li {
-    flex: 1 1 0;
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     height: 42px;
-    padding: 0 12px;
+    padding: 0 6px;
     box-sizing: border-box;
     border: 1px solid rgba(192, 132, 252, 0.42);
     border-bottom: none;
@@ -428,7 +430,7 @@ caption, th {
     text-align: center;
     color: #f3e8ff;
     font-weight: 700;
-    font-size: 15px;
+    font-size: 13.8px;
     line-height: 40px;
     white-space: nowrap;
     outline: none;
@@ -1727,10 +1729,8 @@ body:has(#feed) > div.content {
     }
 
     .tabrow {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
         height: auto;
         overflow: visible;
@@ -1738,7 +1738,7 @@ body:has(#feed) > div.content {
     }
 
     .tabrow li {
-        flex: 1 1 calc(33.33% - 6px);
+        width: 100%;
         min-width: 0;
         height: 36px;
         box-sizing: border-box;
