@@ -33,10 +33,21 @@ try {
             $rCols[strtolower($cr['Field'])] = $cr['Field'];
         }
         $whereParts = array("TRIM(COALESCE(r.member_name, '')) <> ''");
+        // סינון לרצים פעילים בלבד בטבלת tl_runners (m_show_profile = 1 ו/או עמודות פעילות נוספות אם קיימות)
+        if (isset($rCols['m_show_profile'])) {
+            $whereParts[] = "COALESCE(r.`" . $rCols['m_show_profile'] . "`, 0) = 1";
+        }
         if (isset($rCols['m_is_active'])) {
-            $whereParts[] = "COALESCE(r.`" . $rCols['m_is_active'] . "`, 1) = 1";
-        } elseif (isset($rCols['active'])) {
-            $whereParts[] = "COALESCE(r.`" . $rCols['active'] . "`, 1) = 1";
+            $whereParts[] = "COALESCE(r.`" . $rCols['m_is_active'] . "`, 0) = 1";
+        }
+        if (isset($rCols['is_active'])) {
+            $whereParts[] = "COALESCE(r.`" . $rCols['is_active'] . "`, 0) = 1";
+        }
+        if (isset($rCols['active'])) {
+            $whereParts[] = "COALESCE(r.`" . $rCols['active'] . "`, 0) = 1";
+        }
+        if (isset($rCols['m_active'])) {
+            $whereParts[] = "COALESCE(r.`" . $rCols['m_active'] . "`, 0) = 1";
         }
 
         $sqlRunners = "
