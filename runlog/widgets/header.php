@@ -307,6 +307,9 @@
                 $('#dashboard_metric_daily, #desktop_metric_daily').text(dailyTxt);
                 $('#dashboard_metric_runner_weekly, #desktop_metric_runner_weekly').text(myWeekTxt);
                 $('#dashboard_metric_weekly, #desktop_metric_weekly').text(teamWeekTxt);
+                $('#mob_gauge_fill_daily').css('width', Math.min(100, Math.max(4, Math.round((dashboardMetrics.daily / 900) * 100))) + '%');
+                $('#mob_gauge_fill_runner').css('width', Math.min(100, Math.max(6, Math.round((dashboardMetrics.runnerWeekly / 150) * 100))) + '%');
+                $('#mob_gauge_fill_weekly').css('width', Math.min(100, Math.max(4, Math.round((dashboardMetrics.weekly / 5000) * 100))) + '%');
                 if (dashboardChartsReady) {
                     drawChart();
                 }
@@ -356,7 +359,7 @@
 </script>
 
 <?php if (!empty($runner_id)) { ?>
-<div id="header_metrics_bar" class="dashboard_metrics">
+<div id="header_metrics_bar" class="dashboard_metrics<?php echo ($hdr_current_page_file === 'dashboard.php') ? ' is-dashboard-page' : ''; ?>">
     <div class="dashboard_metrics_inner">
         <?php if ($counter > 0) { ?>
         <div class="bd_card" id="swbd_card">
@@ -539,19 +542,23 @@
         <span class="mobile_metric_label">היום בקבוצה</span>
         <strong id="dashboard_metric_daily"><?php echo number_format((float)$row_d['daily'], 1); ?></strong>
         <span class="mobile_metric_unit">ק״מ</span>
+        <div class="rl_mob_gauge_track"><div id="mob_gauge_fill_daily" class="rl_mob_gauge_fill" style="width:<?php echo min(100, max(4, (int)round(((float)$row_d['daily'] / 900) * 100))); ?>%;"></div></div>
     </div>
     <div class="mobile_metric mobile_metric_primary">
-        <span class="mobile_metric_label">סך שבועי שלי</span>
+        <span class="mobile_metric_label">הסיכום שלי השבוע</span>
         <strong id="dashboard_metric_runner_weekly"><?php echo number_format((float)$row_r_w['runner_weekly'], 1); ?></strong>
         <span class="mobile_metric_unit">ק״מ השבוע</span>
+        <div class="rl_mob_gauge_track"><div id="mob_gauge_fill_runner" class="rl_mob_gauge_fill" style="width:<?php echo min(100, max(6, (int)round(((float)$row_r_w['runner_weekly'] / 150) * 100))); ?>%;"></div></div>
     </div>
     <div class="mobile_metric">
         <span class="mobile_metric_label">שבועי בקבוצה</span>
         <strong id="dashboard_metric_weekly"><?php echo number_format((float)$row_w['weekly'], 1); ?></strong>
         <span class="mobile_metric_unit">ק״מ</span>
+        <div class="rl_mob_gauge_track"><div id="mob_gauge_fill_weekly" class="rl_mob_gauge_fill" style="width:<?php echo min(100, max(4, (int)round(((float)$row_w['weekly'] / 5000) * 100))); ?>%;"></div></div>
     </div>
 </section>
-<div id="rl_mobile_king_strip" class="rl_mobile_king_strip" style="display:none;" aria-label="מלך השבוע במובייל"></div>
+<div id="rl_mobile_podium_slot" class="<?php echo ($hdr_current_page_file === 'dashboard.php') ? 'is-active-mobile-podium' : ''; ?>"></div>
+<div id="rl_mobile_king_strip" class="rl_mobile_king_strip<?php echo ($hdr_current_page_file === 'dashboard.php') ? ' is-dashboard-page' : ''; ?>" style="display:none;" aria-label="מלך השבוע במובייל"></div>
 <?php } ?>
 
 <?php if (!empty($runner_id)) { ?>
@@ -686,22 +693,44 @@ a.rl_admin_top_pill.is-active-admin-page {
     box-shadow: 0 4px 14px rgba(217, 27, 130, 0.38);
 }
 @media screen and (min-width: 768px) {
+    #header #header_graphics {
+        max-width: 1200px !important;
+    }
     #header #tabs {
         max-width: 100% !important;
+        right: 14px !important;
+        left: 14px !important;
         box-sizing: border-box !important;
     }
     #header #tabs ul.tabrow {
         max-width: 100% !important;
         box-sizing: border-box !important;
-        flex-wrap: wrap !important;
-        justify-content: center !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+        gap: 4px !important;
     }
-    @media screen and (max-width: 1260px) {
-        #header #tabs ul.tabrow li a {
-            padding-left: 9px !important;
-            padding-right: 9px !important;
-            font-size: 13px !important;
-        }
+    #header #tabs ul.tabrow li {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        padding: 0 5px !important;
+    }
+    #header #tabs ul.tabrow li a {
+        padding: 0 2px !important;
+        font-size: 13.8px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }
+}
+@media screen and (min-width: 768px) and (max-width: 1080px) {
+    #header #tabs ul.tabrow {
+        gap: 3px !important;
+    }
+    #header #tabs ul.tabrow li {
+        padding: 0 3px !important;
+    }
+    #header #tabs ul.tabrow li a {
+        font-size: 12px !important;
     }
 }
 
@@ -857,9 +886,40 @@ a.rl_admin_top_pill.is-active-admin-page {
 .rl_mobile_king_strip {
     display: none;
 }
+#rl_mobile_podium_slot {
+    display: none;
+}
 @media screen and (max-width: 767px) {
-    .rl_hdr_podium_card {
+    .dashboard_metrics_inner > .rl_hdr_podium_card {
         display: none !important;
+    }
+    #rl_mobile_podium_slot.is-active-mobile-podium {
+        display: block;
+        width: 94%;
+        margin: 8px auto 4px;
+        box-sizing: border-box;
+    }
+    #rl_mobile_podium_slot .rl_hdr_podium_card {
+        display: flex !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        background: linear-gradient(145deg, #1a0b2e 0%, #351561 60%, #4c1d95 100%) !important;
+        border: 1.5px solid rgba(216, 180, 254, 0.45) !important;
+        border-radius: 18px !important;
+        padding: 12px 14px 11px !important;
+        box-shadow: 0 10px 24px rgba(46, 16, 101, 0.22) !important;
+    }
+    #rl_mobile_podium_slot .rl_hp_stage {
+        min-height: 118px;
+        gap: 12px;
+    }
+    #rl_mobile_podium_slot .rl_hp_bar {
+        max-width: 76px;
+    }
+    #rl_mobile_podium_slot .rl_hp_name {
+        max-width: 96px;
+        font-size: 12.5px;
     }
     .rl_mobile_king_strip {
         width: 94%;
@@ -875,8 +935,30 @@ a.rl_admin_top_pill.is-active-admin-page {
         box-sizing: border-box;
         box-shadow: 0 4px 12px rgba(76, 29, 149, 0.18);
     }
+    .rl_mobile_king_strip.is-dashboard-page {
+        display: none !important;
+    }
     .rl_mobile_king_strip strong {
         color: #fde047;
+    }
+    /* הוספת פס התקדמות חזותי בכרטיסי המדדים העליונים במובייל (במקום השעונים של הדסקטופ) */
+    .mobile_metric {
+        position: relative;
+        overflow: hidden;
+    }
+    .rl_mob_gauge_track {
+        width: 82%;
+        height: 5px;
+        border-radius: 999px;
+        background: #ede9fe;
+        margin-top: 5px;
+        overflow: hidden;
+    }
+    .rl_mob_gauge_fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #7c3aed, #d91b82);
+        transition: width 0.35s ease;
     }
 }
 
@@ -1851,6 +1933,26 @@ title: 'אישור והשלמת אימון מ-' + (String(pendingItem.garmin_act
         });
 
         var page = window.location.pathname.substr(window.location.pathname.lastIndexOf('/') + 1) || 'runlog.php';
+        function syncMobilePodiumPlacement() {
+            if (page !== 'dashboard.php') return;
+            var $card = $('#rl_hdr_podium_card');
+            var $mobSlot = $('#rl_mobile_podium_slot');
+            var $deskWrap = $('#header_metrics_bar .dashboard_metrics_inner');
+            if (!$card.length || !$mobSlot.length || !$deskWrap.length) return;
+            var isMob = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+            if (isMob) {
+                if (!$card.parent().is($mobSlot)) {
+                    $mobSlot.append($card);
+                }
+            } else {
+                if (!$card.parent().is($deskWrap)) {
+                    $deskWrap.append($card);
+                }
+            }
+        }
+        syncMobilePodiumPlacement();
+        $(window).on('resize', syncMobilePodiumPlacement);
+
         if (page !== 'login.php' && page !== 'reset_password.php') {
             window.refreshHeaderKingPodium(false);
         }
