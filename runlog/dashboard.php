@@ -248,6 +248,167 @@ a.rl_save_pill_btn {
     box-sizing: border-box;
 }
 
+
+/* === מנגנון קיפול ופתיחה של נושאים בדשבורד במובייל (למסך נקי ומסודר) === */
+.rl_mob_sec_bar,
+.rl_mob_collapse_all_bar {
+    display: none;
+}
+
+@media screen and (max-width: 767px) {
+    .rl_dash_wrap {
+        gap: 10px !important;
+    }
+    .rl_dash_title_row {
+        gap: 8px;
+    }
+    .rl_dash_h1 {
+        font-size: 19px;
+        line-height: 1.25;
+    }
+    .rl_dash_kpi_grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 9px !important;
+    }
+    .rl_kpi_card {
+        padding: 12px 13px !important;
+    }
+    .rl_kpi_value {
+        font-size: 22px !important;
+    }
+    .rl_kpi_title {
+        font-size: 12.5px !important;
+    }
+    .rl_kpi_sub, .rl_kpi_foot {
+        font-size: 11.5px !important;
+    }
+
+    .rl_mob_collapse_all_bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 2px 0;
+    }
+    .rl_mob_collapse_hint {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #6b587b;
+    }
+    .rl_mob_toggle_all_btn {
+        min-height: 28px !important;
+        padding: 3px 12px !important;
+        border-radius: 999px !important;
+        border: 1px solid #d8b4fe !important;
+        background: #ffffff !important;
+        color: #5b21b6 !important;
+        font-family: "Rubik", "Assistant", sans-serif !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+    }
+
+    .rl_mob_accordion {
+        border-radius: 16px;
+        background: #ffffff;
+        border: 1px solid #e9d5ff;
+        box-shadow: 0 4px 14px rgba(76, 29, 149, 0.05);
+        overflow: hidden;
+    }
+    .rl_mob_sec_bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 13px 15px;
+        background: linear-gradient(180deg, #ffffff 0%, #faf7ff 100%);
+        border: none;
+        border-bottom: 1px solid transparent;
+        text-align: right;
+        direction: rtl;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+    .rl_mob_accordion.is-open > .rl_mob_sec_bar {
+        border-bottom-color: #ede9fe;
+        background: #faf5ff;
+    }
+    .rl_mob_sec_title_wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+    .rl_mob_sec_icon {
+        font-size: 17px;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+    .rl_mob_sec_title {
+        font-family: "Rubik", "Assistant", sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #1e1035;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .rl_mob_sec_chevron {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #f3e8ff;
+        color: #5b21b6;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 800;
+        flex-shrink: 0;
+        transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .rl_mob_accordion.is-open > .rl_mob_sec_bar .rl_mob_sec_chevron {
+        transform: rotate(180deg);
+        background: #6d28d9;
+        color: #ffffff;
+    }
+    .rl_mob_sec_body {
+        display: none;
+        padding: 12px;
+        background: #fdfcff;
+    }
+    .rl_mob_accordion.is-open > .rl_mob_sec_body {
+        display: block;
+    }
+    /* ביטול מסגרות כפולות של כרטיס בודד בתוך אקורדיון במובייל */
+    .rl_mob_sec_body > .rl_dash_card {
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 4px 2px !important;
+        background: transparent !important;
+    }
+    .rl_mob_sec_body > .rl_dash_row_charts,
+    .rl_mob_sec_body > .rl_dash_row_two {
+        gap: 12px !important;
+    }
+    .rl_mob_sec_body > .rl_dash_row_charts > .rl_dash_card,
+    .rl_mob_sec_body > .rl_dash_row_two > .rl_dash_card {
+        padding: 14px !important;
+        margin: 0 !important;
+    }
+}
+
+
+@media screen and (min-width: 768px) {
+    .rl_mob_accordion,
+    .rl_mob_sec_body {
+        display: contents;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -275,6 +436,17 @@ a.rl_save_pill_btn {
         </div>
     </header>
 
+    <div class="rl_mob_collapse_all_bar">
+        <span class="rl_mob_collapse_hint">📂 לחץ על כל נושא לפתיחה או קיפול:</span>
+        <button type="button" id="mobToggleAllSecBtn" class="rl_mob_toggle_all_btn" onclick="toggleAllMobileDashSections();">פתח את כל הנושאים</button>
+    </div>
+
+<div class="rl_mob_accordion" data-mob-sec="controls">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">🎯</span><span class="rl_mob_sec_title">בחירת מתאמן, טווח תאריכים ויעדי מרוץ</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- סרגל שליטה: בחירת רץ, תאריכים לניתוח ויעדים ניתנים לעריכה -->
     <section class="rl_dash_card rl_dash_controls_card" aria-label="סינון תאריכים והגדרת יעדים">
         <div class="rl_dash_controls_top">
@@ -344,12 +516,28 @@ a.rl_save_pill_btn {
             <span id="goalsSaveMsg" class="rl_save_status"></span>
         </div>
     </section>
+        </div>
+    </div>
 
+<div class="rl_mob_accordion is-open" data-mob-sec="plan" id="mobPlanAccordionWrap">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">📋</span><span class="rl_mob_sec_title">תוכנית האימונים שלי השבוע</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- תוכנית האימונים המשויכת למתאמן: אימון היום, השבוע, החלפת תוכנית ודחיפה לשעון Garmin -->
     <section id="dashTrainingPlanCard" class="rl_dash_card rl_plan_dash_card" style="display:none;" aria-label="תוכנית האימונים שלי">
         <div id="dashTrainingPlanMount"></div>
     </section>
+        </div>
+    </div>
 
+<div class="rl_mob_accordion is-open" data-mob-sec="kpis">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">📊</span><span class="rl_mob_sec_title">סיכום מדדים שבועי והתמדה</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- שורה 1: 4 כרטיסי KPI -->
     <section class="rl_dash_kpi_grid">
         <article class="rl_dash_card rl_kpi_card">
@@ -387,7 +575,15 @@ a.rl_save_pill_btn {
             <svg id="kpiElevSparkline" class="rl_sparkline" viewBox="0 0 220 38" preserveAspectRatio="none"></svg>
         </article>
     </section>
+        </div>
+    </div>
 
+<div class="rl_mob_accordion" data-mob-sec="upcoming">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">📅</span><span class="rl_mob_sec_title">האירועים הקרובים במועדון</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- קוביית גרף חדשה: האירועים הקרובים במועדון -->
     <section class="rl_dash_card rl_upcoming_dash_card" aria-label="האירועים הקרובים במועדון">
         <div class="rl_card_head rl_card_head_flex">
@@ -399,7 +595,15 @@ a.rl_save_pill_btn {
         </div>
         <div id="dashUpcomingContent"></div>
     </section>
+        </div>
+    </div>
 
+<div class="rl_mob_accordion" data-mob-sec="charts">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">📈</span><span class="rl_mob_sec_title">גרף נפח שבועי והתפלגות אימונים</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- שורה 2: נפח שבועי מול קו יעד + התפלגות סוגי אימונים -->
     <section class="rl_dash_row_charts">
         <article class="rl_dash_card">
@@ -423,7 +627,15 @@ a.rl_save_pill_btn {
             <div id="workoutTypesLegend" class="rl_types_legend"></div>
         </article>
     </section>
+        </div>
+    </div>
 
+<div class="rl_mob_accordion" data-mob-sec="profile">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">👟</span><span class="rl_mob_sec_title">מוכנות למטרה, פרופיל ושחיקת נעליים</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- שורה 3: עמידה ביעד וקצבי מטרה + הפרופיל של [שם המתאמן] -->
     <section class="rl_dash_row_two">
         <article class="rl_dash_card">
@@ -468,7 +680,15 @@ a.rl_save_pill_btn {
             </div>
         </article>
     </section>
+        </div>
+    </div>
 
+<div class="rl_mob_accordion" data-mob-sec="coach">
+        <button type="button" class="rl_mob_sec_bar" onclick="toggleMobileDashSection(this);">
+            <span class="rl_mob_sec_title_wrap"><span class="rl_mob_sec_icon">🏁</span><span class="rl_mob_sec_title">תוכנית מרוץ, מרוצי ביניים ומשוב מאמן</span></span>
+            <span class="rl_mob_sec_chevron">▼</span>
+        </button>
+        <div class="rl_mob_sec_body">
     <!-- שורה 4: מרוץ מטרה + מרוצי ביניים נוספים + משוב והערות מאמן -->
     <section class="rl_dash_row_two">
         <article class="rl_dash_card">
@@ -557,6 +777,8 @@ a.rl_save_pill_btn {
             <div id="coachCommentsList" class="rl_coach_comments_list"></div>
         </article>
     </section>
+        </div>
+    </div>
 
     <!-- חלון חיבור Apple Watch (Apple Fitness -> יומן רצי הבירה) -->
     <div id="appleWatchModalBackdrop" onclick="if(event.target===this) closeAppleWatchModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
@@ -609,6 +831,87 @@ a.rl_save_pill_btn {
 </main>
 
 <script type="text/javascript">
+
+var MOB_DASH_ACC_KEY = 'cpr_mob_dash_sections_v1';
+
+function readMobDashPrefs() {
+    try {
+        var raw = localStorage.getItem(MOB_DASH_ACC_KEY);
+        return raw ? (JSON.parse(raw) || {}) : {};
+    } catch (_e) {
+        return {};
+    }
+}
+
+function saveMobDashPref(secKey, isOpen) {
+    try {
+        var prefs = readMobDashPrefs();
+        prefs[secKey] = isOpen ? 1 : 0;
+        localStorage.setItem(MOB_DASH_ACC_KEY, JSON.stringify(prefs));
+    } catch (_e) {}
+}
+
+function syncMobToggleAllBtnLabel() {
+    var $vis = $('.rl_mob_accordion').filter(function () { return $(this).css('display') !== 'none'; });
+    var allOpen = true;
+    $vis.each(function () {
+        if (!$(this).hasClass('is-open')) allOpen = false;
+    });
+    $('#mobToggleAllSecBtn').text(allOpen ? 'כווץ את כל הנושאים' : 'פתח את כל הנושאים');
+}
+
+function redrawDashChartsIfVisible() {
+    if (gDashState.chartsReady && gDashState.lastData) {
+        setTimeout(function () {
+            renderGoogleCharts(gDashState.lastData);
+            renderUpcomingEventsCube(gDashState.lastData.upcoming_club_events || {});
+        }, 40);
+    }
+}
+
+function toggleMobileDashSection(btnEl) {
+    var $acc = $(btnEl).closest('.rl_mob_accordion');
+    if (!$acc.length) return;
+    var willOpen = !$acc.hasClass('is-open');
+    $acc.toggleClass('is-open', willOpen);
+    var secKey = $acc.attr('data-mob-sec') || '';
+    if (secKey) saveMobDashPref(secKey, willOpen);
+    syncMobToggleAllBtnLabel();
+    if (willOpen && (secKey === 'charts' || secKey === 'upcoming')) {
+        redrawDashChartsIfVisible();
+    }
+}
+
+function toggleAllMobileDashSections() {
+    var $vis = $('.rl_mob_accordion').filter(function () { return $(this).css('display') !== 'none'; });
+    var anyClosed = false;
+    $vis.each(function () {
+        if (!$(this).hasClass('is-open')) anyClosed = true;
+    });
+    $vis.each(function () {
+        var $a = $(this);
+        $a.toggleClass('is-open', anyClosed);
+        var k = $a.attr('data-mob-sec') || '';
+        if (k) saveMobDashPref(k, anyClosed);
+    });
+    syncMobToggleAllBtnLabel();
+    if (anyClosed) {
+        redrawDashChartsIfVisible();
+    }
+}
+
+$(function () {
+    var saved = readMobDashPrefs();
+    $('.rl_mob_accordion').each(function () {
+        var $a = $(this);
+        var k = $a.attr('data-mob-sec') || '';
+        if (k && saved.hasOwnProperty(k)) {
+            $a.toggleClass('is-open', Number(saved[k]) === 1);
+        }
+    });
+    syncMobToggleAllBtnLabel();
+});
+
 var memberId = <?php echo $loggedRunnerId; ?>;
 var gDashState = {
     chartsReady: false,
@@ -826,13 +1129,13 @@ function loadDashboardTrainingPlan(runnerId) {
         },
         success: function (res) {
             if (!res || !res.status || res.status.ecode !== 1 || !res.data) {
-                $('#dashTrainingPlanCard').hide();
+                $('#dashTrainingPlanCard').hide(); $('#mobPlanAccordionWrap').hide();
                 return;
             }
             renderDashboardTrainingPlan(res.data, runnerId);
         },
         error: function () {
-            $('#dashTrainingPlanCard').hide();
+            $('#dashTrainingPlanCard').hide(); $('#mobPlanAccordionWrap').hide();
         }
     });
 }
@@ -850,7 +1153,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
     // - מאמן / אדמין: מוצג סרגל מהיר לשיוך המתאמן לתוכנית או מעבר לבניית תוכנית
     if (!snap || !snap.plan) {
         if (!isStaff) {
-            $card.hide();
+            $card.hide(); $('#mobPlanAccordionWrap').hide();
             return;
         }
         if (!plans.length) {
@@ -861,7 +1164,7 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
                     '<button type="button" class="rl_save_pill_btn" onclick="window.location.href=\'training_plans.php\';">+ בניית תוכנית אימון ←</button>' +
                 '</div>'
             );
-            $card.show();
+            $card.show(); $('#mobPlanAccordionWrap').show();
             return;
         }
 
@@ -888,11 +1191,11 @@ function renderDashboardTrainingPlan(tpData, runnerId) {
         $pickRow.append($selEmpty, $applyBtn, '<a href="training_plans.php" class="rl_up_all_link">ניהול כל התוכניות ←</a>');
         $emptyWrap.append($pickRow);
         $mount.append($emptyWrap);
-        $card.show();
+        $card.show(); $('#mobPlanAccordionWrap').show();
         return;
     }
 
-    $card.show();
+    $card.show(); $('#mobPlanAccordionWrap').show();
 
     var p = snap.plan;
     var curPlanId = Number(p.id) || 0;
