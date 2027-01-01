@@ -4,9 +4,23 @@
  * נתיב בשרת: public_html/runlog/php/nutrition_config.php
  */
 
-// טעינת המפתח הסודי מקובץ מקומי בשרת (nutrition_secret.php) שאינו נחשף ב-Git ציבורי, או ממשתנה סביבה
-if (file_exists(__DIR__ . '/nutrition_secret.php')) {
-    require_once __DIR__ . '/nutrition_secret.php';
+// חיפוש קובץ המפתח גם מחוץ ל-public_html (כדי ש-Git Deploy ב-Hostinger לעולם לא ימחק אותו!) וגם בתיקייה המקומית
+$secretCandidates = array(
+    dirname(__DIR__, 3) . '/nutrition_secret.php', // cp-runners.com/nutrition_secret.php (מחוץ ל-public_html - מומלץ!)
+    dirname(__DIR__, 2) . '/nutrition_secret.php', // public_html/nutrition_secret.php
+    __DIR__ . '/nutrition_secret.php'              // public_html/runlog/php/nutrition_secret.php
+);
+if (!empty($_SERVER['DOCUMENT_ROOT'])) {
+    array_unshift($secretCandidates, dirname($_SERVER['DOCUMENT_ROOT']) . '/nutrition_secret.php');
+}
+
+foreach ($secretCandidates as $secretFile) {
+    if (@is_file($secretFile) && @is_readable($secretFile)) {
+        require_once $secretFile;
+        if (defined('RL_NUTRITION_GEMINI_SECRET_KEY')) {
+            break;
+        }
+    }
 }
 
 if (!defined('RL_NUTRITION_GEMINI_API_KEY')) {
