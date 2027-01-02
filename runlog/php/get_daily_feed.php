@@ -1,50 +1,74 @@
 <?php
+error_reporting(0);
+ini_set('display_errors', '0');
 
 require_once 'ajax_page_init.php';
 
-$date = $_GET['date'];
+$rawDate = isset($_GET['date']) ? trim((string)$_GET['date']) : '';
+// תמיכה גם בפורמט YYYY-MM-DD וגם ב-'YYYY-MM-DD 00:00:00' שמגיע מ-Time.hebDateToSqlDate
+$datePart = substr($rawDate, 0, 10);
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $datePart)) {
+    die(getErrorStatusWithDummyData('Invalid date parameter'));
+}
 
 try {
     $conn = getConnection();
-    echo getDayEventsAsJSON($conn, $date);
+    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    echo getDayEventsAsJSON($conn, $datePart);
     $conn = null;
+} catch (PDOException $e) {
+    die(getErrorStatusWithDummyData('Database query failed'));
 }
-catch(PDOException $e) {
-    die(getErrorStatusWithDummyData($e->getMessage()));
-}
 
-// Fetch all the events of a given date from DB as JSON
-function getDayEventsAsJSON($conn, $date) {
-    $sql =
+function getDayEventsAsJSON($conn, $datePart) {
+    $sqlEvents = "
+        SELECT tl_events.id,
+               tl_events.runner_id,
+               tl_runners.member_name AS name,
+               CASE WHEN tl_events.rpe_id < 11 AND tl_events.run_type_id < 9
+                    THEN CONCAT(tl_rpe.score, ' - ', tl_rpe.description)
+                    ELSE NULL END AS rpe,
+               tl_run_types.type,
+               run_distance,
+               run_time,
+               warmup_distance,
+               cooldown_distance,
+               COALESCE(tl_events.notes, '') AS notes,
+               tl_events.run_type_id,
+               pulse,
+               elevation,
+               weight,
+               DATE_FORMAT(tl_events.run_date, '%H:%i') AS HourAndMinutes
+        FROM tl_events
+        JOIN tl_runners ON tl_events.runner_id = tl_runners.id
+        JOIN tl_run_types ON tl_events.run_type_id = tl_run_types.id
+        LEFT JOIN tl_rpe ON tl_events.rpe_id = tl_rpe.id
+        WHERE DATE(tl_events.run_date) = :dt
+        ORDER BY FIELD(tl_runners.id, 18600162) DESC, tl_events.id DESC
+    ";
+    $stEv = $conn->prepare($sqlEvents);
+    $stEv->execute(array(':dt' => $datePart));
+    $events = $stEv->fetchAll(PDO::FETCH_ASSOC);
 
-"SELECT tl_events.id, tl_runners.member_name AS 'name',case when tl_events.rpe_id < 11 and tl_events.run_type_id < 9 then concat(tl_rpe.score,' - ',tl_rpe.description) else null end AS 'rpe', tl_run_types.type, run_distance, run_time, warmup_distance, cooldown_distance, COALESCE(tl_events.notes, '') AS 'notes', tl_events.run_type_id, pulse, elevation, weight, date_format(tl_events.run_date,'%H:%i') as HourAndMinutes
-    FROM tl_events
-    JOIN tl_runners ON tl_events.runner_id = tl_runners.id
-    JOIN tl_run_types ON tl_events.run_type_id = tl_run_types.id
-    LEFT JOIN tl_rpe ON tl_events.rpe_id = tl_rpe.id
-    WHERE date(tl_events.run_date) = '" . $date . "'
-    ORDER BY FIELD(tl_runners.id,18600162) desc,
-    tl_events.id DESC";
+    $sqlComments = "
+        SELECT events.id AS event_id,
+               comments.id AS comment_id,
+               comments.runner_id,
+               runners.member_name AS commenter_name,
+               runners.m_is_coach AS is_coach,
+               COALESCE(comments.comment, '') AS comment
+        FROM tl_events events
+        JOIN tl_comments comments ON events.id = comments.event_id
+        JOIN tl_runners runners ON comments.runner_id = runners.id
+        WHERE DATE(events.run_date) = :dt
+        ORDER BY events.id DESC, comments.id ASC
+    ";
+    $stCm = $conn->prepare($sqlComments);
+    $stCm->execute(array(':dt' => $datePart));
+    $comments = $stCm->fetchAll(PDO::FETCH_ASSOC);
 
-    $stmt = $conn->query($sql);
-    $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    $sql =
-
-"SELECT events.id AS event_id, comments.id AS comment_id, comments.runner_id, runners.member_name as 'commenter_name', runners.m_is_coach AS is_coach, COALESCE(comments.comment, '') AS comment
-     FROM tl_events events
-     JOIN tl_comments comments ON events.id = comments.event_id
-     JOIN tl_runners runners ON comments.runner_id = runners.id
-     WHERE date(events.run_date) = '".$date."'
-     ORDER BY events.id DESC, comments.id ASC";
-
-    $stmt = $conn->query($sql);
-    $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    $result = array(
-        'events' => $events,
-        'comments' => $comments,
-    );
-
-    return returnJSONsuccess($result);
+    return returnJSONsuccess(array(
+        'events'   => $events,
+        'comments' => $comments
+    ));
 }
