@@ -240,6 +240,7 @@ require_once 'php/html_page_init.php';
                             var comment = doc.data['comments'][i];
                             Comments.appendComment(comment);
                         }
+                        focusTargetEventIfPresent();
                     }
                 }
 
@@ -675,6 +676,23 @@ require_once 'php/html_page_init.php';
         });
     }
 
+    var gPendingFocusEventId = 0;
+
+    function focusTargetEventIfPresent() {
+        if (!gPendingFocusEventId) return;
+        var $ev = $('#feed .event[data-event-id="' + gPendingFocusEventId + '"]').first();
+        if ($ev.length) {
+            gPendingFocusEventId = 0;
+            $('.rl_target_workout_focus').removeClass('rl_target_workout_focus');
+            $ev.addClass('rl_target_workout_focus');
+            setTimeout(function () {
+                $('html, body').stop(true).animate({
+                    scrollTop: Math.max(0, $ev.offset().top - 95)
+                }, 320);
+            }, 80);
+        }
+    }
+
     function init() {
         $(window).scroll(onFeedScroll);
         feedQueue = [];
@@ -684,6 +702,24 @@ require_once 'php/html_page_init.php';
         $('#show_more_my').hide();
         $('#show_more_just_my').hide();
         date = new Date();
+
+        var search = window.location.search || '';
+        var mEv = search.match(/[?&]notifEvent=(\d+)/);
+        if (mEv && mEv[1]) {
+            gPendingFocusEventId = parseInt(mEv[1], 10) || 0;
+        }
+        var mDt = search.match(/[?&]notifDate=(\d{4}-\d{2}-\d{2})/);
+        if (mDt && mDt[1]) {
+            var jumpDt = new Date(mDt[1] + 'T12:00:00');
+            if (!isNaN(jumpDt.getTime())) {
+                date = jumpDt;
+                $('#feedDatePicker').val(mDt[1]);
+                var todayIso = (new Date()).toISOString().slice(0, 10);
+                if (mDt[1] !== todayIso) {
+                    $('#show_all_events_label').show();
+                }
+            }
+        }
 
         feedQueue.push(new Date(date));
         getDayEvents();
@@ -807,6 +843,12 @@ require_once 'php/html_page_init.php';
         flex: 1;
         min-width: 0;
     }
+}
+
+#feed .day_events .event.rl_target_workout_focus {
+    border: 2px solid #d97706 !important;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22), 0 10px 26px rgba(109, 40, 217, 0.16) !important;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
 </style>
 </head>
