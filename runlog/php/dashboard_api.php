@@ -956,6 +956,7 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
     $sql = "
         SELECT
             c.id AS comment_id,
+            e.id AS event_id,
             c.comment,
             r.member_name AS coach_name,
             DATE(e.run_date) AS run_day,
@@ -1012,6 +1013,8 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
 
         $items[] = array(
             'comment_id'   => (int)$row['comment_id'],
+            'event_id'     => (int)$row['event_id'],
+            'run_day'      => (string)$row['run_day'],
             'coach_name'   => $row['coach_name'],
             'comment'      => $row['comment'],
             'date_heb'     => $dateFmt,
