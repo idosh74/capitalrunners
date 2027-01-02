@@ -5,11 +5,19 @@ ini_set('display_errors', '0');
 require_once 'ajax_page_init.php';
 
 $rawDate = isset($_GET['date']) ? trim((string)$_GET['date']) : '';
-// תמיכה גם בפורמט YYYY-MM-DD וגם ב-'YYYY-MM-DD 00:00:00' שמגיע מ-Time.hebDateToSqlDate
-$datePart = substr($rawDate, 0, 10);
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $datePart)) {
+// תמיכה גם בפורמט לא מרופד שמגיע מ-Time.hebDateToSqlDate (כמו '2027-1-2 00:00:00') וגם ב-'2027-01-02'
+if (!preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+\d{1,2}:\d{1,2}:\d{1,2})?$/', $rawDate, $m)) {
     die(getErrorStatusWithDummyData('Invalid date parameter'));
 }
+
+$year  = (int)$m[1];
+$month = (int)$m[2];
+$day   = (int)$m[3];
+if (!checkdate($month, $day, $year)) {
+    die(getErrorStatusWithDummyData('Invalid date parameter'));
+}
+
+$datePart = sprintf('%04d-%02d-%02d', $year, $month, $day);
 
 try {
     $conn = getConnection();
