@@ -3744,3 +3744,47 @@ body {
     color: #9d174d !important;
 }
 
+
+/* כפתור מעבר מהיר לאימון מתוך קוביית הערות המאמן בדשבורד + הדגשת אימון היעד בפיד */
+.rl_coach_comment_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.rl_coach_head_info {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+a.rl_coach_goto_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #f59e0b;
+    color: #9a3412 !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none !important;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(217, 119, 6, 0.12);
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+a.rl_coach_goto_btn:hover {
+    background: #d97706;
+    border-color: #d97706;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    transform: translateY(-1px);
+}
+#feed .day_events .event.rl_target_workout_focus {
+    border: 2px solid #d97706 !important;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22), 0 10px 26px rgba(109, 40, 217, 0.16) !important;
+}
