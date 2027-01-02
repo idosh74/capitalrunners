@@ -420,6 +420,334 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
 .rl_clickable_row {
     cursor: pointer;
 }
+
+/* === שדרוג צמיד קצב, שיתוף, העתקה, התאמת מסלול וטבלת מסילה === */
+.rl_pace_top_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.rl_pace_act_btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-height: 36px !important;
+    padding: 7px 15px !important;
+    border-radius: 999px !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease !important;
+}
+.rl_pace_act_btn:hover {
+    transform: translateY(-1px);
+}
+.rl_pace_act_band {
+    border: none !important;
+    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 48%, #d91b82 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 5px 14px rgba(109, 40, 217, 0.26) !important;
+}
+.rl_pace_act_wa {
+    border: none !important;
+    background: #059669 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22) !important;
+}
+.rl_pace_act_wa:hover {
+    background: #047857 !important;
+}
+.rl_pace_act_copy {
+    border: 1px solid #d8b4fe !important;
+    background: #ffffff !important;
+    color: #4c1d95 !important;
+    box-shadow: 0 2px 8px rgba(76, 29, 149, 0.08) !important;
+}
+.rl_pace_act_copy:hover {
+    background: #faf5ff !important;
+}
+
+.rl_course_presets_box {
+    margin: 0 0 16px;
+    padding: 11px 14px;
+    border-radius: 15px;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.rl_course_presets_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+.rl_course_presets_lbl {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #3b0764;
+    margin-left: 4px;
+}
+.rl_course_preset_btn {
+    border: 1px solid #e9d5ff !important;
+    background: #ffffff !important;
+    color: #3b0764 !important;
+    font-family: "Assistant", sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    padding: 5px 12px !important;
+    border-radius: 11px !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-height: 30px !important;
+    transition: all 0.14s ease !important;
+}
+.rl_course_preset_btn:hover {
+    background: #f3e8ff !important;
+    border-color: #c084fc !important;
+}
+.rl_course_preset_btn.active {
+    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 55%, #d91b82 100%) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 4px 12px rgba(109, 40, 217, 0.22) !important;
+}
+.rl_course_topo_banner {
+    display: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2e1065;
+    background: #ffffff;
+    border: 1px solid #d8b4fe;
+    border-radius: 11px;
+    padding: 9px 12px;
+    line-height: 1.5;
+}
+
+.rl_section_badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #f3e8ff;
+    color: #5b21b6;
+    margin-bottom: 4px;
+}
+.rl_section_badge.is-pink {
+    background: #fce7f3;
+    color: #9d174d;
+}
+
+/* מודאל צמיד קצב (Pace Band) */
+.rl_band_modal_backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(18, 7, 33, 0.82);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+.rl_band_modal_backdrop.is-open {
+    display: flex;
+}
+.rl_band_modal_card {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 22px;
+    border: 1px solid #d8b4fe;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
+    overflow: hidden;
+    direction: rtl;
+    text-align: right;
+    margin: auto;
+}
+.rl_band_modal_head {
+    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 48%, #d91b82 100%);
+    padding: 14px 18px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.rl_band_modal_head h3 {
+    margin: 0;
+    font-family: "Rubik", sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff !important;
+}
+.rl_band_modal_head p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #f3e8ff;
+}
+.rl_band_close_btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+}
+.rl_band_close_btn:hover {
+    background: rgba(255, 255, 255, 0.32) !important;
+}
+.rl_band_modal_body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.rl_band_preview_scroll {
+    max-height: 355px;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid #ede9fe;
+}
+#printablePaceBandStrip {
+    width: 242px;
+    background: #ffffff;
+    border: 2px dashed #4c1d95;
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(76, 29, 149, 0.08);
+}
+.rl_band_strip_hdr {
+    background: #4c1d95;
+    color: #ffffff;
+    padding: 8px 10px;
+}
+.rl_band_strip_club {
+    font-family: "Rubik", sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+.rl_band_strip_dist {
+    font-family: "Rubik", sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    margin-top: 2px;
+}
+.rl_band_strip_pace {
+    font-size: 11px;
+    color: #e9d5ff;
+    font-weight: 700;
+    direction: ltr;
+    margin-top: 1px;
+}
+.rl_band_strip_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    direction: ltr;
+}
+.rl_band_strip_table thead tr {
+    background: #f3e8ff;
+    color: #2e1065;
+    font-family: "Rubik", sans-serif;
+    font-weight: 700;
+    border-bottom: 1px solid #d8b4fe;
+}
+.rl_band_strip_table th,
+.rl_band_strip_table td {
+    padding: 4px 8px;
+}
+.rl_band_strip_table tbody tr {
+    border-bottom: 1px solid #f3e8ff;
+    font-weight: 600;
+    color: #1e1b4b;
+}
+.rl_band_strip_table tbody tr.is-milestone {
+    background: #fdf2f8;
+    font-weight: 800;
+    color: #831843;
+}
+.rl_band_strip_ftr {
+    background: #faf5ff;
+    padding: 4px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #4c1d95;
+    border-top: 1px solid #e9d5ff;
+    direction: ltr;
+}
+.rl_band_actions_grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+@media screen and (max-width: 480px) {
+    .rl_band_actions_grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media print {
+    body * {
+        visibility: hidden !important;
+    }
+    #paceBandModal,
+    #paceBandModal #printablePaceBandStrip,
+    #paceBandModal #printablePaceBandStrip * {
+        visibility: visible !important;
+    }
+    #paceBandModal {
+        position: absolute !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+    }
+    .rl_band_modal_card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: none !important;
+    }
+    .rl_band_preview_scroll {
+        max-height: none !important;
+        overflow: visible !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+    #printablePaceBandStrip {
+        width: 62mm !important;
+        margin: 0 auto !important;
+        border: 1.5px dashed #1e1b4b !important;
+        box-shadow: none !important;
+    }
+    .rl_no_print {
+        display: none !important;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -427,12 +755,23 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
 
 <main class="rl_dash_wrap rl_pace_page">
     <header class="rl_dash_title_row">
-        <div class="rl_dash_title_right">
-            <h1 class="rl_dash_h1">⏱️ מחשבון קצב ריצה וטבלאות זמנים</h1>
-            <span class="rl_dash_countdown_pill">כלי עזר לתכנון אימונים ומרוצים</span>
+        <div>
+            <div class="rl_dash_title_right">
+                <h1 class="rl_dash_h1">⏱️ מחשבון קצב ריצה, ספליטים וצמיד קצב</h1>
+                <span class="rl_dash_countdown_pill">כלי עזר לתכנון אימונים ומרוצים</span>
+            </div>
+            <div class="rl_pace_hero_sub" style="margin-top:4px;">הזן שני נתונים לחישוב השלישי בזמן אמת — כולל הקפות אצטדיון (400 מ׳), Negative Split וצמיד קצב למרוץ</div>
         </div>
-        <div class="rl_dash_header_left">
-            <div class="rl_pace_hero_sub">הזן שני נתונים לחישוב השלישי בזמן אמת, או לחץ על שורה בטבלת הקצבים</div>
+        <div class="rl_pace_top_actions">
+            <button type="button" id="btnOpenPaceBand" class="rl_pace_act_btn rl_pace_act_band">
+                <span>⌚</span><span>צמיד קצב להדפסה / לנייד</span>
+            </button>
+            <button type="button" id="btnShareWhatsapp" class="rl_pace_act_btn rl_pace_act_wa">
+                <span>📲</span><span>שתף קצב בוואטסאפ</span>
+            </button>
+            <button type="button" id="btnCopyLink" class="rl_pace_act_btn rl_pace_act_copy">
+                <span>🔗</span><span id="lblCopyLinkTxt">העתק קישור לחישוב</span>
+            </button>
         </div>
     </header>
 
@@ -459,6 +798,17 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             <button type="button" class="rl_dist_chip" data-km="21.0975">חצי מרתון (21.1)</button>
             <button type="button" class="rl_dist_chip" data-km="30">30 ק״מ</button>
             <button type="button" class="rl_dist_chip active" data-km="42.195">מרתון (42.2)</button>
+        </div>
+
+        <div class="rl_course_presets_box">
+            <div class="rl_course_presets_row">
+                <span class="rl_course_presets_lbl">מסלול / מרוץ יעד בישראל:</span>
+                <button type="button" class="rl_course_preset_btn active" data-course="flat">🏁 כביש שטוח (טבריה / ת״א)</button>
+                <button type="button" class="rl_course_preset_btn" data-course="jerusalem_full">⛰️ מרתון ירושלים (~720 מ׳ טיפוס)</button>
+                <button type="button" class="rl_course_preset_btn" data-course="jerusalem_half">⛰️ חצי מרתון ירושלים (~360 מ׳ טיפוס)</button>
+                <button type="button" class="rl_course_preset_btn" data-course="givat_ram">🏟️ אימון אצטדיון גבעת רם</button>
+            </div>
+            <div id="courseTopographyBanner" class="rl_course_topo_banner"></div>
         </div>
 
         <div class="rl_calc_inputs_grid">
@@ -674,15 +1024,135 @@ $isAdmin = ($memberAuthentication->isAdmin() == 1);
             </table>
         </div>
     </section>
+
+    <!-- טבלת יעדי מרוץ פופולריים (Sub-3, חצי מרתון, 10K, 5K) -->
+    <section class="rl_dash_card rl_ref_chart_card" aria-label="טבלת יעדי מרוץ פופולריים">
+        <div style="margin-bottom:12px;">
+            <span class="rl_section_badge is-pink">טבלת יעדים מהירה</span>
+            <h2 class="rl_card_title">איזה קצב צריך למרתון Sub-3, חצי מרתון או 10 ק״מ? (טבלת קצבי מטרה)</h2>
+            <p class="rl_card_subtitle" style="margin-bottom:0;">לחץ על כל שורת יעד בטבלה כדי לטעון את המרחק והקצב שלה ישירות למחשבון ולצמיד הקצב למעלה:</p>
+        </div>
+        <div class="rl_table_scroll" style="max-height:460px;">
+            <table class="rl_pace_table">
+                <thead>
+                    <tr>
+                        <th>יעד מרוץ פופולרי</th>
+                        <th>מרחק</th>
+                        <th>זמן סיום</th>
+                        <th>קצב נדרש</th>
+                        <th>קמ״ש</th>
+                        <th>400 מ׳</th>
+                        <th>טעינה</th>
+                    </tr>
+                </thead>
+                <tbody id="popularGoalsTbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- טבלת המרת מהירות מסילה (קמ"ש) לקצב ריצה (דק'/ק"מ) -->
+    <section class="rl_dash_card rl_ref_chart_card" aria-label="טבלת המרת מהירות מסילה לקצב ריצה">
+        <div style="margin-bottom:12px;">
+            <span class="rl_section_badge">המרת מהירות הליכון / מסילה</span>
+            <h2 class="rl_card_title">טבלת המרת מהירות מסילה (קמ״ש) לקצב ריצה (דק׳/ק״מ)</h2>
+            <p class="rl_card_subtitle" style="margin-bottom:0;">רצים בחדר כושר ותוהים איזה קצב זה 12 קמ״ש או 14 קמ״ש? לחצו על כל שורה כדי לטעון את המהירות למחשבון:</p>
+        </div>
+        <div class="rl_table_scroll" style="max-height:520px;">
+            <table class="rl_pace_table">
+                <thead>
+                    <tr>
+                        <th>מהירות מסילה</th>
+                        <th>קצב (/ק״מ)</th>
+                        <th>5 ק״מ</th>
+                        <th>10 ק״מ</th>
+                        <th>חצי מרתון</th>
+                        <th>מרתון</th>
+                    </tr>
+                </thead>
+                <tbody id="treadmillTbody"></tbody>
+            </table>
+        </div>
+    </section>
 </main>
+
+<!-- מודאל צמיד קצב למרוץ (Pace Band להדפסה או לשמירה כתמונת PNG בנייד) -->
+<div id="paceBandModal" class="rl_band_modal_backdrop">
+    <div class="rl_band_modal_card" onclick="event.stopPropagation();">
+        <div class="rl_band_modal_head rl_no_print">
+            <div>
+                <h3>⌚ צמיד קצב למרוץ (Pace Band)</h3>
+                <p>להדפסה וענידה על היד או לשמירה כתמונה בנייד</p>
+            </div>
+            <button type="button" id="btnClosePaceBand" class="rl_band_close_btn" title="סגור">✕</button>
+        </div>
+        <div class="rl_band_modal_body">
+            <div class="rl_no_print" style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:12.5px; font-weight:800; color:#475569;">פירוט בצמיד:</span>
+                <div class="rl_mini_pills" id="bandStepPills">
+                    <button type="button" class="rl_mini_pill active" data-bstep="5">כל 5 ק״מ (קומפקטי)</button>
+                    <button type="button" class="rl_mini_pill" data-bstep="1">כל 1 ק״מ (מלא)</button>
+                </div>
+            </div>
+
+            <div class="rl_band_preview_scroll">
+                <div id="printablePaceBandStrip">
+                    <div class="rl_band_strip_hdr">
+                        <div class="rl_band_strip_club">CAPITAL RUNNERS • רצי הבירה</div>
+                        <div id="bandHeaderDist" class="rl_band_strip_dist">מרתון (42.195 ק״מ) • 02:55:07</div>
+                        <div id="bandHeaderPace" class="rl_band_strip_pace">4:09 /km • Even Split</div>
+                    </div>
+                    <table class="rl_band_strip_table">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;">KM</th>
+                                <th style="text-align:center;">Pace</th>
+                                <th style="text-align:right;">Elapsed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bandSplitsBody"></tbody>
+                    </table>
+                    <div class="rl_band_strip_ftr">cp-runners.com/pace.html</div>
+                </div>
+            </div>
+
+            <div class="rl_band_actions_grid rl_no_print">
+                <button type="button" id="btnDownloadBandPng" class="rl_pace_act_btn rl_pace_act_band" style="width:100%; padding:10px 14px !important;">
+                    <span>📱</span><span>שמור כתמונה לנייד (PNG)</span>
+                </button>
+                <button type="button" id="btnPrintBand" class="rl_pace_act_btn rl_pace_act_copy" style="width:100%; padding:10px 14px !important; background:#f3e8ff !important;">
+                    <span>🖨️</span><span>הדפס צמיד ליד</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script type="text/javascript">
 var gPaceCalc = {
     mode: 'time',       // 'time' | 'pace' | 'distance'
+    course: 'flat',     // 'flat' | 'jerusalem_full' | 'jerusalem_half' | 'givat_ram'
+    bandStepKm: 5,      // 5 | 1
     splitStepKm: 1,     // 1 | 5
     splitStratPct: 0,   // 0 | -2 | 2
     refStepSec: 10
 };
+
+var POPULAR_GOALS = [
+    { he: 'מרתון מתחת ל-3 שעות (Sub-3 בטוח)', distHe: '42.195 ק״מ', d: 42.195, p: 255, time: '02:59:20', pace: '4:15', kmh: '14.12', lap: '1:42', hi: true },
+    { he: 'מרתון ב-3:15 שעות', distHe: '42.195 ק״מ', d: 42.195, p: 277, time: '03:15:00', pace: '4:37', kmh: '12.98', lap: '1:51' },
+    { he: 'מרתון ב-3:30 שעות', distHe: '42.195 ק״מ', d: 42.195, p: 299, time: '03:30:00', pace: '4:59', kmh: '12.06', lap: '1:59' },
+    { he: 'מרתון ב-4:00 שעות', distHe: '42.195 ק״מ', d: 42.195, p: 341, time: '04:00:00', pace: '5:41', kmh: '10.55', lap: '2:16' },
+    { he: 'חצי מרתון ב-1:30 שעות', distHe: '21.1 ק״מ', d: 21.0975, p: 256, time: '01:30:00', pace: '4:16', kmh: '14.06', lap: '1:42', hi: true },
+    { he: 'חצי מרתון ב-1:45 שעות', distHe: '21.1 ק״מ', d: 21.0975, p: 299, time: '01:45:00', pace: '4:59', kmh: '12.06', lap: '1:59' },
+    { he: 'חצי מרתון ב-2:00 שעות', distHe: '21.1 ק״מ', d: 21.0975, p: 341, time: '02:00:00', pace: '5:41', kmh: '10.55', lap: '2:16' },
+    { he: '10 ק״מ ב-40 דקות', distHe: '10 ק״מ', d: 10, p: 240, time: '40:00', pace: '4:00', kmh: '15.00', lap: '1:36', hi: true },
+    { he: '10 ק״מ ב-45 דקות', distHe: '10 ק״מ', d: 10, p: 270, time: '45:00', pace: '4:30', kmh: '13.33', lap: '1:48' },
+    { he: '10 ק״מ ב-50 דקות', distHe: '10 ק״מ', d: 10, p: 300, time: '50:00', pace: '5:00', kmh: '12.00', lap: '2:00' },
+    { he: '5 ק״מ ב-20 דקות', distHe: '5 ק״מ', d: 5, p: 240, time: '20:00', pace: '4:00', kmh: '15.00', lap: '1:36' },
+    { he: '5 ק״מ ב-25 דקות', distHe: '5 ק״מ', d: 5, p: 300, time: '25:00', pace: '5:00', kmh: '12.00', lap: '2:00' }
+];
+
+var TREADMILL_SPEEDS = [8.0, 9.0, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 16.0, 17.0, 18.0];
 
 function pad2(n) {
     n = Math.max(0, Math.floor(n));
@@ -871,6 +1341,7 @@ function recalculateAll(sourceField) {
     renderSplitsTable(distKm, paceSec);
     renderZonesAndEquivalents(distKm, timeSec, paceSec);
     renderReferenceTable(paceSec);
+    updateCourseTopographyBanner(distKm, timeSec, paceSec);
 }
 
 function renderSplitsTable(distKm, basePaceSec) {
@@ -1033,7 +1504,256 @@ function renderReferenceTable(currentPaceSec) {
     }
 }
 
+
+function updateCourseTopographyBanner(distKm, timeSec, paceSec) {
+    $('.rl_course_preset_btn').each(function () {
+        $(this).toggleClass('active', $(this).attr('data-course') === gPaceCalc.course);
+    });
+    var $banner = $('#courseTopographyBanner');
+    if (gPaceCalc.course === 'flat') {
+        $banner.hide();
+        return;
+    }
+    if (gPaceCalc.course === 'jerusalem_full') {
+        var jlmTime = timeSec * 1.055;
+        var flatEqTime = timeSec / 1.055;
+        var jlmPace = paceSec * 1.055;
+        $banner.html(
+            '⛰️ <strong>התאמת עליות למרתון ירושלים (~720 מ׳ טיפוס מצטבר):</strong> כושר של <strong>' +
+            formatPaceMMSS(paceSec) + ' דק׳/ק״מ</strong> במרתון שטוח (טבריה/ת״א) מתורגם בירושלים לזמן משוער של <strong>' +
+            formatDurationHMS(jlmTime, true) + '</strong> (קצב ממוצע ~' + formatPaceMMSS(jlmPace) + '). הפוך: יעד של <strong>' +
+            formatDurationHMS(timeSec, true) + '</strong> בירושלים שקול לכושר של ~<strong>' + formatDurationHMS(flatEqTime, true) + '</strong> במרתון שטוח!'
+        ).show();
+    } else if (gPaceCalc.course === 'jerusalem_half') {
+        var jlmHalfTime = timeSec * 1.045;
+        var flatHalfEq = timeSec / 1.045;
+        $banner.html(
+            '⛰️ <strong>התאמת עליות לחצי מרתון ירושלים (~360 מ׳ טיפוס):</strong> כושר כביש שטוח של <strong>' +
+            formatPaceMMSS(paceSec) + ' דק׳/ק״מ</strong> שווה בירושלים לכ-<strong>' +
+            formatDurationHMS(jlmHalfTime, true) + '</strong> (ויעד של <strong>' +
+            formatDurationHMS(timeSec, true) + '</strong> בירושלים שקול לכ-<strong>' + formatDurationHMS(flatHalfEq, true) + '</strong> בחצי מרתון שטוח).'
+        ).show();
+    } else if (gPaceCalc.course === 'givat_ram') {
+        $banner.html(
+            '🏟️ <strong>מצב מסלול אצטדיון גבעת רם (הקפת 400 מ׳):</strong> יעד של <strong>' +
+            formatLapShort(paceSec * 0.4) + '</strong> לכל הקפה • מעבר 200 מ׳: <strong>' +
+            (paceSec * 0.2).toFixed(1) + ' שנ׳</strong> • חזרת 1,000 מ׳: <strong>' + formatPaceMMSS(paceSec) + '</strong>.'
+        ).show();
+    }
+}
+
+function renderPopularAndTreadmillTables() {
+    var $pop = $('#popularGoalsTbody').empty();
+    $.each(POPULAR_GOALS, function (_, g) {
+        var hiStyle = g.hi ? ' style="color:#be185d; font-weight:800;"' : '';
+        var $tr = $('<tr class="rl_clickable_row"></tr>')
+            .attr('data-load-dist', g.d)
+            .attr('data-load-pace', g.p);
+        $tr.append('<td><strong>' + g.he + '</strong></td>');
+        $tr.append('<td>' + g.distHe + '</td>');
+        $tr.append('<td><span class="rl_ltr_num"' + hiStyle + '>' + g.time + '</span></td>');
+        $tr.append('<td><strong class="rl_ltr_num">' + g.pace + '</strong></td>');
+        $tr.append('<td><span class="rl_ltr_num">' + g.kmh + '</span></td>');
+        $tr.append('<td><span class="rl_ltr_num">' + g.lap + '</span></td>');
+        $tr.append('<td><span style="font-size:12px; font-weight:800; color:#6d28d9; text-decoration:underline;">טען יעד ←</span></td>');
+        $pop.append($tr);
+    });
+
+    var $tm = $('#treadmillTbody').empty();
+    $.each(TREADMILL_SPEEDS, function (_, sp) {
+        var pSec = 3600.0 / sp;
+        var $tr = $('<tr class="rl_clickable_row"></tr>').attr('data-load-pace', Math.round(pSec));
+        $tr.append('<td><strong class="rl_ltr_num">' + sp.toFixed(1) + ' קמ״ש</strong></td>');
+        $tr.append('<td><strong class="rl_ltr_num">' + formatPaceMMSS(pSec) + '</strong></td>');
+        $tr.append('<td><span class="rl_ltr_num">' + formatDurationHMS(pSec * 5, false) + '</span></td>');
+        $tr.append('<td><span class="rl_ltr_num">' + formatDurationHMS(pSec * 10, pSec * 10 >= 3600) + '</span></td>');
+        $tr.append('<td><span class="rl_ltr_num">' + formatDurationHMS(pSec * 21.0975, true) + '</span></td>');
+        $tr.append('<td><span class="rl_ltr_num">' + formatDurationHMS(pSec * 42.195, true) + '</span></td>');
+        $tm.append($tr);
+    });
+}
+
+function buildPublicShareUrl() {
+    // מייצר קישור ציבורי ל-pace.html באתר הראשי כך שגם חברים שאינם מחוברים ליומן יוכלו לפתוח את החישוב המדויק
+    var dist = getDistanceKmFromInputs();
+    var pace = Math.round(getPaceSecFromInputs());
+    var origin = window.location.origin || 'https://cp-runners.com';
+    var basePath = window.location.pathname.replace(/\/runlog\/[^\/]*$/, '/pace.html');
+    if (basePath.indexOf('pace.html') === -1) {
+        basePath = '/pace.html';
+    }
+    var url = origin + basePath + '?dist=' + encodeURIComponent(dist) + '&pace=' + encodeURIComponent(pace);
+    if (gPaceCalc.course && gPaceCalc.course !== 'flat') {
+        url += '&course=' + encodeURIComponent(gPaceCalc.course);
+    }
+    if (gPaceCalc.splitStratPct) {
+        url += '&strat=' + encodeURIComponent(gPaceCalc.splitStratPct);
+    }
+    return url;
+}
+
+function computeBandSplits(distKm, basePaceSec, stepKm) {
+    var step = (distKm <= 5) ? 1 : stepKm;
+    var pts = [], halfAdded = false;
+    for (var km = step; km < distKm - 0.05; km += step) {
+        if (distKm > 22 && !halfAdded && km > 21.0975) {
+            pts.push({ km: 21.0975, label: 'Half (21.1)' });
+            halfAdded = true;
+        }
+        pts.push({ km: km, label: String(Math.round(km)) + 'K' });
+    }
+    if (distKm > 22 && !halfAdded && Math.abs(distKm - 42.195) < 0.2) {
+        pts.push({ km: 21.0975, label: 'Half (21.1)' });
+    }
+    var endLbl = Math.abs(distKm - 42.195) < 0.05
+        ? '42.2K 🏁'
+        : (Math.abs(distKm - 21.0975) < 0.05 ? '21.1K 🏁' : ((Math.round(distKm * 100) / 100) + 'K 🏁'));
+    pts.push({ km: distKm, label: endLbl });
+
+    var stratDelta = (gPaceCalc.splitStratPct || 0) / 100.0;
+    var elapsed = 0, prevKm = 0, rows = [];
+    for (var i = 0; i < pts.length; i++) {
+        var curKm = pts[i].km;
+        var segDist = curKm - prevKm;
+        var mid = ((prevKm + curKm) / 2.0) / Math.max(0.1, distKm);
+        var segPace = basePaceSec * (1 + ((mid - 0.5) * 2 * stratDelta));
+        elapsed += segDist * segPace;
+        rows.push({
+            label: pts[i].label,
+            pace: formatPaceMMSS(segPace),
+            elapsed: formatDurationHMS(elapsed, distKm >= 15),
+            isMilestone: pts[i].label.indexOf('Half') !== -1 || pts[i].label.indexOf('🏁') !== -1
+        });
+        prevKm = curKm;
+    }
+    return rows;
+}
+
+function renderPaceBandModal() {
+    var distKm = getDistanceKmFromInputs(), paceSec = getPaceSecFromInputs();
+    if (distKm <= 0 || paceSec <= 0) return;
+    var timeSec = distKm * paceSec;
+    var stratName = gPaceCalc.splitStratPct < 0 ? 'Negative Split (-2%)' : (gPaceCalc.splitStratPct > 0 ? 'Positive (+2%)' : 'Even Split');
+    $('#bandHeaderDist').text(describeDistanceHeb(distKm) + ' • ' + formatDurationHMS(timeSec, distKm >= 15));
+    $('#bandHeaderPace').text(formatPaceMMSS(paceSec) + ' /km • ' + stratName);
+
+    var rows = computeBandSplits(distKm, paceSec, gPaceCalc.bandStepKm);
+    var $tbody = $('#bandSplitsBody').empty();
+    $.each(rows, function (_, r) {
+        var $tr = $('<tr></tr>').toggleClass('is-milestone', !!r.isMilestone);
+        $tr.append('<td style="text-align:left;">' + r.label + '</td>');
+        $tr.append('<td style="text-align:center;">' + r.pace + '</td>');
+        $tr.append('<td style="text-align:right; font-weight:800;">' + r.elapsed + '</td>');
+        $tbody.append($tr);
+    });
+}
+
+function downloadPaceBandPng() {
+    var distKm = getDistanceKmFromInputs(), paceSec = getPaceSecFromInputs();
+    if (distKm <= 0 || paceSec <= 0) return;
+    var rows = computeBandSplits(distKm, paceSec, gPaceCalc.bandStepKm);
+    var timeStr = formatDurationHMS(distKm * paceSec, distKm >= 15);
+    var stratName = gPaceCalc.splitStratPct < 0 ? 'Negative Split (-2%)' : (gPaceCalc.splitStratPct > 0 ? 'Positive (+2%)' : 'Even Split');
+
+    var width = 720, rowH = 38, headerH = 175, footerH = 58;
+    var height = headerH + 42 + (rows.length * rowH) + footerH;
+    var canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    var grad = ctx.createLinearGradient(0, 0, width, headerH);
+    grad.addColorStop(0, '#4C1D95');
+    grad.addColorStop(0.5, '#6D28D9');
+    grad.addColorStop(1, '#D91B82');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, headerH);
+
+    ctx.fillStyle = '#E9D5FF';
+    ctx.font = 'bold 20px Rubik, Assistant, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('CAPITAL RUNNERS JERUSALEM • מועדון רצי הבירה', width / 2, 44);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px Rubik, Assistant, sans-serif';
+    ctx.fillText(describeDistanceHeb(distKm) + '  |  ' + timeStr, width / 2, 102);
+
+    ctx.fillStyle = '#FCE7F3';
+    ctx.font = 'bold 24px Rubik, Assistant, sans-serif';
+    ctx.fillText('Target Pace: ' + formatPaceMMSS(paceSec) + ' /km  •  ' + stratName, width / 2, 145);
+
+    var y = headerH;
+    ctx.fillStyle = '#F3E8FF';
+    ctx.fillRect(0, y, width, 42);
+    ctx.fillStyle = '#3B0764';
+    ctx.font = 'bold 21px Rubik, sans-serif';
+    ctx.textAlign = 'left';   ctx.fillText('SPLIT (KM)', 44, y + 28);
+    ctx.textAlign = 'center'; ctx.fillText('PACE (/KM)', width / 2, y + 28);
+    ctx.textAlign = 'right';  ctx.fillText('ELAPSED TIME', width - 44, y + 28);
+    y += 42;
+
+    $.each(rows, function (idx, r) {
+        ctx.fillStyle = r.isMilestone ? '#FDF2F8' : (idx % 2 === 0 ? '#FFFFFF' : '#FAF8FF');
+        ctx.fillRect(0, y, width, rowH);
+        ctx.strokeStyle = '#EDE9FE';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y + rowH);
+        ctx.lineTo(width, y + rowH);
+        ctx.stroke();
+
+        ctx.fillStyle = r.isMilestone ? '#9D174D' : '#1E1B4B';
+        ctx.font = (r.isMilestone ? 'bold ' : '600 ') + '21px Rubik, sans-serif';
+        ctx.textAlign = 'left';   ctx.fillText(r.label, 44, y + 26);
+        ctx.textAlign = 'center'; ctx.fillText(r.pace, width / 2, y + 26);
+        ctx.textAlign = 'right';  ctx.font = 'bold 22px Rubik, sans-serif';
+        ctx.fillText(r.elapsed, width - 44, y + 26);
+        y += rowH;
+    });
+
+    ctx.fillStyle = '#1A0B2E';
+    ctx.fillRect(0, y, width, footerH);
+    ctx.fillStyle = '#E9D5FF';
+    ctx.font = 'bold 19px Rubik, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('cp-runners.com/pace.html  •  Run Together, Conquer Every Goal', width / 2, y + 36);
+
+    var link = document.createElement('a');
+    link.download = 'capital-runners-pace-band-' + Math.round(distKm) + 'k.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+}
+
 $(document).ready(function () {
+    // תמיכה בטעינת פרמטרים מ-URL במידה שהגיעו מקישור משותף
+    try {
+        var params = new URLSearchParams(window.location.search || '');
+        var qDist = parseFloat(params.get('dist'));
+        var qPace = parseInt(params.get('pace'), 10);
+        if (isFinite(qDist) && qDist >= 0.1 && qDist <= 500) {
+            $('#inpDistUnit').val('km');
+            $('#inpDistVal').val(qDist);
+        }
+        if (isFinite(qPace) && qPace >= 120 && qPace <= 900) {
+            setPaceInputsFromSec(qPace);
+        }
+        var qCourse = params.get('course');
+        if (qCourse && $.inArray(qCourse, ['flat', 'jerusalem_full', 'jerusalem_half', 'givat_ram']) !== -1) {
+            gPaceCalc.course = qCourse;
+        }
+        var qStrat = parseFloat(params.get('strat'));
+        if (isFinite(qStrat) && $.inArray(qStrat, [0, -2, 2]) !== -1) {
+            gPaceCalc.splitStratPct = qStrat;
+            $('#splitStrategyGroup .rl_mini_pill').each(function () {
+                $(this).toggleClass('active', parseFloat($(this).attr('data-strat')) === qStrat);
+            });
+        }
+    } catch (_e) {}
+
+    renderPopularAndTreadmillTables();
     updateModeUI();
     recalculateAll('init');
 
@@ -1056,6 +1776,7 @@ $(document).ready(function () {
 
     $('#resetDefaultBtn').on('click', function () {
         gPaceCalc.mode = 'time';
+        gPaceCalc.course = 'flat';
         $('#inpDistUnit').val('km');
         $('#inpDistVal').val(42.195);
         setPaceInputsFromSec(249); // 4:09
@@ -1140,6 +1861,97 @@ $(document).ready(function () {
             $('html, body').animate({ scrollTop: 0 }, 240);
         }
     });
+
+    $('.rl_course_preset_btn').on('click', function () {
+        var c = $(this).attr('data-course') || 'flat';
+        gPaceCalc.course = c;
+        $('#inpDistUnit').val('km');
+        if (c === 'jerusalem_full') $('#inpDistVal').val(42.195);
+        else if (c === 'jerusalem_half') $('#inpDistVal').val(21.0975);
+        else if (c === 'givat_ram' && getDistanceKmFromInputs() > 5) $('#inpDistVal').val(1);
+        if (gPaceCalc.mode === 'distance') {
+            gPaceCalc.mode = 'time';
+            updateModeUI();
+        }
+        recalculateAll('preset');
+    });
+
+    $('#popularGoalsTbody, #treadmillTbody').on('click', 'tr.rl_clickable_row', function () {
+        var lp = parseInt($(this).attr('data-load-pace'), 10);
+        var ld = parseFloat($(this).attr('data-load-dist'));
+        if (isFinite(ld) && ld > 0) {
+            $('#inpDistUnit').val('km');
+            $('#inpDistVal').val(ld);
+        }
+        if (lp > 0) {
+            setPaceInputsFromSec(lp);
+            gPaceCalc.mode = 'time';
+            updateModeUI();
+            recalculateAll('static_table');
+            $('html, body').animate({ scrollTop: 0 }, 240);
+        }
+    });
+
+    $('#btnShareWhatsapp').on('click', function () {
+        var url = buildPublicShareUrl();
+        var distKm = getDistanceKmFromInputs();
+        var paceSec = getPaceSecFromInputs();
+        var distDesc = describeDistanceHeb(distKm);
+        var paceTxt = $('#resPaceStr').text();
+        var timeTxt = $('#resTotalTimeStr').text();
+        var halfSplit = distKm >= 21 ? (' | חצי: ' + formatDurationHMS(21.0975 * paceSec, true)) : '';
+        var msg = '🏃 תכנון קצב ריצה (' + distDesc + '): זמן סיום ' + timeTxt + ' בקצב ' + paceTxt + ' דק׳/ק״מ' + halfSplit + ' — מחשבון הקצב של רצי הבירה:\n' + url;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    });
+
+    $('#btnCopyLink').on('click', function () {
+        var url = buildPublicShareUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url);
+        } else {
+            var ta = document.createElement('textarea');
+            ta.value = url;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (_e) {}
+            document.body.removeChild(ta);
+        }
+        $('#lblCopyLinkTxt').text('✓ הקישור הועתק!');
+        setTimeout(function () {
+            $('#lblCopyLinkTxt').text('העתק קישור לחישוב');
+        }, 2000);
+    });
+
+    $('#btnOpenPaceBand').on('click', function () {
+        if (getDistanceKmFromInputs() <= 5) {
+            gPaceCalc.bandStepKm = 1;
+        }
+        $('#bandStepPills .rl_mini_pill').each(function () {
+            $(this).toggleClass('active', parseInt($(this).attr('data-bstep'), 10) === gPaceCalc.bandStepKm);
+        });
+        renderPaceBandModal();
+        $('#paceBandModal').addClass('is-open');
+    });
+
+    $('#btnClosePaceBand, #paceBandModal').on('click', function () {
+        $('#paceBandModal').removeClass('is-open');
+    });
+
+    $('#bandStepPills .rl_mini_pill').on('click', function () {
+        gPaceCalc.bandStepKm = parseInt($(this).attr('data-bstep'), 10) || 5;
+        $('#bandStepPills .rl_mini_pill').removeClass('active');
+        $(this).addClass('active');
+        renderPaceBandModal();
+    });
+
+    $('#btnPrintBand').on('click', function () {
+        window.print();
+    });
+
+    $('#btnDownloadBandPng').on('click', function () {
+        downloadPaceBandPng();
+    });
+
 });
 </script>
 </body>
