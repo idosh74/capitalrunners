@@ -412,9 +412,11 @@ function handleSaveCoachPlan($conn, $loggedMemberId, $isCoach, $isAdmin) {
 
 function handleCoachCommentsOnly($conn, $loggedMemberId) {
     $runnerId = isset($_GET['runner_id']) ? (int)$_GET['runner_id'] : $loggedMemberId;
-    $days = isset($_GET['days']) ? max(7, min(365, (int)$_GET['days'])) : 7;
+    $days = isset($_GET['days']) ? max(7, min(3650, (int)$_GET['days'])) : 30;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
+    $limit = isset($_GET['limit']) ? max(5, min(150, (int)$_GET['limit'])) : 40;
     $eventCols = getTableColumnsMap($conn, 'tl_events');
-    $payload = fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols);
+    $payload = fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols, $offset, $limit);
     echo json_encode(array('status' => array('ecode' => 0, 'emessage' => ''), 'data' => $payload));
 }
 
@@ -431,7 +433,7 @@ function handleLoadDashboard($conn, $loggedMemberId, $isCoach, $isAdmin) {
         $endDate = $tmp;
     }
 
-    $commentDays = isset($_GET['comment_days']) ? max(7, min(365, (int)$_GET['comment_days'])) : 7;
+    $commentDays = isset($_GET['comment_days']) ? max(7, min(3650, (int)$_GET['comment_days'])) : 30;
 
     $eventCols = getTableColumnsMap($conn, 'tl_events');
     $rpeExprE   = pickColumnExpr($eventCols, 'e', array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
@@ -930,12 +932,26 @@ function buildRaceSplits($dist, $paceSec) {
     );
 }
 
-function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = null) {
+function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = null, $offset = 0, $limit = 40) {
     if ($eventCols === null) {
         $eventCols = getTableColumnsMap($conn, 'tl_events');
     }
+    $offset = max(0, (int)$offset);
+    $limit  = max(5, min(150, (int)$limit));
     $rpeExprE = pickColumnExpr($eventCols, 'e', array('rpe_id', 'rpe', 'effort', 'effort_id'), '0');
     $sinceDate = date('Y-m-d', strtotime('-' . max(1, ($days - 1)) . ' days'));
+
+    $stCount = $conn->prepare("
+        SELECT COUNT(*)
+        FROM tl_comments c
+        JOIN tl_events e ON c.event_id = e.id
+        JOIN tl_runners r ON c.runner_id = r.id
+        WHERE e.runner_id = :rid
+          AND r.m_is_coach = 1
+          AND DATE(e.run_date) >= :since
+    ");
+    $stCount->execute(array(':rid' => $runnerId, ':since' => $sinceDate));
+    $totalInRange = (int)$stCount->fetchColumn();
 
     $sql = "
         SELECT
@@ -957,7 +973,7 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
           AND r.m_is_coach = 1
           AND DATE(e.run_date) >= :since
         ORDER BY e.run_date DESC, c.id DESC
-        LIMIT 25
+        LIMIT " . (int)$limit . " OFFSET " . (int)$offset . "
     ";
     $stmt = $conn->prepare($sql);
     $stmt->execute(array(':rid' => $runnerId, ':since' => $sinceDate));
@@ -966,11 +982,21 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
     $items = array();
     $allText = '';
     $highRpeCount = 0;
+    $curYear = date('Y');
 
     foreach ($rows as $row) {
         $rType = (int)$row['run_type_id'];
         $isSwim = ($rType === 14);
         $isCrossfit = ($rType === 15);
+        $mainKmVal = $isSwim ? 0.0 : round((float)$row['main_km'], 2);
+        $totalKmVal = $isSwim ? 0.0 : round((float)$row['total_km'], 2);
+        // הצגת ק"מ האימון עצמו בלבד (ללא חימום ושחרור); אם משום מה run_distance הוא 0 ויש מרחק, נשתמש במרחק שקיים
+        $workoutOnlyKm = ($mainKmVal > 0) ? $mainKmVal : $totalKmVal;
+        // פורמט נקי (למשל 35 במקום 35.00, או 21.1 / 10.25 לפי הצורך)
+        $workoutKmClean = (round($workoutOnlyKm, 1) == round($workoutOnlyKm, 2))
+            ? round($workoutOnlyKm, 1)
+            : round($workoutOnlyKm, 2);
+
         $paceStr = '';
         if (!$isSwim && !$isCrossfit && (float)$row['main_km'] >= 0.5 && (int)$row['run_time'] > 0) {
             $paceStr = formatSecondsToPace((int)$row['run_time'] / (float)$row['main_km']);
@@ -979,30 +1005,41 @@ function fetchCoachCommentsAndInsights($conn, $runnerId, $days, $eventCols = nul
             $highRpeCount++;
         }
         $allText .= ' ' . $row['comment'];
+        $runTs = strtotime($row['run_day']);
+        $dateFmt = (date('Y', $runTs) === $curYear && $days <= 180)
+            ? date('d/m', $runTs)
+            : date('d/m/y', $runTs);
+
         $items[] = array(
-            'comment_id' => (int)$row['comment_id'],
-            'coach_name' => $row['coach_name'],
-            'comment' => $row['comment'],
-            'date_heb' => date('d/m', strtotime($row['run_day'])),
+            'comment_id'   => (int)$row['comment_id'],
+            'coach_name'   => $row['coach_name'],
+            'comment'      => $row['comment'],
+            'date_heb'     => $dateFmt,
             'workout_type' => $row['workout_type'] ? $row['workout_type'] : 'אימון',
-            'total_km' => $isSwim ? 0 : round((float)$row['total_km'], 1),
-            'pace_str' => $paceStr
+            'main_km'      => $workoutKmClean,
+            'total_km'     => $workoutKmClean,
+            'pace_str'     => $paceStr
         );
     }
 
     $summary = buildCoachInsightSummary($items, $allText, $highRpeCount, $days);
+    $nextOffset = $offset + count($items);
 
     return array(
-        'days' => $days,
-        'count' => count($items),
-        'summary' => $summary,
-        'items' => $items
+        'days'        => $days,
+        'count'       => count($items),
+        'total_count' => $totalInRange,
+        'offset'      => $offset,
+        'next_offset' => $nextOffset,
+        'has_more'    => ($nextOffset < $totalInRange),
+        'summary'     => $summary,
+        'items'       => $items
     );
 }
 
 function buildCoachInsightSummary($items, $allText, $highRpeCount, $days) {
     if (empty($items)) {
-        $label = ($days <= 7) ? 'בשבוע האחרון' : (($days <= 31) ? 'בחודש האחרון' : 'ב-90 הימים האחרונים');
+        $label = ($days <= 7) ? 'בשבוע האחרון' : (($days <= 31) ? 'בחודש האחרון' : (($days <= 95) ? 'ב-90 הימים האחרונים' : 'בטווח שנבחר'));
         return 'לא נמצאו הערות מאמן ' . $label . '. אפשר להרחיב את הטווח לחודש או 90 יום כדי לנתח משובים קודמים.';
     }
 
