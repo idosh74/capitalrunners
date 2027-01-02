@@ -14,6 +14,22 @@ class memberAuthentication
     private function ensureSessionStarted()
     {
         if (session_status() === PHP_SESSION_NONE) {
+            $secure = $this->isHttpsRequest();
+            @ini_set('session.use_only_cookies', '1');
+            @ini_set('session.use_strict_mode', '1');
+            @ini_set('session.cookie_httponly', '1');
+            if ($secure) {
+                @ini_set('session.cookie_secure', '1');
+            }
+            if (PHP_VERSION_ID >= 70300) {
+                @session_set_cookie_params(array(
+                    'lifetime' => 0,
+                    'path'     => '/',
+                    'secure'   => $secure,
+                    'httponly' => true,
+                    'samesite' => 'Lax'
+                ));
+            }
             @session_start();
         }
     }
@@ -23,6 +39,60 @@ class memberAuthentication
         return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
             || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    }
+
+    private function getClientIpHash()
+    {
+        $ip = isset($_SERVER['HTTP_CF_CONNECTING_IP']) ? $_SERVER['HTTP_CF_CONNECTING_IP']
+            : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0');
+        return hash('sha256', 'cpr_rl_ip|' . trim((string)$ip));
+    }
+
+    private function isLoginRateLimited($conn)
+    {
+        try {
+            $conn->exec("CREATE TABLE IF NOT EXISTS tl_login_attempts (
+                ip_hash VARCHAR(64) NOT NULL PRIMARY KEY,
+                fail_count INT NOT NULL DEFAULT 0,
+                window_start DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
+            $ipHash = $this->getClientIpHash();
+            $st = $conn->prepare("SELECT fail_count, window_start FROM tl_login_attempts WHERE ip_hash = :iph LIMIT 1");
+            $st->execute(array(':iph' => $ipHash));
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                return false;
+            }
+            $winTs = strtotime($row['window_start']);
+            if ($winTs === false || (time() - $winTs) > 900) {
+                $conn->prepare("DELETE FROM tl_login_attempts WHERE ip_hash = :iph")->execute(array(':iph' => $ipHash));
+                return false;
+            }
+            return ((int)$row['fail_count'] >= 10);
+        } catch (Exception $ignore) {
+            return false;
+        }
+    }
+
+    private function recordLoginAttempt($conn, $succeeded)
+    {
+        try {
+            $ipHash = $this->getClientIpHash();
+            if ($succeeded) {
+                $conn->prepare("DELETE FROM tl_login_attempts WHERE ip_hash = :iph")->execute(array(':iph' => $ipHash));
+                return;
+            }
+            $conn->prepare("
+                INSERT INTO tl_login_attempts (ip_hash, fail_count, window_start, updated_at)
+                VALUES (:iph, 1, NOW(), NOW())
+                ON DUPLICATE KEY UPDATE
+                    fail_count = IF(TIMESTAMPDIFF(SECOND, window_start, NOW()) > 900, 1, fail_count + 1),
+                    window_start = IF(TIMESTAMPDIFF(SECOND, window_start, NOW()) > 900, NOW(), window_start),
+                    updated_at = NOW()
+            ")->execute(array(':iph' => $ipHash));
+        } catch (Exception $ignore) {}
     }
 
     private function sendAuthCookieHeader($value, $expiresAt)
@@ -41,11 +111,6 @@ class memberAuthentication
         }
     }
 
-    /**
-     * Tests if current member is authenticated according to this order:
-     * 1. If an authentication session value exists
-     * 2. If an authentication cookie exists
-     */
     public function isMemberAuthenticated()
     {
         $this->ensureSessionStarted();
@@ -69,9 +134,6 @@ class memberAuthentication
         }
     }
 
-    /**
-     * Returns the authenticated member id if member is authenticated, empty string otherwise.
-     */
     public function getMemberId()
     {
         $this->ensureSessionStarted();
@@ -230,18 +292,25 @@ class memberAuthentication
         }
 
         $conn = getConnection();
+        if ($this->isLoginRateLimited($conn))
+        {
+            usleep(400000);
+            return false;
+        }
+
         $stmt = $conn->prepare("SELECT id, member_num FROM tl_runners WHERE LOWER(TRIM(tl_runners.email)) = LOWER(?) LIMIT 1");
         $stmt->execute(array($memberEmail));
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row)
         {
+            $this->recordLoginAttempt($conn, false);
+            usleep(250000);
             return false;
         }
 
         $storedPassword = (string)$row['member_num'];
         $passwordMatched = false;
 
-        // תמיכה הן בסיסמאות מוצפנות (bcrypt/argon2) והן בסיסמאות הקיימות במערכת
         if (strpos($storedPassword, '$2y$') === 0 || strpos($storedPassword, '$argon2') === 0) {
             $passwordMatched = password_verify($memberPassword, $storedPassword);
         } else {
@@ -250,9 +319,12 @@ class memberAuthentication
 
         if (!$passwordMatched)
         {
+            $this->recordLoginAttempt($conn, false);
+            usleep(250000);
             return false;
         }
 
+        $this->recordLoginAttempt($conn, true);
         $memberId = (int)$row['id'];
         $this->setSessionAuth($memberId, true);
         if ($rememberMe)
@@ -279,7 +351,33 @@ class memberAuthentication
             return null;
         }
 
-        $decrypted = @openssl_decrypt($_COOKIE[AUTH_COOKIE_NAME], "AES-256-CBC", AUTH_SECRET_KEY);
+        $rawCookie = (string)$_COOKIE[AUTH_COOKIE_NAME];
+
+        // פורמט חדש מאובטח (v2.<memberId>.<hmac_sha256>) + תמיכה לאחור בעוגיות קיימות כדי שאף חבר מועדון לא ינותק
+        if (strpos($rawCookie, 'v2.') === 0) {
+            $parts = explode('.', $rawCookie);
+            if (count($parts) !== 3 || !ctype_digit($parts[1])) {
+                return null;
+            }
+            $memberId = (int)$parts[1];
+            if ($memberId <= 0) {
+                return null;
+            }
+            $conn = getConnection();
+            $stmt = $conn->prepare("SELECT id AS member_id, member_num AS member_password FROM tl_runners WHERE id = ? LIMIT 1");
+            $stmt->execute(array($memberId));
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                return null;
+            }
+            $expectedSig = hash_hmac('sha256', $memberId . '|' . (string)$row['member_password'], AUTH_SECRET_KEY);
+            if (!hash_equals($expectedSig, (string)$parts[2])) {
+                return null;
+            }
+            return array($memberId, $parts[2]);
+        }
+
+        $decrypted = @openssl_decrypt($rawCookie, "AES-256-CBC", AUTH_SECRET_KEY);
         if (!is_string($decrypted) || $decrypted === '')
         {
             return null;
@@ -314,13 +412,16 @@ class memberAuthentication
             return null;
         }
 
+        // שדרוג שקט של העוגייה הישנה לפורמט HMAC-SHA256 החדש
+        $this->setCookieAuth($memberId, (string)$row['member_password']);
         return $cookieAuth;
     }
 
     private function setCookieAuth($memberId, $storedPassword)
     {
-        $memberHash = md5("$memberId-$storedPassword");
-        $cookieAuth = @openssl_encrypt("$memberId-$memberHash", "AES-256-CBC", AUTH_SECRET_KEY);
+        $memberId = (int)$memberId;
+        $sig = hash_hmac('sha256', $memberId . '|' . (string)$storedPassword, AUTH_SECRET_KEY);
+        $cookieAuth = 'v2.' . $memberId . '.' . $sig;
         $this->sendAuthCookieHeader($cookieAuth, time() + AUTH_COOKIE_DURATION);
     }
 

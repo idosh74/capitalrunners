@@ -1,4 +1,6 @@
 <?php
+error_reporting(0);
+ini_set('display_errors', '0');
 
 // -----------------------------------------------------------------------------------------
 // This script is responsible for creating a new event for a user.
@@ -51,12 +53,11 @@ if (!$validationResult->isValid()) {
     die(getErrorStatusWithDummyData("Invalid field value: " . $validationResult->getMessage()));
 }
 
-$validationResult = validatePositiveInt($eventFields-> {"date"});
-
-if (!$validationResult->isValid()) {
-    die(getErrorStatusWithDummyData("Invalid date: " . $validationResult->getMessage()));
+$rawEventDate = isset($eventFields->{"date"}) ? trim((string)$eventFields->{"date"}) : '';
+if (!preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}):(\d{1,2}))?$/', $rawEventDate, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+    die(getErrorStatusWithDummyData("תאריך האימון אינו תקין."));
 }
-$the_date = $eventFields-> {"date"};
+$the_date = sprintf('%04d-%02d-%02d %02d:%02d:%02d', (int)$dm[1], (int)$dm[2], (int)$dm[3], isset($dm[4]) ? (int)$dm[4] : 0, isset($dm[5]) ? (int)$dm[5] : 0, isset($dm[6]) ? (int)$dm[6] : 0);
 $mergeIds = null;
 if (isset($_POST['garmin_merge_ids'])) {
     try {
@@ -143,6 +144,10 @@ try {
         echo returnJSONsuccess("");
     }
     $conn = null;
+} catch (PDOException $e) {
+    if (isset($conn) && $conn->inTransaction()) $conn->rollBack();
+    DBLogger::log(LOGGER_ERR, debug_backtrace(), $e->getMessage());
+    die(getErrorStatusWithDummyData("שגיאת מסד נתונים בשמירת האימון."));
 } catch (Exception $e) {
     if (isset($conn) && $conn->inTransaction()) $conn->rollBack();
     die(getErrorStatusWithDummyData($e->getMessage()));

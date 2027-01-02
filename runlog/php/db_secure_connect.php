@@ -8,6 +8,7 @@ if (!function_exists('rlLoadDbConfig')) {
     function rlLoadDbConfig() {
         // חיפוש runlog_db_secret.php בכל הרמות האפשריות מעל runlog/php/ (למשל capitalrunners/runlog_db_secret.php או מחוץ ל-public_html)
         $candidates = array(
+            (!empty($_SERVER['DOCUMENT_ROOT']) ? dirname($_SERVER['DOCUMENT_ROOT']) . '/runlog_db_secret.php' : ''),
             dirname(dirname(dirname(dirname(__DIR__)))) . '/runlog_db_secret.php',
             dirname(dirname(dirname(__DIR__))) . '/runlog_db_secret.php',
             dirname(dirname(__DIR__)) . '/runlog_db_secret.php',
@@ -19,6 +20,7 @@ if (!function_exists('rlLoadDbConfig')) {
         $obdRoots = $obd !== '' ? array_filter(explode((DIRECTORY_SEPARATOR === '\\') ? ';' : ':', $obd)) : array();
 
         foreach ($candidates as $path) {
+            if ($path === '') continue;
             if (!empty($obdRoots)) {
                 $normP = str_replace('\\', '/', $path);
                 $allowed = false;

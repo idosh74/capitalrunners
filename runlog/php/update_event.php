@@ -1,4 +1,6 @@
 <?php
+error_reporting(0);
+ini_set('display_errors', '0');
 
 /*
  * Created on Apr 4, 2012
@@ -95,5 +97,6 @@ try {
     }
     $conn = null;
 } catch (PDOException $e) {
-    die(getErrorStatusWithDummyData($e->getMessage()));
+    DBLogger::log(LOGGER_ERR, debug_backtrace(), $e->getMessage());
+    die(getErrorStatusWithDummyData("שגיאת מסד נתונים בעדכון האימון."));
 }

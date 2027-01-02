@@ -1,62 +1,64 @@
-<?php	
+<?php
+error_reporting(0);
+ini_set('display_errors', '0');
 
-// -----------------------------------------------------------------------------------------
-// This script is responsible for deleting an event.
-// It expects 2 input parameters:
-// 1) The member ID - in order to see if the caller is logged in
-// 2) The event ID - will used in the deletion operation
-// The output of the script is a JSON with 2 fields:
-// 1) ecode [ERR || OK]
-// 2) emessage - free text
-// NOTE: since the client is expecting a JSON result - we should always return a valid JSON
-// -----------------------------------------------------------------------------------------
 require_once 'ajax_page_init.php';
 
-$member_id = $_GET['member_id'];
+$loggedRunnerId = isset($memberAuthentication) ? (int)$memberAuthentication->getMemberId() : 0;
+if ($loggedRunnerId <= 0) {
+    die(getErrorStatus('אינך מחובר למערכת.'));
+}
+$isAdminUser = isset($memberAuthentication) && ((int)$memberAuthentication->isAdmin() === 1);
+
+$member_id = isset($_REQUEST['member_id']) ? $_REQUEST['member_id'] : '';
 $validationResult = validatePositiveInt($member_id);
-// we have invalid member_id - lets quit
-if(!$validationResult->isValid()) {
-    die(getErrorStatus("Invalid member id: " .$validationResult->getMessage()));
+if (!$validationResult->isValid()) {
+    die(getErrorStatus('Invalid member id'));
 }
 
-$isUserLoggedIn = scriptCallerIsLoggedIn($member_id);
-
-if(!$isUserLoggedIn) {
-    //TODO - move the user to the login page
-}
-
-$event_id = $_GET['event_id'];
+$event_id = isset($_REQUEST['event_id']) ? $_REQUEST['event_id'] : '';
 $validationResult = validatePositiveInt($event_id);
-if(!$validationResult->isValid()) {
-    die(getErrorStatus("Invalid event id: " .$validationResult->getMessage()));
+if (!$validationResult->isValid()) {
+    die(getErrorStatus('Invalid event id'));
 }
+$safeEventId = (int)$event_id;
 
-
-// OK - now we have a valid input - lets try to remove the event from DB
 try {
     $conn = getConnection();
-    $count = $conn->exec("DELETE FROM tl_events where id = '" . $event_id . "'");
-    if($count != 1) {
-        // we have a problem here - only 1 record should be deleted
-        echo getErrorStatus("Expecting 1 record to be deleted. However . $count . were deleted.");
+    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+    // אימות בעלות על האימון לפני מחיקה (חסימת IDOR)
+    $stOwn = $conn->prepare('SELECT runner_id FROM tl_events WHERE id = :eid LIMIT 1');
+    $stOwn->execute(array(':eid' => $safeEventId));
+    $existingRow = $stOwn->fetch(PDO::FETCH_ASSOC);
+
+    if (!$existingRow) {
+        die(getErrorStatus('האימון המבוקש לא נמצא.'));
+    }
+
+    $ownerRunnerId = (int)$existingRow['runner_id'];
+    if (!$isAdminUser && $ownerRunnerId !== $loggedRunnerId) {
+        die(getErrorStatus('אין הרשאה למחוק אימון של מתאמן אחר.'));
+    }
+
+    $stDel = $conn->prepare('DELETE FROM tl_events WHERE id = :eid AND runner_id = :rid');
+    $stDel->execute(array(':eid' => $safeEventId, ':rid' => $ownerRunnerId));
+    $count = $stDel->rowCount();
+
+    if ($count !== 1) {
+        echo getErrorStatus('מחיקת האימון לא הושלמה.');
     } else {
+        $stDelComments = $conn->prepare('DELETE FROM tl_comments WHERE event_id = :eid');
+        $stDelComments->execute(array(':eid' => $safeEventId));
         echo returnDeleteEvenJsonSuccess();
     }
 
-    $conn->exec("DELETE FROM tl_comments where event_id = '" . $event_id . "'");
-
     $conn = null;
-}
-catch(PDOException $e) {
-    die(getErrorStatus($e->getMessage()));
-}
-
-function returnDeleteEvenJsonSuccess()
-{
-    return returnJSONsuccess("");
+} catch (PDOException $e) {
+    DBLogger::log(LOGGER_ERR, debug_backtrace(), $e->getMessage());
+    die(getErrorStatus('שגיאת מסד נתונים במחיקת האימון.'));
 }
 
-//TODO: check if the user with $member_id is logged in
-function scriptCallerIsLoggedIn($member_id) {
-    return true;
+function returnDeleteEvenJsonSuccess() {
+    return returnJSONsuccess('');
 }

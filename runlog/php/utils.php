@@ -169,21 +169,14 @@ function returnJSONsuccess($result) {
  * Validate that the input is an int > 0
  */
 function validatePositiveInt($val) {
-    // is it null
-    if (!isset ($val)) {
+    if (!isset($val) || is_array($val) || is_object($val)) {
         return new ValidationResult(false, "input is null and not a valid integer.");
     }
-    // is it int
-    if (!intval($val)) {
-        return new ValidationResult(false, $val . " is not a valid integer.");
+    $strVal = trim((string)$val);
+    if (!preg_match('/^[1-9]\d*$/', $strVal)) {
+        return new ValidationResult(false, "Input is not a positive integer.");
     }
-    // is it positive
-    $tmp = intval($val);
-    if ($tmp < 1) {
-        return new ValidationResult(false, $val . " is not a positive integer.");
-    } else {
-        return new ValidationResult(true, "no problem");
-    }
+    return new ValidationResult(true, "no problem");
 }
 
 /**
