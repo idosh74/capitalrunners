@@ -409,6 +409,52 @@ a.rl_save_pill_btn {
     }
 }
 
+
+.rl_coach_comments_list {
+    max-height: 465px !important;
+    padding-left: 4px;
+    -webkit-overflow-scrolling: touch;
+}
+.rl_coach_more_wrap {
+    margin-top: 8px;
+    text-align: center;
+}
+.rl_coach_more_btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    min-height: 32px !important;
+    padding: 5px 16px !important;
+    border-radius: 999px !important;
+    border: 1px solid #fdba74 !important;
+    background: #fffbeb !important;
+    color: #9a3412 !important;
+    font-family: "Rubik", "Assistant", sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    transition: background 0.15s ease, transform 0.15s ease !important;
+}
+.rl_coach_more_btn:hover {
+    background: #ffedd5 !important;
+    transform: translateY(-1px);
+}
+.rl_coach_count_badge {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #ffedd5;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    font-family: "Rubik", sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    vertical-align: middle;
+}
+
 </style>
 </head>
 <body>
@@ -761,11 +807,12 @@ a.rl_save_pill_btn {
 
         <article class="rl_dash_card">
             <div class="rl_card_head rl_card_head_flex">
-                <h2 class="rl_card_title">משוב והערות מאמן</h2>
+                <h2 class="rl_card_title">משוב והערות מאמן <span id="coachCommentsCountBadge" class="rl_coach_count_badge" style="display:none;"></span></h2>
                 <div class="rl_comment_range_pills" role="group" aria-label="טווח הערות מאמן">
-                    <button type="button" class="rl_c_pill active" data-cdays="7">שבוע אחרון</button>
-                    <button type="button" class="rl_c_pill" data-cdays="30">חודש</button>
+                    <button type="button" class="rl_c_pill" data-cdays="7">שבוע</button>
+                    <button type="button" class="rl_c_pill active" data-cdays="30">חודש</button>
                     <button type="button" class="rl_c_pill" data-cdays="90">90 יום</button>
+                    <button type="button" class="rl_c_pill" data-cdays="3650">כל ההערות</button>
                 </div>
             </div>
 
@@ -775,6 +822,7 @@ a.rl_save_pill_btn {
             </div>
 
             <div id="coachCommentsList" class="rl_coach_comments_list"></div>
+            <div id="coachCommentsMoreWrap" class="rl_coach_more_wrap" style="display:none;"></div>
         </article>
     </section>
         </div>
@@ -916,7 +964,8 @@ var memberId = <?php echo $loggedRunnerId; ?>;
 var gDashState = {
     chartsReady: false,
     lastData: null,
-    commentDays: 7,
+    commentDays: 30,
+    commentNextOffset: 0,
     permissions: { can_edit_goals: false, can_edit_coach_plan: false }
 };
 
@@ -1726,22 +1775,63 @@ function renderRaceSplits(splits) {
     });
 }
 
-function renderCoachFeedback(cf) {
-    $('#coachInsightSummary').text(cf.summary || '');
-    var $list = $('#coachCommentsList').empty();
-    if (!cf.items || !cf.items.length) {
-        $list.append('<div class="rl_empty_note">לא נמצאו הערות מאמן בטווח הזמן הזה.</div>');
-        return;
+function renderCoachFeedback(cf, appendMode) {
+    cf = cf || {};
+    if (!appendMode) {
+        $('#coachInsightSummary').text(cf.summary || '');
     }
-    $.each(cf.items, function (_, it) {
-        var meta = it.workout_type + ' ' + (it.total_km > 0 ? (it.total_km + ' ק״מ ') : '') + '(' + it.date_heb + ')' + (it.pace_str ? ' • קצב ' + it.pace_str : '');
-        $list.append(
-            '<div class="rl_coach_comment_card">' +
-                '<div class="rl_coach_comment_head">✓ <strong>' + Utils.htmlEscape(meta) + '</strong> <span class="rl_coach_by">' + Utils.htmlEscape(it.coach_name) + '</span></div>' +
-                '<div class="rl_coach_comment_body">' + Utils.htmlEscape(it.comment) + '</div>' +
-            '</div>'
-        );
-    });
+    var $list = $('#coachCommentsList');
+    if (!appendMode) {
+        $list.empty();
+    }
+    var items = cf.items || [];
+    var totalInRange = (typeof cf.total_count === 'number') ? cf.total_count : items.length;
+    gDashState.commentNextOffset = Number(cf.next_offset || items.length);
+
+    if (totalInRange > 0) {
+        $('#coachCommentsCountBadge').text(totalInRange).show();
+    } else if (!appendMode) {
+        $('#coachCommentsCountBadge').hide();
+    }
+
+    if (!appendMode && !items.length) {
+        $list.append('<div class="rl_empty_note">לא נמצאו הערות מאמן בטווח הזמן הזה.</div>');
+    } else {
+        $.each(items, function (_, it) {
+            var kmVal = (typeof it.main_km !== 'undefined') ? Number(it.main_km) : Number(it.total_km || 0);
+            var meta = it.workout_type + ' ' + (kmVal > 0 ? (kmVal + ' ק״מ ') : '') + '(' + it.date_heb + ')' + (it.pace_str ? ' • קצב ' + it.pace_str : '');
+            $list.append(
+                '<div class="rl_coach_comment_card">' +
+                    '<div class="rl_coach_comment_head">✓ <strong>' + Utils.htmlEscape(meta) + '</strong> <span class="rl_coach_by">' + Utils.htmlEscape(it.coach_name) + '</span></div>' +
+                    '<div class="rl_coach_comment_body">' + Utils.htmlEscape(it.comment) + '</div>' +
+                '</div>'
+            );
+        });
+    }
+
+    var $moreWrap = $('#coachCommentsMoreWrap').empty();
+    if (cf.has_more) {
+        var rem = Math.max(1, totalInRange - gDashState.commentNextOffset);
+        var $btnMore = $('<button type="button" class="rl_coach_more_btn"></button>')
+            .text('טען עוד הערות מאמן אחורה (' + rem + ' נוספות בטווח) ↓')
+            .on('click', function () {
+                loadCoachCommentsRange(gDashState.commentDays, gDashState.commentNextOffset, true);
+            });
+        $moreWrap.append($btnMore).show();
+    } else if (gDashState.commentDays < 3650) {
+        var nextDays = (gDashState.commentDays <= 7) ? 30 : ((gDashState.commentDays <= 30) ? 90 : 3650);
+        var nextLbl  = (nextDays === 30) ? 'חודש אחרון' : ((nextDays === 90) ? '90 יום אחרונים' : 'כל ההערות מאז ומעולם');
+        var $btnExpand = $('<button type="button" class="rl_coach_more_btn"></button>')
+            .text('הצג הערות מאמן ישנות יותר (' + nextLbl + ') ↓')
+            .on('click', function () {
+                $('.rl_c_pill').removeClass('active');
+                $('.rl_c_pill[data-cdays="' + nextDays + '"]').addClass('active');
+                loadCoachCommentsRange(nextDays, 0, false);
+            });
+        $moreWrap.append($btnExpand).show();
+    } else {
+        $moreWrap.hide();
+    }
 }
 
 function renderGoogleCharts(d) {
@@ -1869,19 +1959,22 @@ function saveCoachRacePlan() {
     });
 }
 
-function loadCoachCommentsRange(days) {
+function loadCoachCommentsRange(days, offset, appendMode) {
     gDashState.commentDays = days;
+    offset = offset || 0;
     $.ajax({
         url: 'php/dashboard_api.php',
         dataType: 'json',
         data: {
             action: 'coach_comments',
             runner_id: $('#users').val() || memberId,
-            days: days
+            days: days,
+            offset: offset,
+            limit: 40
         },
         success: function (res) {
             if (res && res.status.ecode === 0) {
-                renderCoachFeedback(res.data);
+                renderCoachFeedback(res.data, !!appendMode);
             }
         }
     });
