@@ -1,10 +1,10 @@
-name: Daily Site Health Prober (cp-runners.com)
+name: Hourly Site Health Prober (cp-runners.com)
 
 on:
   schedule:
-    # רץ אוטומטית כל בוקר בשעה 06:30 שעון ישראל (04:30 UTC בחורף / 07:30 בקיץ)
-    - cron: '30 4 * * *'
-  workflow_dispatch: # מאפשר גם לחיצת בדיקה ידנית בלשונית Actions ב-GitHub בכל רגע
+    # רץ אוטומטית פעם בשעה (בדקה ה-0 של כל שעה עגולה)
+    - cron: '0 * * * *'
+  workflow_dispatch:
 
 jobs:
   probe-production:
@@ -19,10 +19,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run Daily Site & DB Prober
+      - name: Run Hourly Site & DB Prober
         env:
           PROBE_BASE_URL: https://cp-runners.com
-          # אופציונלי — ניתן להוסיף ב-GitHub Settings -> Secrets -> Actions לקבלת התראות גם לסלאק/טלגרם (בנוסף למייל האוטומטי מ-GitHub כשריצה נכשלת):
           PROBE_TOKEN: ${{ secrets.PROBE_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
