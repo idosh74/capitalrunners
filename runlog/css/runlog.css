@@ -2826,9 +2826,11 @@ table.tablesorter tbody tr.inactive td,
 .rl_coach_comments_list {
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    max-height: 250px;
+    gap: 10px;
+    max-height: 465px;
     overflow-y: auto;
+    padding-left: 4px;
+    -webkit-overflow-scrolling: touch;
 }
 
 .rl_coach_comment_card {
