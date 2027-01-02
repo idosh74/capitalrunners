@@ -455,6 +455,46 @@ a.rl_save_pill_btn {
     vertical-align: middle;
 }
 
+
+.rl_coach_comment_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.rl_coach_head_info {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+a.rl_coach_goto_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #f59e0b;
+    color: #9a3412 !important;
+    font-family: "Rubik", "Assistant", sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none !important;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(217, 119, 6, 0.12);
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+a.rl_coach_goto_btn:hover {
+    background: #d97706;
+    border-color: #d97706;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    transform: translateY(-1px);
+}
+
 </style>
 </head>
 <body>
@@ -1800,9 +1840,17 @@ function renderCoachFeedback(cf, appendMode) {
         $.each(items, function (_, it) {
             var kmVal = (typeof it.main_km !== 'undefined') ? Number(it.main_km) : Number(it.total_km || 0);
             var meta = it.workout_type + ' ' + (kmVal > 0 ? (kmVal + ' ק״מ ') : '') + '(' + it.date_heb + ')' + (it.pace_str ? ' • קצב ' + it.pace_str : '');
+            var gotoHtml = '';
+            if (it.event_id && Number(it.event_id) > 0) {
+                var feedUrl = 'feed.php?notifDate=' + encodeURIComponent(it.run_day || '') + '&notifEvent=' + encodeURIComponent(it.event_id);
+                gotoHtml = '<a class="rl_coach_goto_btn" href="' + Utils.attrEscape(feedUrl) + '" title="מעבר לאימון ולכל ההערות עליו">מעבר לאימון ←</a>';
+            }
             $list.append(
                 '<div class="rl_coach_comment_card">' +
-                    '<div class="rl_coach_comment_head">✓ <strong>' + Utils.htmlEscape(meta) + '</strong> <span class="rl_coach_by">' + Utils.htmlEscape(it.coach_name) + '</span></div>' +
+                    '<div class="rl_coach_comment_head">' +
+                        '<span class="rl_coach_head_info">✓ <strong>' + Utils.htmlEscape(meta) + '</strong> <span class="rl_coach_by">' + Utils.htmlEscape(it.coach_name) + '</span></span>' +
+                        gotoHtml +
+                    '</div>' +
                     '<div class="rl_coach_comment_body">' + Utils.htmlEscape(it.comment) + '</div>' +
                 '</div>'
             );
